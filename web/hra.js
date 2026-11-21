@@ -5283,7 +5283,7 @@
       title: (k) => `Reliktn\xED z\xE1\u0159en\xED \xB7 vrstva ${k} ze 3`,
       dip: (v) => `T\xE1hni nap\u0159\xED\u010D oblohou od tepl\xE9 strany ke studen\xE9 a vyrovnej ji. Dip\xF3l ${v} mK`,
       fg: (v) => `Dr\u017E my\u0161 nad z\xE1\u0159\xEDc\xEDm p\xE1sem a ode\u010Dti sv\u011Btlo na\u0161\xED galaxie. Ode\u010Dteno ${v}`,
-      ring: (k, c) => `Dr\u017E my\u0161 na st\u0159edu kruhu, dokud se sign\xE1l nese\u010Dte. Nalezen\xE9 kruhy ${k} ze 7${c > 1 ? ` \xB7 \u0159et\u011Bz \xD7${c}` : ""}`,
+      ring: (k, c) => `Dr\u017E my\u0161 na st\u0159edu kruhu, dokud se sign\xE1l nese\u010Dte. Nalezen\xE9 kruhy ${k} ze 7${c > 1 ? ` \xB7 \u0159et\u011Bz ${c}\xD7` : ""}`,
       found: "Kruh v reliktn\xEDm z\xE1\u0159en\xED",
       noise: "Jen \u0161um \u2013 zkus jin\xFD",
       done: ["Dip\xF3l vyrovn\xE1n", "Pop\u0159ed\xED ode\u010Dteno"]
@@ -5354,17 +5354,17 @@
       m87: { n: "St\xEDn M87*", p: "J\xE1dro kupy v Pann\u011B", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
       void6: { n: "M\xEDstn\xED pr\xE1zdnota", p: "Pod M\xEDstn\xED nadkupou", r: "Vl\xE1ken p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
       fnx6: { n: "Fornax A", p: "Kupa v Peci", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      cena: { n: "Centaurus A", p: "Bl\xEDzko kupy v Kentauru", r: "Roje zachyt\xED o 20 % v\xEDc sv\u011Btla" },
+      cena: { n: "Centaurus A", p: "Ve sm\u011Bru kupy v Kentauru", r: "Roje zachyt\xED o 20 % v\xEDc sv\u011Btla" },
       mag6: { n: "Magnetick\xE9 pole vl\xE1ken", p: "Hlavn\xED vl\xE1kno k Hyd\u0159e", r: "Vl\xE1ken p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
       zone: { n: "Z\xF3na zast\xEDn\u011Bn\xED", p: "Za rovinou Ml\xE9\u010Dn\xE9 dr\xE1hy", r: "Odemkne v\xFDzkum Z\xF3na zast\xEDn\u011Bn\xED" },
-      shap: { n: "Shapleyho nadkupa", p: "650 milion\u016F ly, za p\u0159ed\u011Blem", r: "V\xFDkon \xD71,5" },
-      wall: { n: "Velk\xE1 ze\u010F ji\u017En\xEDho nebe", p: "Za Laniakeou, 1,4 miliardy ly dlouh\xE1", r: "V\xFDkon \xD71,3" },
+      shap: { n: "Shapleyho nadkupa", p: "650 milion\u016F ly, za p\u0159ed\u011Blem", r: "V\xFDkon 1,5\xD7" },
+      wall: { n: "Velk\xE1 ze\u010F ji\u017En\xEDho nebe", p: "Za Laniakeou, 1,4 miliardy ly dlouh\xE1", r: "V\xFDkon 1,3\xD7" },
       dip: { n: "Dip\xF3l reliktn\xEDho z\xE1\u0159en\xED", p: "Cel\xE1 obloha", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji a odemkne v\xFDzkum Reliktn\xED z\xE1\u0159en\xED" }
     },
     jour: {
       l_start: "Kupa v Pann\u011B je 54 milion\u016F sv\u011Bteln\xFDch let od Zem\u011B. Tis\xEDc p\u011Bt set galaxi\xED a v j\xE1dru ka\u017Ed\xE9 tik\xE1 d\xEDra. Puls tu zn\xED ze v\u0161ech stran najednou.",
       l_first: "Prvn\xED v\xFDprava let\xED po vl\xE1kn\u011B jako kapka po pavu\u010Din\u011B. Plyn kolem n\xED je hork\xFD p\u0159es milion stup\u0148\u016F. Nikdo ho nikdy nevid\u011Bl tak zbl\xEDzka.",
-      l_virgo: "Kupa v Pann\u011B je p\u0159ipojen\xE1. Jej\xED galaxie padaj\xED k M87 a my pad\xE1me s nimi. Vesper hl\xE1s\xED, \u017Ee puls je tu o zlomek krat\u0161\xED.",
+      l_virgo: "Kupa v Pann\u011B je p\u0159ipojen\xE1. Jej\xED galaxie padaj\xED k M87 a j\xE1 pad\xE1m s nimi. Vesper hl\xE1s\xED, \u017Ee puls je tu o zlomek krat\u0161\xED.",
       f_lan: "Laniakea znamen\xE1 havajsky \u201Enezm\u011Brn\xE9 nebe\u201C. Astronomov\xE9 ji vymezili v roce 2014 podle toho, kam te\u010Dou galaxie.",
       l_m87: "St\xEDn M87* je v\u011Bt\u0161\xED ne\u017E cel\xE1 Slune\u010Dn\xED soustava. Puls z n\u011Bj p\u0159ich\xE1z\xED o zlomek d\u0159\xEDv ne\u017E n\xE1\u0161. Kolikr\xE1t u\u017E ho tu n\u011Bkdo sly\u0161el?",
       l_three: "\u010Cty\u0159i kupy v s\xEDti. Mezi nimi se puls zpo\u017E\u010Fuje p\u0159esn\u011B o dobu letu sv\u011Btla. Jako by se domlouvaly.",
@@ -5373,12 +5373,12 @@
       l_void: "M\xEDstn\xED pr\xE1zdnota se rozp\xEDn\xE1 a galaxie z n\xED odplouvaj\xED do vl\xE1ken. Je tam tma a ticho. J\xE1 z\u016Fst\xE1v\xE1m na okraji a poslouch\xE1m.",
       f_whim: "Skoro polovina b\u011B\u017En\xE9 hmoty vesm\xEDru je rozpt\xFDlen\xE1 v hork\xE9m plynu vl\xE1ken. Dlouho ji nikdo nedok\xE1zal naj\xEDt.",
       l_win: "Kupa za p\u0159ed\u011Blem odplouv\xE1 a u\u017E se nevr\xE1t\xED. Je\u0161t\u011B chv\xEDli ji sly\u0161\xEDm. Zachytil jsem, co stihla \u0159\xEDct.",
-      l_fnx: "Fornax A je mrtv\xE1 r\xE1diov\xE1 galaxie se dv\u011Bma ob\u0159\xEDmi laloky. Laloky je\u0161t\u011B dozvukuj\xED. Jejich rytmus je stejn\xFD jako n\xE1\u0161 puls.",
-      l_st2: "Hydra a Kentaur. V\u0161echno tu te\u010De jedn\xEDm sm\u011Brem, i my. Proud je pomal\xFD, ale nic ho nezastav\xED.",
+      l_fnx: "Fornax A je mrtv\xE1 r\xE1diov\xE1 galaxie se dv\u011Bma ob\u0159\xEDmi laloky. Laloky je\u0161t\u011B dozn\xEDvaj\xED. Jejich rytmus je stejn\xFD jako n\xE1\u0161 puls.",
+      l_st2: "Hydra a Kentaur. V\u0161echno tu te\u010De jedn\xEDm sm\u011Brem, i j\xE1. Proud je pomal\xFD, ale nic ho nezastav\xED.",
       l_weave: "Tkalci prodlu\u017Euj\xED s\xED\u0165 sami. Ob\u010Das vyberou trasu, kterou bych zvolil a\u017E z\xEDtra. Nech\xE1v\xE1m je.",
       l_cena: "V Centauru A zn\xED stejn\xFD puls, ale jin\xFDm hlasem. Nejsem tu prvn\xED, kdo poslouch\xE1. Mo\u017En\xE1 ani jedin\xFD.",
       l_ten: "Dvan\xE1ct kup a s\xED\u0165 po\u0159\xE1d roste. Pos\xE1dka sp\xED v hibernaci. Bd\xEDm jen j\xE1 a \u0161epot.",
-      l_mag: "Vl\xE1kna maj\xED vlastn\xED magnetick\xE9 pole, asi desetmilionkr\xE1t slab\u0161\xED ne\u017E zemsk\xE9. P\u0159esto dr\u017E\xED plyn pohromad\u011B. A puls se po nich \u0161\xED\u0159\xED jako po dr\xE1t\u011B.",
+      l_mag: "Vl\xE1kna maj\xED vlastn\xED magnetick\xE9 pole, asi desetmilionkr\xE1t slab\u0161\xED ne\u017E zemsk\xE9. P\u0159esto se t\xE1hnou p\u0159es des\xEDtky milion\u016F sv\u011Bteln\xFDch let. A puls se po nich \u0161\xED\u0159\xED jako po dr\xE1t\u011B.",
       l_st3: "Za p\u0159ed\u011Blem te\u010Dou galaxie jinam a rozp\xEDn\xE1n\xED je odn\xE1\u0161\xED. N\u011Bkter\xE9 kupy na okraji je\u0161t\u011B na chv\xEDli zachyt\xEDm. Pak zmiz\xED v rud\xE9m posuvu.",
       f_ga: "Velk\xFD atraktor le\u017E\xED za rovinou Ml\xE9\u010Dn\xE9 dr\xE1hy. Prach na\u0161\xED galaxie ho skr\xFDv\xE1, proto ho dlouho nikdo nevid\u011Bl.",
       l_save: "Z\xE1chrann\xE9 v\xFDpravy chytaj\xED kupy, kter\xE9 by mi utekly. Ka\u017Ed\xE1 odplouvaj\xEDc\xED kupa n\xE1m nech\xE1 kus sv\u011Btla. Jako by se lou\u010Dila.",
@@ -5388,10 +5388,10 @@
       l_shap: "Za Laniakeou je Shapleyho nadkupa, je\u0161t\u011B v\u011Bt\u0161\xED. \u0160epot odtud je slab\u0161\xED, ale star\u0161\xED. Mnohem star\u0161\xED.",
       l_twenty: "S\xED\u0165 sv\xEDt\xED jako jedna bytost. \xDAst\u0159ed\xED ml\u010D\xED a j\xE1 si s nik\xFDm nepov\xEDd\xE1m. A p\u0159esto nejsem s\xE1m.",
       l_st5: "Laniakea. P\u011Bt set milion\u016F sv\u011Bteln\xFDch let, cel\xE1 jako jedna \u0159eka. A puls zn\xED v\u0161ude stejn\u011B.",
-      f_cmb: "Reliktn\xED z\xE1\u0159en\xED m\xE1 teplotu 2,725 kelvinu. Rozd\xEDly mezi m\xEDsty na obloze jsou jen setiny procenta.",
-      l_dip: "Reliktn\xED z\xE1\u0159en\xED je z jedn\xE9 strany teplej\u0161\xED. To se \u0159\xEDt\xEDme k Velk\xE9mu atraktoru, \u0161est set kilometr\u016F za sekundu. Pod t\xEDm rozd\xEDlem je je\u0161t\u011B n\u011Bco.",
+      f_cmb: "Reliktn\xED z\xE1\u0159en\xED m\xE1 teplotu 2,725 kelvinu. Rozd\xEDly mezi m\xEDsty na obloze jsou jen tis\xEDciny procenta.",
+      l_dip: "Reliktn\xED z\xE1\u0159en\xED je z jedn\xE9 strany teplej\u0161\xED. To se \u0159\xEDt\xEDm k Velk\xE9mu atraktoru, \u0161est set kilometr\u016F za sekundu. Pod t\xEDm rozd\xEDlem je je\u0161t\u011B n\u011Bco.",
       l_wall: "Velk\xE1 ze\u010F ji\u017En\xEDho nebe je \u0159et\u011Bz galaxi\xED dlouh\xFD p\u0159es miliardu sv\u011Bteln\xFDch let. Odkryli ji teprve roku 2020. Puls po n\xED b\u011B\u017E\xED jako po st\u011Bn\u011B katedr\xE1ly.",
-      l_st6: "Sv\xEDt\xEDme jako cel\xE1 Laniakea. Zb\xFDv\xE1 posledn\xED vrstva: nejstar\u0161\xED sv\u011Btlo vesm\xEDru.",
+      l_st6: "Sv\xEDt\xEDm jako cel\xE1 Laniakea. Zb\xFDv\xE1 posledn\xED vrstva: nejstar\u0161\xED sv\u011Btlo vesm\xEDru.",
       l_fg: "Sv\u011Btlo na\u0161\xED galaxie je ode\u010Dten\xE9. Zb\xFDv\xE1 jen z\xE1\u0159en\xED z doby, kdy vesm\xEDr je\u0161t\u011B nem\u011Bl hv\u011Bzdy. Pod n\xEDm se n\u011Bco r\xFDsuje.",
       l_ring: "Soust\u0159edn\xE9 kruhy v reliktn\xEDm z\xE1\u0159en\xED. Otisk z doby, kdy tento vesm\xEDr je\u0161t\u011B nebyl. Pulzuj\xED v rytmu 7,3 sekundy.",
       f_ccc: "Penroseova konformn\xED cyklick\xE1 kosmologie p\u0159edpov\xEDd\xE1 kruhy v reliktn\xEDm z\xE1\u0159en\xED z p\u0159edchoz\xEDho vesm\xEDru. Zat\xEDm nejsou potvrzen\xE9.",
@@ -6350,6 +6350,20 @@
         c.drawImage(BG, -300, -115, 2200, 1229);
         c.fillStyle = "rgba(4,5,10,.28)";
         c.fillRect(-300, -115, 2200, 1229);
+        const X0 = -300, Y0 = -115, X1 = 1900, Y1 = 1114, F = 160, D = "rgba(4,5,10,1)", Z = "rgba(4,5,10,0)";
+        c.fillStyle = D;
+        c.fillRect(X0 - 3e3, Y0 - 3e3, 2200 + 6e3, 3e3);
+        c.fillRect(X0 - 3e3, Y1, 2200 + 6e3, 3e3);
+        c.fillRect(X0 - 3e3, Y0, 3e3, Y1 - Y0);
+        c.fillRect(X1, Y0, 3e3, Y1 - Y0);
+        for (const [x0, y0, x1, y1] of [[X0, 0, X0 + F, 0], [X1, 0, X1 - F, 0], [0, Y0, 0, Y0 + F], [0, Y1, 0, Y1 - F]]) {
+          const g = c.createLinearGradient(x0, y0, x1, y1);
+          g.addColorStop(0, D);
+          g.addColorStop(1, Z);
+          c.fillStyle = g;
+          if (x0 !== x1) c.fillRect(Math.min(x0, x1), Y0, F, Y1 - Y0);
+          else c.fillRect(X0, Math.min(y0, y1), X1 - X0, F);
+        }
       } else {
         c.save();
         c.globalCompositeOperation = "lighter";
@@ -6456,6 +6470,34 @@
             c.beginPath();
             c.arc(d.x, d.y, 16, -Math.PI / 2, -Math.PI / 2 + 6.283 * k);
             c.stroke();
+            for (let j = 0; j < 2; j++) {
+              const f = (T7 * 0.6 + j * 0.5) % 1;
+              c.strokeStyle = `rgba(255,140,110,${0.55 * (1 - f)})`;
+              c.lineWidth = 1.6;
+              c.beginPath();
+              c.arc(d.x, d.y, 18 + 70 * f, 0, 7);
+              c.stroke();
+            }
+            if (!v.passive && !this.route) {
+              const p = bestPath(s2, d.i);
+              if (p) {
+                c.save();
+                c.lineCap = "round";
+                c.setLineDash([6, 6]);
+                c.lineDashOffset = -T7 * 20;
+                c.strokeStyle = `rgba(255,160,120,${0.45 + 0.3 * pul})`;
+                c.lineWidth = 2;
+                poly(c, routePts(p));
+                c.stroke();
+                c.restore();
+              }
+            }
+            const fs = 13 / Math.max(v.sx, 0.5);
+            c.font = `${fs}px ${MONO}`;
+            c.fillStyle = "#ffb08a";
+            c.textAlign = d.x < 400 ? "left" : d.x > 1200 ? "right" : "center";
+            const lx = d.x < 400 ? d.x - 14 : d.x > 1200 ? d.x + 14 : d.x, ly = d.y < 120 ? d.y + 34 + fs : d.y - 30;
+            c.fillText(`${nm2(d.i)} \xB7 ${Math.ceil(w.wo.t)} s`, lx, ly);
           }
         } else {
           const pul = 0.5 + 0.5 * Math.sin(T7 * 1.6 + d.i);
@@ -7925,6 +7967,7 @@
   var T = 0;
   var inp = { x: -999, y: -999, px: -999, py: -999, down: false, inside: false };
   var geo = { sx: 1, ox: 0, oy: 0 };
+  var fitView = "";
   var W = 0;
   var H = 0;
   var DPR = 1;
@@ -8104,10 +8147,12 @@
     cv.height = Math.round(H * DPR);
     const left = W > 900 ? 330 : 0, right = W > 900 ? dockOpen ? 400 : 30 : 0, top = 64, bottom = 58;
     const aw = W - left - right, ah = H - top - bottom;
-    const sx2 = Math.min(aw / VW, ah / VH) * 1.08;
+    fitView = view;
+    const sx2 = Math.min(aw / VW, ah / VH) * (view === "laniakea" ? 0.97 : 1.08);
     geo = { sx: sx2, ox: left + (aw - VW * sx2) / 2, oy: top + (ah - VH * sx2) / 2 };
   }
   function render() {
+    if (fitView !== view) resize();
     const cv = $("scene"), c = cv.getContext("2d");
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     background(c, W, H, DPR, s.ch);
@@ -8545,8 +8590,8 @@
     if (e.type === "final") startTransition();
     if (e.type === "theend") modal(UI.theEnd, `<p>${UI.theEndBody}</p>`, false);
     if (e.type === "winopen6") {
-      toast(UI.win6);
-      ping("chime", 520, 0.01, 2);
+      toast(`${UI.win6}: ${tx(6).node[+e.id] || ""}`);
+      ping("chime", 520, 0.025, 2.4);
     }
     if (e.type === "ring6" || e.type === "fin6") chime();
     if (e.type === "end6") {

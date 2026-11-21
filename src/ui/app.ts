@@ -37,7 +37,7 @@ const VIEWS = ["body", "star", "system", "near", "galaxy", "group", "laniakea"];
 let lastCuts = 0, lastCrack = 0;
 let view = "body", tab = "build", buyN = 1, dockOpen = true, T = 0;
 const inp: Input = { x: -999, y: -999, px: -999, py: -999, down: false, inside: false };
-let geo = { sx: 1, ox: 0, oy: 0 }, W = 0, H = 0, DPR = 1, hoverMis: string | null = null;
+let geo = { sx: 1, ox: 0, oy: 0 }, fitView = "", W = 0, H = 0, DPR = 1, hoverMis: string | null = null;
 let trans = 0; // přechod mezi kapitolami (s)
 
 // ---------- formát podle suroviny ----------
@@ -149,12 +149,15 @@ function resize() {
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   const left = W > 900 ? 330 : 0, right = W > 900 ? (dockOpen ? 400 : 30) : 0, top = 64, bottom = 58;
   const aw = W - left - right, ah = H - top - bottom;
-  const sx = Math.min(aw / VW, ah / VH) * 1.08;
+  // Kap. 6: síť sahá až k okrajům (ustupující kupy) – oddálit, aby ji nepřekrývaly boční panely
+  fitView = view;
+  const sx = Math.min(aw / VW, ah / VH) * (view === "laniakea" ? 0.97 : 1.08);
   geo = { sx, ox: left + (aw - VW * sx) / 2, oy: top + (ah - VH * sx) / 2 };
 }
 
 // ---------- vykreslení scény ----------
 function render() {
+  if (fitView !== view) resize();
   const cv = $("scene") as HTMLCanvasElement, c = cv.getContext("2d")!;
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
   background(c, W, H, DPR, s.ch);
@@ -493,7 +496,7 @@ function onEvent(e: { type: string; id?: string; v?: any }) {
   if (e.type === "journal") { logLen = -1; Audio.ping("chime", 990, 0.008, 2); }
   if (e.type === "final") startTransition();
   if (e.type === "theend") modal(UI.theEnd, `<p>${UI.theEndBody}</p>`, false);
-  if (e.type === "winopen6") { toast(UI.win6); Audio.ping("chime", 520, 0.01, 2); }
+  if (e.type === "winopen6") { toast(`${UI.win6}: ${(tx(6) as any).node[+e.id!] || ""}`); Audio.ping("chime", 520, 0.025, 2.4); }
   if (e.type === "ring6" || e.type === "fin6") Audio.chime();
   if (e.type === "end6") { s.done = 6; save(); setTimeout(() => modal(UI.endT, UI.end6.map((p) => `<p>${p}</p>`).join("") + `<p class="dim">${UI.end6Body}</p>`, false), 2500); }
 }

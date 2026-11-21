@@ -124,7 +124,16 @@ export const sit: Mech & any = {
   draw(c: CanvasRenderingContext2D, s: State, v: View, M: Input) {
     const T = v.T, w = web(s);
     const BG = img("bg6");
-    if (BG) { c.drawImage(BG, -300, -115, 2200, 1229); c.fillStyle = "rgba(4,5,10,.28)"; c.fillRect(-300, -115, 2200, 1229); }
+    if (BG) {
+      c.drawImage(BG, -300, -115, 2200, 1229); c.fillStyle = "rgba(4,5,10,.28)"; c.fillRect(-300, -115, 2200, 1229);
+      // oddálená plocha: okraje obrázku měkce do tmy, mimo něj tma (žádná ostrá hrana)
+      const X0 = -300, Y0 = -115, X1 = 1900, Y1 = 1114, F = 160, D = "rgba(4,5,10,1)", Z = "rgba(4,5,10,0)";
+      c.fillStyle = D; c.fillRect(X0 - 3000, Y0 - 3000, 2200 + 6000, 3000); c.fillRect(X0 - 3000, Y1, 2200 + 6000, 3000); c.fillRect(X0 - 3000, Y0, 3000, Y1 - Y0); c.fillRect(X1, Y0, 3000, Y1 - Y0);
+      for (const [x0, y0, x1, y1] of [[X0, 0, X0 + F, 0], [X1, 0, X1 - F, 0], [0, Y0, 0, Y0 + F], [0, Y1, 0, Y1 - F]]) {
+        const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, D); g.addColorStop(1, Z); c.fillStyle = g;
+        if (x0 !== x1) c.fillRect(Math.min(x0, x1), Y0, F, Y1 - Y0); else c.fillRect(X0, Math.min(y0, y1), X1 - X0, F);
+      }
+    }
     else {   // bez obrázku: vlákna a uzly kódem
       c.save(); c.globalCompositeOperation = "lighter"; c.strokeStyle = "rgba(255,200,150,.12)";
       for (const e of EDGES) { c.lineWidth = 3 + 6 * e.th; poly(c, e.pts); c.stroke(); }
@@ -173,6 +182,17 @@ export const sit: Mech & any = {
           const pul = 0.5 + 0.5 * Math.sin(T * 6);
           c.save(); c.globalCompositeOperation = "lighter"; const g = c.createRadialGradient(d.x, d.y, 0, d.x, d.y, 40); g.addColorStop(0, `rgba(255,120,90,${0.35 + 0.25 * pul})`); g.addColorStop(1, "rgba(255,90,70,0)"); c.fillStyle = g; c.beginPath(); c.arc(d.x, d.y, 40, 0, 7); c.fill(); c.restore();
           c.strokeStyle = "rgba(255,140,110,.9)"; c.lineWidth = 2.2; c.beginPath(); c.arc(d.x, d.y, 16, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); c.stroke();
+          // maják: rozbíhavé kruhy, aby byla kupa vidět i koutkem oka; trasa k ní a odpočet
+          for (let j = 0; j < 2; j++) { const f = (T * 0.6 + j * 0.5) % 1; c.strokeStyle = `rgba(255,140,110,${0.55 * (1 - f)})`; c.lineWidth = 1.6; c.beginPath(); c.arc(d.x, d.y, 18 + 70 * f, 0, 7); c.stroke(); }
+          if (!v.passive && !this.route) {
+            const p = bestPath(s, d.i);
+            if (p) { c.save(); c.lineCap = "round"; c.setLineDash([6, 6]); c.lineDashOffset = -T * 20; c.strokeStyle = `rgba(255,160,120,${0.45 + 0.3 * pul})`; c.lineWidth = 2; poly(c, routePts(p)); c.stroke(); c.restore(); }
+          }
+          const fs = 13 / Math.max(v.sx, 0.5); c.font = `${fs}px ${MONO}`; c.fillStyle = "#ffb08a";
+          // popisek ke středu plochy, aby ho nepřekryl boční panel
+          c.textAlign = d.x < 400 ? "left" : d.x > 1200 ? "right" : "center";
+          const lx = d.x < 400 ? d.x - 14 : d.x > 1200 ? d.x + 14 : d.x, ly = d.y < 120 ? d.y + 34 + fs : d.y - 30;
+          c.fillText(`${nm(d.i)} · ${Math.ceil(w.wo!.t)} s`, lx, ly);
         }
       } else {   // viditelná, nepřipojená
         const pul = 0.5 + 0.5 * Math.sin(T * 1.6 + d.i);
