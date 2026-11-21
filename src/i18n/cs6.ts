@@ -63,6 +63,7 @@ export const CS6 = {
     "CIZA J1324", "Skupina v Kružítku", "Skupina Lva I", "Kupa v Hydře", "Kupa ve Vývěvě", "Kupa v Jižním trojúhelníku", "Abell 3574", "Skupina v Sochaři",
     "Nadkupa Perseus–Ryby", "Abell 3581", "S 0753", "Abell 3742", "Abell 3565", "Skupina v Indiánovi", "Skupina NGC 3557", "Skupina NGC 1023",
     "Místní skupina", "Abell 3698", "Skupina ESO 137", "Abell 3667",
+    "Skupina NGC 2841", "Skupina M51", "Skupina v Drakovi", "Skupina IC 342", "Skupina M101", "Skupina NGC 3115", "Skupina NGC 4697", "Skupina NGC 6946", "Trojice ve Lvu", "Skupina Sombrero", "Skupina M83", "Skupina NGC 4125", "Skupina NGC 4636", "Skupina NGC 2300", "Skupina NGC 5846", "Skupina Tykadel", "Skupina NGC 1566", "Abell 3389", "Abell 3376", "Skupina NGC 3783", "Skupina NGC 6868", "Skupina NGC 3091", "Skupina NGC 6769", "Kvartet v Jeřábu", "Skupina NGC 7144", "Skupina NGC 5084", "Skupina NGC 4073", "Skupina NGC 1332", "Skupina NGC 3923", "Skupina NGC 4753", "Skupina NGC 4261", "Skupina NGC 2911", "Skupina v Dorádu", "Skupina NGC 1407",
   ],
   b: {
     gas6: { n: "Sběrač plynu", d: "Výpravy cestou nabírají horký plyn z vláken. Vláken z celé sítě přibývá o 25 % rychleji." },

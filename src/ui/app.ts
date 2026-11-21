@@ -151,7 +151,7 @@ function resize() {
   const aw = W - left - right, ah = H - top - bottom;
   // Kap. 6: síť sahá až k okrajům (ustupující kupy) – oddálit, aby ji nepřekrývaly boční panely
   fitView = view;
-  const sx = Math.min(aw / VW, ah / VH) * (view === "laniakea" ? 0.97 : 1.08);
+  const sx = Math.min(aw / VW, ah / VH) * (view === "laniakea" ? 0.92 : 1.08);
   geo = { sx, ox: left + (aw - VW * sx) / 2, oy: top + (ah - VH * sx) / 2 };
 }
 

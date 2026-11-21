@@ -8,13 +8,14 @@ import type { ChapterDef, BDef, RDef, MDef, JDef } from "../core/types";
 import { R, ST } from "../core/types";
 import { n, has, did, gain, emit } from "../core/bus";
 import { pct, num } from "../core/format";
-import { WNODES, WEDGES, WV } from "../core/web6";
+import { WNODES, WEDGES, WV, WMIG1 } from "../core/web6";
 
 /** Ladicí konstanty Kap. 6. */
 export const T6 = {
   goals: [3, 15, 80, 400, 2000, 8000],   // cíle stadií jako násobek výkonu na startu (≈ 5·10³⁷ W → 5·10⁴¹ W, K 3,17 → 3,56)
-  w: [0.25, 0.8, 1.15, 3, 5],           // světlo kupy podle oblasti (stadia), násobek výkonu na startu
+  w: [0.25, 0.8, 1.15, 3, 9],           // světlo kupy podle oblasti (stadia), násobek výkonu na startu
   ga: 3,                                 // Velký atraktor svítí 3× víc než ostatní kupy své oblasti
+  small: 0.35,                            // menší kupy a skupiny uprostřed vláken (uzly 36+) svítí méně
   cap0: 0.2, swarm: 1.07, capMax: 0.9,   // zachycené světlo kup
   loop: 1.15,                            // každá smyčka ×1,15 (strop podle stadia)
   win: 1.25,                             // každá zachycená ustupující kupa ×1,25
@@ -22,7 +23,7 @@ export const T6 = {
   speed: 55,                             // rychlost výpravy (px/s)
   down: 1.5, up: 0.7,                    // po proudu k Velkému atraktoru / proti proudu
   range0: 300, rangeLv: 90,              // dosah výpravy (px trasy)
-  c0: 1.5e11, cg: 1.4,                    // cena výpravy: c0 · délka/100 · cg^(připojené kupy)
+  c0: 1.5e11, cg: 1.25,                   // cena výpravy: c0 · délka/100 · cg^(připojené kupy) – kup je 2× víc (WV 2), proto méně než dřív 1,4
   gas: 1e8,                              // Vlákna za s na 1 px připojeného vlákna (× tloušťka)
   winEvery: [70, 110], winOpen: 28,      // okno ustupující kupy: jednou za 70–110 s, otevřené 28 s
   weaveT: 16, loopT: 30,                 // tkalci: výprava každých 16 s / úroveň, uzávěry smyček 30 s / úroveň
@@ -45,6 +46,11 @@ const ST_OF: Record<number, number> = {
 };
 export interface WNode { i: number; x: number; y: number; b: number; st: number; edge: boolean; adj: number[] }
 export interface WEdge { i: number; a: number; b: number; th: number; pts: [number, number][]; len: number }
+/** Menší kupy uprostřed vláken (WV 2) patří do oblasti vzdálenějšího konce vlákna. */
+for (const [ei, ...rest] of WMIG1) {
+  const k = rest.length / 2, a = WEDGES[ei][0], b = WEDGES[rest[rest.length - 1]][1], st = Math.max(a === 13 ? 4 : ST_OF[a] ?? 3, b === 13 ? 4 : ST_OF[b] ?? 3);
+  for (const i of rest.slice(0, k)) ST_OF[i] = st;
+}
 export const NODES: WNode[] = WNODES.map(([x, y, b], i) => ({ i, x, y, b, st: ST_OF[i] ?? 3, edge: EDGE.includes(i), adj: [] }));
 export const EDGES: WEdge[] = WEDGES.map(([a, b, m, f], i) => {
   const pts: [number, number][] = [[NODES[a].x, NODES[a].y]];
@@ -63,6 +69,11 @@ const bit = (str: string, i: number) => str.charCodeAt(i) === 49;
 function setBit(str: string, i: number, len: number) { const a = str.padEnd(len, "0").split(""); a[i] = "1"; return a.join(""); }
 export function web(s: State) {
   const w = s.web;
+  if (w.wv === 1 && WV === 2) {   // převod rozehrané sítě: zapnuté vlákno zapne i nové kupy a části na něm
+    const e0 = w.e;
+    for (const [ei, ...rest] of WMIG1) if (bit(e0, ei)) { const k = rest.length / 2; rest.slice(0, k).forEach((i) => (w.n = setBit(w.n, i, WNODES.length))); rest.slice(k).forEach((i) => (w.e = setBit(w.e, i, WEDGES.length))); }
+    w.wv = WV;
+  }
   if (w.wv !== WV) { w.n = ""; w.e = ""; w.wv = WV; }
   if (!bit(w.n, HOME)) w.n = setBit(w.n, HOME, NODES.length);
   return w;
@@ -175,6 +186,7 @@ export function lumOf(s: State, d: WNode) {
   if (d.edge) return 0;
   let w = T6.w[Math.min(4, d.st)] * Math.pow(d.b / 150, 0.8);
   if (d.i === GA) w *= T6.ga;
+  if (d.i >= 36) w *= T6.small;
   if (has(s, "lens6") && d.b < 140) w *= 1.6;           // gravitační čočky: slabé kupy
   if (d.st >= 3) w *= 1 + 0.4 * n(s, "flow6");          // zesílení toku: kupy u Velkého atraktoru
   if (has(s, "flow6r") && d.st >= 2) w *= 1.25;
