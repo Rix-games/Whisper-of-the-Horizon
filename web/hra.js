@@ -73,8 +73,8 @@
       t: 0,
       chT: 0,
       stT: 0,
-      res: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, energy: 0, data: 0 },
-      tot: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0 },
+      res: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, energy: 0, data: 0 },
+      tot: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0 },
       hole: { D: 0, combo: 0, flares: 0, hits: 0, perfect: 0, booms: 0 },
       b: {},
       r: {},
@@ -91,6 +91,7 @@
       gv: GV,
       sat: {},
       prog: {},
+      web: { n: "", e: "", loops: 0, win: 0, ex: [], wo: null, wt: 90, wv: 1 },
       best: { chainHand: 0, reson: 0 },
       stats: { cuts: 0, full: 0, flares: 0, perfect: 0, cme: 0, sweeps: 0 },
       done: 0,
@@ -193,8 +194,8 @@
     for (const f of listeners) f({ type, id, v });
   }
   var RT = {
-    inc: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0 },
-    rate: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0 },
+    inc: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0 },
+    rate: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0 },
     P: 0,
     jt: 0,
     flare: 0
@@ -658,8 +659,8 @@
     const a = Math.abs(kg);
     if (a < 1e3) return `${fixed(kg, a < 10 && a % 1 ? 1 : 0)} kg`;
     if (a < 1e9) {
-      const t2 = kg / 1e3, at2 = Math.abs(t2);
-      if (at2 < 100) return `${fixed(t2, at2 < 10 ? 2 : 1)} t`;
+      const t2 = kg / 1e3, at3 = Math.abs(t2);
+      if (at3 < 100) return `${fixed(t2, at3 < 10 ? 2 : 1)} t`;
       return `${Math.floor(t2).toLocaleString("cs-CZ").replace(/\s/g, "\u202F")} t`;
     }
     return `${sci(kg)} kg`;
@@ -1191,9 +1192,9 @@
     if (!o) o = s2.sat[d.id] = { e: d.e, M: d.M0, st: 1, g: 0 };
     return o;
   }
-  function orbit(d, e, M6) {
-    let E = M6;
-    for (let i = 0; i < 6; i++) E -= (E - e * Math.sin(E) - M6) / (1 - e * Math.cos(E));
+  function orbit(d, e, M7) {
+    let E = M7;
+    for (let i = 0; i < 6; i++) E -= (E - e * Math.sin(E) - M7) / (1 - e * Math.cos(E));
     const x = d.a * (Math.cos(E) - e), y = d.a * Math.sqrt(1 - e * e) * Math.sin(E), c = Math.cos(d.w), sn = Math.sin(d.w);
     return { x: x * c - y * sn, y: x * sn + y * c, r: d.a * (1 - e * Math.cos(E)) };
   }
@@ -1448,8 +1449,581 @@
     }
   };
 
+  // src/core/web6.ts
+  var WV = 1;
+  var WNODES = [
+    [740, 792, 226],
+    [506, 632, 223],
+    [210, 435, 197],
+    [712, 305, 239],
+    [1488, 193, 212],
+    [1066, 956, 238],
+    [854, 31, 187],
+    [58, 33, 183],
+    [466, 373, 189],
+    [302, 111, 179],
+    [328, 834, 160],
+    [1454, 576, 158],
+    [736, 81, 161],
+    [1112, 498, 250],
+    [1198, 670, 159],
+    [920, 449, 165],
+    [1176, 133, 131],
+    [1282, 369, 134],
+    [378, 319, 106],
+    [1030, 582, 173],
+    [942, 726, 119],
+    [1358, 303, 114],
+    [1070, 207, 118],
+    [710, 183, 110],
+    [238, 946, 82],
+    [1080, 389, 164],
+    [1300, 526, 133],
+    [1474, 700, 115],
+    [838, 389, 118],
+    [1142, 834, 105],
+    [844, 746, 98],
+    [584, 347, 84],
+    [460, 537, 72],
+    [1350, 708, 74],
+    [1182, 325, 85],
+    [1570, 760, 150]
+  ];
+  var WEDGES = [
+    [7, 9, 44, [82, 43, 107, 47, 133, 51, 157, 61, 180, 72, 204, 80, 229, 88, 253, 95, 278, 101]],
+    [9, 18, 52, [308, 133, 314, 154, 319, 176, 328, 196, 340, 215, 347, 236, 351, 258, 360, 279, 367, 300]],
+    [8, 18, 96, [456, 370, 448, 363, 441, 356, 432, 351, 422, 346, 413, 341, 404, 337, 395, 332, 386, 326]],
+    [2, 18, 53, [228, 426, 244, 413, 262, 403, 280, 393, 298, 383, 315, 372, 333, 362, 350, 350, 366, 338]],
+    [8, 31, 90, [478, 371, 490, 368, 501, 366, 514, 365, 526, 365, 537, 358, 547, 346, 558, 341, 570, 340]],
+    [3, 31, 125, [699, 308, 686, 313, 674, 318, 662, 324, 649, 330, 635, 331, 621, 330, 607, 331, 594, 336]],
+    [8, 32, 71, [465, 390, 460, 406, 455, 422, 449, 439, 442, 455, 439, 471, 441, 487, 448, 504, 455, 521]],
+    [1, 32, 105, [501, 622, 498, 612, 494, 603, 488, 594, 485, 584, 482, 574, 477, 564, 471, 555, 465, 547]],
+    [2, 32, 22, [236, 444, 261, 454, 286, 464, 311, 474, 336, 485, 361, 495, 387, 502, 415, 505, 443, 509]],
+    [9, 12, 20, [345, 108, 389, 105, 432, 102, 476, 99, 519, 96, 562, 93, 605, 84, 648, 69, 691, 60]],
+    [6, 12, 101, [842, 36, 830, 41, 818, 46, 807, 51, 795, 56, 783, 60, 770, 63, 758, 68, 748, 76]],
+    [12, 23, 95, [735, 92, 732, 102, 729, 112, 725, 122, 720, 131, 717, 141, 714, 152, 711, 162, 709, 172]],
+    [3, 23, 149, [710, 293, 710, 281, 709, 269, 709, 257, 709, 244, 709, 232, 711, 220, 716, 208, 718, 195]],
+    [1, 10, 85, [491, 654, 474, 675, 457, 696, 439, 716, 420, 736, 403, 756, 386, 777, 369, 798, 352, 819]],
+    [10, 24, 38, [322, 848, 318, 863, 316, 879, 305, 889, 285, 891, 268, 897, 259, 908, 252, 921, 248, 936]],
+    [0, 1, 82, [717, 776, 689, 766, 663, 753, 640, 736, 621, 715, 599, 696, 575, 681, 551, 666, 527, 651]],
+    [0, 10, 23, [699, 796, 658, 800, 616, 804, 575, 809, 534, 813, 493, 817, 451, 815, 409, 807, 367, 806]],
+    [0, 30, 126, [751, 789, 761, 782, 771, 777, 781, 772, 791, 765, 800, 759, 811, 755, 821, 751, 832, 747]],
+    [20, 30, 100, [933, 734, 925, 740, 914, 737, 901, 725, 890, 720, 880, 723, 871, 727, 862, 733, 853, 738]],
+    [19, 20, 126, [1021, 596, 1010, 609, 999, 622, 989, 636, 981, 651, 975, 667, 968, 682, 960, 697, 952, 712]],
+    [3, 28, 142, [726, 312, 736, 324, 749, 331, 763, 339, 774, 348, 787, 357, 800, 365, 815, 370, 830, 374]],
+    [15, 28, 139, [912, 443, 904, 437, 895, 431, 887, 425, 878, 420, 869, 416, 860, 411, 852, 405, 844, 399]],
+    [13, 15, 185, [1093, 493, 1072, 493, 1052, 493, 1031, 495, 1011, 495, 991, 491, 973, 483, 955, 473, 938, 460]],
+    [15, 19, 156, [932, 461, 948, 471, 963, 480, 979, 490, 993, 500, 1004, 513, 1015, 527, 1026, 540, 1037, 553]],
+    [13, 19, 207, [1104, 506, 1095, 514, 1087, 523, 1079, 531, 1071, 540, 1062, 548, 1053, 555, 1045, 563, 1037, 572]],
+    [13, 25, 198, [1109, 487, 1105, 476, 1101, 465, 1097, 455, 1095, 444, 1094, 432, 1093, 421, 1090, 410, 1085, 400]],
+    [25, 28, 98, [1056, 409, 1032, 393, 1007, 395, 983, 405, 959, 409, 935, 406, 911, 406, 886, 411, 862, 413]],
+    [22, 25, 109, [1071, 225, 1066, 244, 1073, 262, 1086, 280, 1086, 298, 1079, 316, 1075, 335, 1074, 353, 1075, 371]],
+    [6, 22, 55, [872, 53, 894, 70, 915, 88, 936, 107, 957, 125, 977, 145, 998, 164, 1019, 181, 1041, 199]],
+    [16, 22, 96, [1167, 142, 1164, 161, 1156, 172, 1145, 180, 1133, 185, 1119, 188, 1105, 190, 1094, 197, 1085, 206]],
+    [16, 34, 90, [1177, 152, 1171, 172, 1164, 191, 1157, 211, 1155, 230, 1158, 249, 1162, 268, 1168, 287, 1177, 306]],
+    [13, 34, 163, [1119, 480, 1132, 466, 1147, 452, 1152, 434, 1156, 415, 1164, 398, 1172, 382, 1183, 366, 1193, 350]],
+    [17, 21, 120, [1291, 364, 1299, 358, 1306, 351, 1313, 343, 1320, 336, 1325, 327, 1328, 314, 1335, 307, 1346, 305]],
+    [4, 21, 104, [1476, 206, 1465, 218, 1452, 230, 1439, 241, 1425, 251, 1409, 258, 1393, 266, 1379, 275, 1366, 286]],
+    [13, 17, 167, [1128, 483, 1145, 471, 1163, 459, 1181, 448, 1200, 437, 1218, 425, 1235, 413, 1251, 399, 1268, 385]],
+    [11, 26, 98, [1438, 573, 1422, 571, 1405, 568, 1389, 567, 1372, 567, 1357, 560, 1343, 551, 1329, 542, 1314, 534]],
+    [13, 26, 164, [1131, 500, 1150, 502, 1169, 501, 1188, 503, 1206, 510, 1225, 516, 1244, 517, 1263, 517, 1282, 519]],
+    [26, 27, 110, [1323, 537, 1337, 558, 1348, 582, 1364, 601, 1385, 615, 1405, 629, 1424, 645, 1440, 664, 1457, 682]],
+    [27, 35, 152, [1484, 706, 1494, 710, 1504, 716, 1514, 721, 1524, 727, 1533, 734, 1541, 741, 1551, 748, 1560, 754]],
+    [33, 35, 99, [1372, 713, 1393, 721, 1414, 730, 1436, 735, 1462, 727, 1487, 719, 1509, 722, 1530, 734, 1548, 753]],
+    [14, 33, 79, [1213, 673, 1232, 664, 1247, 666, 1261, 675, 1276, 681, 1291, 685, 1306, 690, 1321, 695, 1336, 700]],
+    [13, 14, 157, [1121, 515, 1128, 533, 1136, 550, 1145, 567, 1154, 584, 1160, 603, 1167, 621, 1177, 637, 1189, 652]],
+    [5, 14, 105, [1077, 926, 1077, 892, 1093, 864, 1123, 843, 1143, 818, 1154, 788, 1158, 756, 1157, 720, 1163, 688]],
+    [5, 29, 120, [1075, 945, 1083, 932, 1091, 920, 1098, 908, 1106, 896, 1113, 884, 1121, 872, 1129, 859, 1136, 847]],
+    [13, 29, 141, [1115, 531, 1121, 565, 1121, 598, 1121, 632, 1124, 666, 1126, 700, 1133, 733, 1148, 765, 1151, 799]],
+    [14, 19, 135, [1187, 650, 1170, 640, 1149, 640, 1129, 638, 1115, 623, 1105, 602, 1091, 587, 1074, 579, 1058, 569]],
+    [19, 29, 95, [1023, 615, 1042, 637, 1059, 659, 1087, 677, 1108, 698, 1115, 725, 1122, 752, 1137, 776, 1151, 800]]
+  ];
+
+  // src/chapters/ch6.ts
+  var T6 = {
+    goals: [3, 15, 80, 400, 2e3, 8e3],
+    // cíle stadií jako násobek výkonu na startu (≈ 5·10³⁷ W → 5·10⁴¹ W, K 3,17 → 3,56)
+    w: [0.25, 0.8, 1.15, 3, 5],
+    // světlo kupy podle oblasti (stadia), násobek výkonu na startu
+    ga: 3,
+    // Velký atraktor svítí 3× víc než ostatní kupy své oblasti
+    cap0: 0.2,
+    swarm: 1.07,
+    capMax: 0.9,
+    // zachycené světlo kup
+    loop: 1.15,
+    // každá smyčka ×1,15 (strop podle stadia)
+    win: 1.25,
+    // každá zachycená ustupující kupa ×1,25
+    ring: 1.1,
+    // finále: každý kruh v reliktním záření ×1,1
+    speed: 55,
+    // rychlost výpravy (px/s)
+    down: 1.5,
+    up: 0.7,
+    // po proudu k Velkému atraktoru / proti proudu
+    range0: 300,
+    rangeLv: 90,
+    // dosah výpravy (px trasy)
+    c0: 15e10,
+    cg: 1.4,
+    // cena výpravy: c0 · délka/100 · cg^(připojené kupy)
+    gas: 1e8,
+    // Vlákna za s na 1 px připojeného vlákna (× tloušťka)
+    winEvery: [70, 110],
+    winOpen: 28,
+    // okno ustupující kupy: jednou za 70–110 s, otevřené 28 s
+    weaveT: 16,
+    loopT: 30,
+    // tkalci: výprava každých 16 s / úroveň, uzávěry smyček 30 s / úroveň
+    energyCapS: 300,
+    price: { k: 1, g: 0.1 }
+  };
+  var GA = 13;
+  var HOME = 32;
+  var EDGE = [7, 24, 4, 6];
+  var ST_OF = {
+    32: 0,
+    1: 0,
+    8: 0,
+    2: 0,
+    18: 0,
+    10: 0,
+    0: 0,
+    31: 1,
+    3: 1,
+    9: 1,
+    23: 1,
+    12: 1,
+    15: 2,
+    19: 2,
+    20: 2,
+    30: 2,
+    28: 2,
+    25: 2,
+    29: 3,
+    5: 3,
+    14: 3,
+    33: 3,
+    35: 3,
+    27: 3,
+    11: 3,
+    26: 3,
+    22: 3,
+    13: 4,
+    17: 4,
+    21: 4,
+    34: 4,
+    16: 4,
+    7: 1,
+    24: 1,
+    4: 1,
+    6: 1
+  };
+  var NODES = WNODES.map(([x, y, b], i) => ({ i, x, y, b, st: ST_OF[i] ?? 3, edge: EDGE.includes(i), adj: [] }));
+  var EDGES = WEDGES.map(([a, b, m, f], i) => {
+    const pts = [[NODES[a].x, NODES[a].y]];
+    for (let k = 0; k < f.length; k += 2) pts.push([f[k], f[k + 1]]);
+    pts.push([NODES[b].x, NODES[b].y]);
+    let len = 0;
+    for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+    return { i, a, b, th: Math.max(0.35, Math.min(2, m / 100)), pts, len };
+  });
+  for (const e of EDGES) {
+    NODES[e.a].adj.push(e.i);
+    NODES[e.b].adj.push(e.i);
+  }
+  var other = (e, a) => e.a === a ? e.b : e.a;
+  var edgeOf = (a, b) => EDGES.find((e) => e.a === a && e.b === b || e.a === b && e.b === a);
+  var MAIN = NODES.filter((d) => !d.edge).length;
+  var bit = (str, i) => str.charCodeAt(i) === 49;
+  function setBit(str, i, len) {
+    const a = str.padEnd(len, "0").split("");
+    a[i] = "1";
+    return a.join("");
+  }
+  function web(s2) {
+    const w = s2.web;
+    if (w.wv !== WV) {
+      w.n = "";
+      w.e = "";
+      w.wv = WV;
+    }
+    if (!bit(w.n, HOME)) w.n = setBit(w.n, HOME, NODES.length);
+    return w;
+  }
+  var nodeOn = (s2, i) => bit(web(s2).n, i);
+  var edgeOn = (s2, i) => bit(web(s2).e, i);
+  var linked = (s2) => NODES.reduce((a, d) => a + (!d.edge && nodeOn(s2, d.i) ? 1 : 0), 0);
+  function visible(s2, d) {
+    if (d.edge) return has(s2, "red6") && (nodeOn(s2, d.i) || web(s2).wo?.i === d.i);
+    if (d.i === GA) return has(s2, "zone6");
+    return s2.stage >= d.st;
+  }
+  function connect(s2, path3, auto = false) {
+    const w = web(s2);
+    let nn = 0, ne = 0, win2 = false;
+    for (let k = 0; k < path3.length; k++) {
+      const i = path3[k];
+      if (!bit(w.n, i)) {
+        if (NODES[i].edge && w.wo?.i !== i) continue;
+        w.n = setBit(w.n, i, NODES.length);
+        nn++;
+        if (NODES[i].edge) {
+          w.win++;
+          w.wo = null;
+          win2 = true;
+        }
+        emit("node6", String(i), auto);
+      }
+      if (k) {
+        const e = edgeOf(path3[k - 1], i);
+        if (e && !bit(w.e, e.i) && bit(w.n, path3[k - 1]) && bit(w.n, i)) {
+          w.e = setBit(w.e, e.i, EDGES.length);
+          ne++;
+        }
+      }
+    }
+    if (!nn && ne) {
+      w.loops++;
+      emit("loop6", String(path3[path3.length - 1]), auto);
+    }
+    if (win2) emit("win6", String(path3[path3.length - 1]));
+    return { nn, ne };
+  }
+  var pathLen = (p) => {
+    let L = 0;
+    for (let k = 1; k < p.length; k++) L += edgeOf(p[k - 1], p[k]).len;
+    return L;
+  };
+  var rangeOf = (s2) => (T6.range0 + T6.rangeLv * n(s2, "range6")) * (has(s2, "bao6") ? 1.5 : 1);
+  var slots = (s2) => 1 + n(s2, "multi6");
+  var flying = (s2, auto = false) => web(s2).ex.filter((x) => !!x.a === auto).length;
+  function gainOf(s2, p) {
+    let nn = 0, ne = 0;
+    for (let k = 0; k < p.length; k++) {
+      if (!nodeOn(s2, p[k])) nn++;
+      if (k) {
+        const e = edgeOf(p[k - 1], p[k]);
+        if (e && !edgeOn(s2, e.i)) ne++;
+      }
+    }
+    return { nn, ne };
+  }
+  function routeCost(s2, p) {
+    const g = gainOf(s2, p);
+    return T6.c0 * (pathLen(p) / 100) * Math.pow(T6.cg, linked(s2)) * (g.nn ? 1 : 0.5);
+  }
+  function flightTime(s2, p) {
+    let t = 0;
+    const dn = T6.down * (has(s2, "flow6r") ? 1.5 : 1) * (1 + 0.15 * n(s2, "flow6"));
+    for (let k = 1; k < p.length; k++) {
+      const e = edgeOf(p[k - 1], p[k]), A = NODES[p[k - 1]], B7 = NODES[p[k]], G = NODES[GA];
+      const toward = Math.hypot(B7.x - G.x, B7.y - G.y) < Math.hypot(A.x - G.x, A.y - G.y);
+      t += e.len / (T6.speed * (toward ? dn : T6.up));
+    }
+    return Math.max(1.5, t);
+  }
+  function check(s2, p, auto = false) {
+    if (p.length < 2) return "known";
+    for (const i of p) if (!nodeOn(s2, i) && !visible(s2, NODES[i])) return "hidden";
+    const g = gainOf(s2, p);
+    if (!g.nn && !g.ne) return "known";
+    if (!auto && flying(s2) >= slots(s2)) return "busy";
+    if (pathLen(p) > rangeOf(s2) + 0.5) return "range";
+    if (s2.res.fil < routeCost(s2, p)) return "cost";
+    return "ok";
+  }
+  function launch(s2, p, auto = false) {
+    if (check(s2, p, auto) !== "ok") return false;
+    s2.res.fil -= routeCost(s2, p);
+    web(s2).ex.push({ p: p.slice(), t: 0, d: flightTime(s2, p), a: auto ? 1 : void 0 });
+    s2.prog.ex6 = (s2.prog.ex6 || 0) + 1;
+    emit("ex6", String(p[p.length - 1]), auto);
+    return true;
+  }
+  function bestPath(s2, to) {
+    const N = NODES.length, dist = new Array(N).fill(Infinity), prev = new Array(N).fill(-1), done = new Array(N).fill(false);
+    for (const d of NODES) if (nodeOn(s2, d.i)) dist[d.i] = 0;
+    for (; ; ) {
+      let u = -1, bd = Infinity;
+      for (let i = 0; i < N; i++) if (!done[i] && dist[i] < bd) {
+        bd = dist[i];
+        u = i;
+      }
+      if (u < 0 || u === to) break;
+      done[u] = true;
+      for (const ei of NODES[u].adj) {
+        const e = EDGES[ei], v = other(e, u);
+        if (!nodeOn(s2, v) && !visible(s2, NODES[v])) continue;
+        if (dist[u] + e.len < dist[v]) {
+          dist[v] = dist[u] + e.len;
+          prev[v] = u;
+        }
+      }
+    }
+    if (dist[to] === Infinity || dist[to] === 0) return null;
+    const p = [to];
+    while (prev[p[0]] >= 0) p.unshift(prev[p[0]]);
+    return p;
+  }
+  function cap6(s2) {
+    let c = T6.cap0 * Math.pow(T6.swarm, n(s2, "swarm6"));
+    if (did(s2, "cena")) c *= 1.2;
+    return Math.min(T6.capMax, c);
+  }
+  var loopMax = (s2) => 2 + 2 * s2.stage;
+  var loopMult = (s2) => Math.pow(T6.loop, Math.min(web(s2).loops, loopMax(s2)));
+  function lumOf(s2, d) {
+    if (d.edge) return 0;
+    let w = T6.w[Math.min(4, d.st)] * Math.pow(d.b / 150, 0.8);
+    if (d.i === GA) w *= T6.ga;
+    if (has(s2, "lens6") && d.b < 140) w *= 1.6;
+    if (d.st >= 3) w *= 1 + 0.4 * n(s2, "flow6");
+    if (has(s2, "flow6r") && d.st >= 2) w *= 1.25;
+    return w;
+  }
+  function power6(s2) {
+    const P0 = s2.prog.P6 || s2.base;
+    let sum = 0;
+    for (const d of NODES) if (nodeOn(s2, d.i)) sum += lumOf(s2, d);
+    let m = cap6(s2) / T6.cap0 * loopMult(s2) * Math.pow(T6.win, web(s2).win);
+    if (did(s2, "shap")) m *= 1.5;
+    if (did(s2, "wall")) m *= 1.3;
+    m *= Math.pow(T6.ring, s2.prog.rg6 || 0);
+    return P0 * (1 + sum * m);
+  }
+  function gasRate(s2) {
+    let L = 0;
+    for (const e of EDGES) if (edgeOn(s2, e.i)) L += e.len * e.th;
+    let r = (L + 60) * T6.gas * Math.pow(1.25, n(s2, "gas6"));
+    if (has(s2, "whim6")) r *= 2;
+    if (did(s2, "void6")) r *= 1.5;
+    if (did(s2, "mag6")) r *= 1.5;
+    return r;
+  }
+  var RT6 = { weaveT: 5, loopT: 8, saveT: 0, botT: 0 };
+  var B6 = (o) => ({ ch: 6, ...o });
+  var BUILD6 = [
+    // 1. úroveň – hráč kreslí trasy výprav
+    B6({ id: "gas6", tier: 1, kind: "mult", cur: "fil", c0: 3e11, g: 1.75, req: () => true }),
+    B6({ id: "swarm6", tier: 1, kind: "mult", cur: "fil", c0: 6e11, g: 1.7, maxAt: (s2) => cap6(s2) >= T6.capMax ? n(s2, "swarm6") : 4 + 4 * s2.stage, req: (s2) => linked(s2) >= 3 && n(s2, "gas6") >= 1 }),
+    B6({ id: "range6", tier: 1, kind: "up", cur: "fil", c0: 15e11, g: 3.2, max: 6, maxAt: (s2) => 2 + s2.stage, req: (s2) => linked(s2) >= 4 && n(s2, "swarm6") >= 1 }),
+    B6({ id: "obs6", tier: 1, kind: "data", cur: "fil", c0: 2e12, g: 1.3, d: 4e15, req: (s2) => n(s2, "range6") >= 1 }),
+    B6({ id: "multi6", tier: 1, kind: "up", cur: "fil", c0: 8e12, g: 6, max: 3, maxAt: (s2) => s2.stage, req: (s2) => s2.stage >= 1 && n(s2, "obs6") >= 1 }),
+    // 2. úroveň – automatika: tkalci prodlužují síť sami, uzávěry smyček, záchranné výpravy, zesílení toku
+    B6({ id: "weave6", tier: 2, kind: "auto", cur: "fil", c0: 2e14, g: 2.4, max: 6, req: R("weave6r") }),
+    B6({ id: "radio6", tier: 2, kind: "data", cur: "fil", c0: 5e14, g: 1.3, d: 8e16, req: (s2) => s2.stage >= 2 && n(s2, "weave6") >= 1 }),
+    B6({ id: "loop6", tier: 2, kind: "auto", cur: "fil", c0: 2e15, g: 2.6, max: 4, req: R("loops6r") }),
+    B6({ id: "save6", tier: 2, kind: "auto", cur: "fil", c0: 4e15, g: 3, max: 3, req: R("saves6r") }),
+    B6({ id: "flow6", tier: 2, kind: "up", cur: "fil", c0: 2e15, g: 2.5, max: 6, maxAt: (s2) => s2.stage, req: (s2) => s2.stage >= 4 && n(s2, "loop6") >= 1 })
+  ];
+  var Rr6 = (o) => ({ ch: 6, ...o });
+  var RESEARCH6 = [
+    Rr6({ id: "red6", cost: 2e18, req: (s2) => s2.stage >= 1 || linked(s2) >= 5 }),
+    // rudý posuv: okna ustupujících kup
+    Rr6({ id: "whim6", cost: 12e18, req: (s2) => linked(s2) >= 6 }),
+    // Vlákna ×2
+    Rr6({ id: "weave6r", cost: 4e19, req: ST(2), lvl2: true }),
+    // tkalci sítě
+    Rr6({ id: "lens6", cost: 8e19, req: ST(2) }),
+    // slabé kupy ×1,6
+    Rr6({ id: "flow6r", cost: 2e20, req: (s2) => s2.stage >= 2 && n(s2, "weave6") >= 1 }),
+    // tok: po proudu rychleji, kupy po proudu ×1,25
+    Rr6({ id: "bao6", cost: 4e20, req: ST(3) }),
+    // dosah ×1,5
+    Rr6({ id: "loops6r", cost: 6e20, req: (s2) => s2.stage >= 3 && web(s2).loops >= 1 }),
+    // uzávěry smyček
+    Rr6({ id: "saves6r", cost: 1e21, req: (s2) => s2.stage >= 3 && has(s2, "red6") }),
+    // záchranné výpravy
+    Rr6({ id: "zone6", cost: 3e20, req: (s2) => did(s2, "zone") }),
+    // Velký atraktor
+    Rr6({ id: "cmb6", cost: 3e21, req: (s2) => s2.stage >= 6 && did(s2, "dip"), final: true })
+  ];
+  var at = (i, dx, dy) => [NODES[i].x + dx, NODES[i].y + dy];
+  var M6 = (o) => ({ ch: 6, view: "laniakea", ...o });
+  var MISSIONS6 = [
+    M6({ id: "m87", cost: 12e39, dur: 90, at: at(1, 40, 46), req: (s2) => s2.chT > 80 }),
+    // data ×2
+    M6({ id: "void6", cost: 5e40, dur: 110, at: [300, 640], req: ST(1) }),
+    // Vlákna ×1,5
+    M6({ id: "fnx6", cost: 12e40, dur: 120, at: at(10, 50, -40), req: (s2) => s2.stage >= 1 && s2.stT > 150 }),
+    // data ×2
+    M6({ id: "cena", cost: 4e41, dur: 130, at: [860, 600], req: ST(2) }),
+    // zachycené světlo ×1,2
+    M6({ id: "mag6", cost: 12e41, dur: 140, at: [560, 470], req: (s2) => s2.stage >= 2 && s2.stT > 150 }),
+    // Vlákna ×1,5
+    M6({ id: "zone", cost: 2e42, dur: 150, at: [1020, 300], req: ST(3) }),
+    // odemkne výzkum Zóna zastínění
+    M6({ id: "shap", cost: 1e43, dur: 160, at: [1520, 470], req: ST(4) }),
+    // výkon ×1,5
+    M6({ id: "wall", cost: 8e43, dur: 150, at: [760, 930], req: (s2) => s2.stage >= 5 && s2.stT > 240 }),
+    // výkon ×1,3
+    M6({ id: "dip", cost: 5e43, dur: 160, at: [800, 130], req: ST(5) })
+    // data ×2, rozjede finále
+  ];
+  var J6 = (id, when, kind) => ({ id, ch: 6, when, kind });
+  var JOURNAL6 = [
+    J6("l_start", () => true),
+    J6("l_first", (s2) => (s2.prog.ex6 || 0) >= 1),
+    J6("l_virgo", (s2) => nodeOn(s2, 1)),
+    J6("f_lan", (s2) => s2.chT > 120, "fact"),
+    J6("l_m87", (s2) => did(s2, "m87")),
+    J6("l_three", (s2) => linked(s2) >= 4),
+    J6("l_st1", (s2) => s2.stage >= 1),
+    J6("l_loop", (s2) => web(s2).loops >= 1),
+    J6("l_void", (s2) => did(s2, "void6")),
+    J6("f_whim", (s2) => s2.stage >= 1 && s2.stT > 200, "fact"),
+    J6("l_win", (s2) => web(s2).win >= 1),
+    J6("l_fnx", (s2) => did(s2, "fnx6")),
+    J6("l_st2", (s2) => s2.stage >= 2),
+    J6("l_weave", (s2) => n(s2, "weave6") >= 1),
+    J6("l_cena", (s2) => did(s2, "cena")),
+    J6("l_ten", (s2) => linked(s2) >= 12),
+    J6("l_mag", (s2) => did(s2, "mag6")),
+    J6("l_st3", (s2) => s2.stage >= 3),
+    J6("f_ga", (s2) => s2.stage >= 3 && s2.stT > 180, "fact"),
+    J6("l_save", (s2) => n(s2, "save6") >= 1),
+    J6("l_zone", (s2) => did(s2, "zone")),
+    J6("l_ga", (s2) => nodeOn(s2, GA)),
+    J6("l_st4", (s2) => s2.stage >= 4),
+    J6("l_shap", (s2) => did(s2, "shap")),
+    J6("l_twenty", (s2) => linked(s2) >= 24),
+    J6("l_st5", (s2) => s2.stage >= 5),
+    J6("f_cmb", (s2) => s2.stage >= 5 && s2.stT > 120, "fact"),
+    J6("l_dip", (s2) => did(s2, "dip")),
+    J6("l_wall", (s2) => did(s2, "wall")),
+    J6("l_st6", (s2) => s2.stage >= 6),
+    J6("l_fg", (s2) => (s2.prog.f6 || 0) >= 2),
+    J6("l_ring", (s2) => (s2.prog.rg6 || 0) >= 1),
+    J6("f_ccc", (s2) => (s2.prog.rg6 || 0) >= 3, "fact"),
+    J6("l_last", (s2) => (s2.prog.rg6 || 0) >= 7)
+  ];
+  function autos(s2, dt) {
+    const w = web(s2);
+    for (const x of w.ex) x.t += dt;
+    const arrived = w.ex.filter((x) => x.t >= x.d);
+    if (arrived.length) {
+      w.ex = w.ex.filter((x) => x.t < x.d);
+      for (const x of arrived) connect(s2, x.p, !!x.a);
+    }
+    if (has(s2, "red6")) {
+      if (w.wo) {
+        w.wo.t -= dt;
+        if (w.wo.t <= 0) {
+          emit("winclose6", String(w.wo.i));
+          w.wo = null;
+        }
+      } else if (w.win < EDGE.length && (w.wt -= dt) <= 0) {
+        const free = EDGE.filter((i) => !nodeOn(s2, i) && NODES[i].adj.some((ei) => nodeOn(s2, other(EDGES[ei], i))));
+        w.wt = T6.winEvery[0] + Math.random() * (T6.winEvery[1] - T6.winEvery[0]);
+        if (free.length) {
+          w.wo = { i: free[Math.floor(Math.random() * free.length)], t: T6.winOpen };
+          RT6.saveT = 9 / Math.max(1, n(s2, "save6"));
+          emit("winopen6", String(w.wo.i));
+        }
+      }
+    }
+    const on2 = (id) => s2.auto[id] !== false;
+    if (n(s2, "save6") && on2("save6") && w.wo && (RT6.saveT -= dt) <= 0) {
+      RT6.saveT = 99;
+      const p = bestPath(s2, w.wo.i);
+      if (p && !w.ex.some((x) => x.p[x.p.length - 1] === w.wo.i)) launch(s2, p, true);
+    }
+    if (n(s2, "weave6") && on2("weave6") && (RT6.weaveT -= dt) <= 0) {
+      RT6.weaveT = T6.weaveT / n(s2, "weave6");
+      const p = bestTarget(s2);
+      if (p && s2.res.fil >= routeCost(s2, p) * 2 && flying(s2, true) < 2 + n(s2, "weave6")) launch(s2, p, true);
+    }
+    if (n(s2, "loop6") && on2("loop6") && (RT6.loopT -= dt) <= 0) {
+      RT6.loopT = T6.loopT / n(s2, "loop6");
+      const p = bestLoop(s2);
+      if (p && s2.res.fil >= routeCost(s2, p) * 2) launch(s2, p, true);
+    }
+  }
+  function bestTarget(s2) {
+    let best = null, bv = 0;
+    const busy = new Set(web(s2).ex.map((x) => x.p[x.p.length - 1]));
+    for (const d of NODES) {
+      if (d.edge || nodeOn(s2, d.i) || !visible(s2, d) || busy.has(d.i)) continue;
+      const p = bestPath(s2, d.i);
+      if (!p || pathLen(p) > rangeOf(s2)) continue;
+      let v = 0;
+      for (const i of p) if (!nodeOn(s2, i)) v += lumOf(s2, NODES[i]);
+      v /= routeCost(s2, p);
+      if (v > bv) {
+        bv = v;
+        best = p;
+      }
+    }
+    return best;
+  }
+  function bestLoop(s2) {
+    let best = null, bl = Infinity;
+    const busy = new Set(web(s2).ex.map((x) => edgeOf(x.p[0], x.p[1])?.i));
+    for (const e of EDGES) if (!edgeOn(s2, e.i) && nodeOn(s2, e.a) && nodeOn(s2, e.b) && !busy.has(e.i) && e.len < bl && e.len <= rangeOf(s2)) {
+      bl = e.len;
+      best = [e.a, e.b];
+    }
+    return best;
+  }
+  var CH6 = {
+    id: 6,
+    cur: "fil",
+    view: "laniakea",
+    map: "laniakea",
+    lvl2: 2,
+    price: T6.price,
+    goals: (s2) => T6.goals.map((g) => g * (s2.prog.P6 || s2.base)),
+    build: BUILD6,
+    research: RESEARCH6,
+    missions: MISSIONS6,
+    journal: JOURNAL6,
+    power: power6,
+    passive: gasRate,
+    dataMult: (s2) => (did(s2, "m87") ? 2 : 1) * (did(s2, "fnx6") ? 2 : 1) * (did(s2, "dip") ? 2 : 1),
+    autos,
+    onStart(s2) {
+      s2.prog.P6 = s2.base;
+      s2.res.fil = 2e11;
+      s2.res.data = Math.min(s2.res.data, 3e18);
+      s2.res.energy = Math.min(s2.res.energy, s2.base * T6.energyCapS);
+      web(s2);
+    },
+    effect(s2, id) {
+      const lv6 = n(s2, id);
+      if (id === "gas6") return `Vl\xE1kna ${num(gasRate(s2))} M\u2609/s \u2192 ${num(gasRate(s2) * 1.25)} M\u2609/s`;
+      if (id === "swarm6") return `Zachycen\xE9 sv\u011Btlo ${pct(cap6(s2))} \u2192 ${pct(Math.min(T6.capMax, cap6(s2) * T6.swarm))}`;
+      if (id === "range6") return `Dosah v\xFDpravy ${lyR(rangeOf(s2))} \u2192 ${lyR(rangeOf(s2) + T6.rangeLv * (has(s2, "bao6") ? 1.5 : 1))}`;
+      if (id === "multi6") return `V\xFDprav nar\xE1z ${slots(s2)} \u2192 ${slots(s2) + 1}`;
+      if (id === "weave6") return !lv6 ? "Tkalci za\u010Dnou sami prodlu\u017Eovat s\xED\u0165" : `V\xFDprava tkalc\u016F ka\u017Ed\xFDch ${Math.round(T6.weaveT / lv6)} s \u2192 ${Math.round(T6.weaveT / (lv6 + 1))} s`;
+      if (id === "loop6") return !lv6 ? "Smy\u010Dky se za\u010Dnou uzav\xEDrat samy" : `Uz\xE1v\u011Br ka\u017Ed\xFDch ${Math.round(T6.loopT / lv6)} s \u2192 ${Math.round(T6.loopT / (lv6 + 1))} s`;
+      if (id === "save6") return !lv6 ? "Z\xE1chrann\xE9 v\xFDpravy samy dolet\xED do okna" : `Vyraz\xED za ${Math.round(9 / lv6)} s od otev\u0159en\xED \u2192 ${Math.round(9 / (lv6 + 1))} s`;
+      if (id === "flow6") return `Kupy u Velk\xE9ho atraktoru sv\xEDt\xED ${x10(1 + 0.4 * lv6)} \u2192 ${x10(1 + 0.4 * (lv6 + 1))}`;
+      return void 0;
+    },
+    botValue(s2, id) {
+      if (id === "gas6") return 0.35;
+      if (id === "swarm6") return 0.3;
+      if (id === "range6") return 0.5;
+      if (id === "multi6") return 0.6;
+      if (id === "weave6") return 0.6;
+      if (id === "loop6" || id === "save6") return 0.5;
+      if (id === "flow6") return 0.4;
+      return void 0;
+    },
+    simStart(s2) {
+      s2.base = 5e37;
+      s2.res.data = 3e18;
+      s2.res.energy = 5e37 * 300;
+    }
+  };
+  var x10 = (v) => (Math.round(v * 10) / 10).toString().replace(".", ",") + "\xD7";
+  var LY_PX = 0.36;
+  var lyR = (px) => `${Math.round(px * LY_PX)} mil. ly`;
+
   // src/core/defs.ts
-  var CHAPTERS = [CH1, CH2, CH3, CH4, CH5];
+  var CHAPTERS = [CH1, CH2, CH3, CH4, CH5, CH6];
   var LAST_CH = CHAPTERS.length;
   var stagesOf = (s2) => chOf(s2).goals(s2).length;
   var BUILD = CHAPTERS.flatMap((c) => c.build);
@@ -1631,7 +2205,7 @@
     s2.res.data += dataRate(s2) * dt;
     const ps = C.passive(s2);
     if (ps > 0) gain(s2, C.cur, ps * dt);
-    for (const c of ["ore", "plasma", "mass", "sails", "streams"]) {
+    for (const c of ["ore", "plasma", "mass", "sails", "streams", "fil"]) {
       const k = Math.min(1, dt * 0.35);
       RT.rate[c] = RT.rate[c] * (1 - k) + RT.inc[c] / Math.max(dt, 1e-3) * k;
       RT.inc[c] = 0;
@@ -1797,7 +2371,15 @@
     cloud: "kap5-mracno.webp",
     stream5: "kap5-proud.webp",
     // Detail
-    intro5: "kap5-uvod.webp"
+    intro5: "kap5-uvod.webp",
+    bg6: "kap6-sit.webp",
+    // Kap. 6: hrací plocha (uzly a vlákna podle core/web6.ts)
+    cluster6: "kap6-kupa.webp",
+    flow6: "kap6-tok.webp",
+    // Detail
+    intro6: "kap6-uvod.webp",
+    cmb6: "kap6-relikt.webp"
+    // finále – volitelný, bez něj kreslí reliktní záření kód
   };
   var cache3 = {};
   var ok = {};
@@ -1936,12 +2518,12 @@
     up() {
       this.stroke = null;
     },
-    update(s2, dt, M6) {
+    update(s2, dt, M7) {
       this.rt += dt;
       this.rot = 0.07 * Math.sin(this.rt * 0.05);
       this.pop = Math.max(0, this.pop - dt);
       this.flash = Math.max(0, this.flash - dt);
-      const laser2 = M6.down && !this.over && this.stroke;
+      const laser2 = M7.down && !this.over && this.stroke;
       const L = lv(s2, "cool"), hr = 0.3 * Math.pow(0.8, L), cr = 0.42 * Math.pow(1.25, L);
       if (laser2) {
         this.heat += hr * dt;
@@ -1954,9 +2536,9 @@
       } else this.heat = Math.max(0, this.heat - cr * dt);
       if (this.over && this.heat < 0.3) this.over = false;
       if (laser2 && this.stroke) {
-        const bw = 6 + lv(s2, "beam") * 3.5, dx = M6.x - M6.px, dy = M6.y - M6.py, steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
+        const bw = 6 + lv(s2, "beam") * 3.5, dx = M7.x - M7.px, dy = M7.y - M7.py, steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
         for (let k2 = 0; k2 <= steps; k2++) {
-          const x = M6.px + dx * k2 / steps, y = M6.py + dy * k2 / steps;
+          const x = M7.px + dx * k2 / steps, y = M7.py + dy * k2 / steps;
           for (const v of this.veins) {
             if (v.fade < 1 || v.dead) continue;
             for (let i = 0; i < v.cut.length; i++) {
@@ -1966,7 +2548,7 @@
             }
           }
         }
-        if (rnd() < 0.4) sparks(M6.x, M6.y, 1, "#ffcc88", 70);
+        if (rnd() < 0.4) sparks(M7.x, M7.y, 1, "#ffcc88", 70);
       }
       for (const v of this.veins) {
         v.fade = Math.min(1, v.fade + dt * 1.5);
@@ -2071,24 +2653,24 @@
       sparks(PX, PY, 14, "#8ef0c8", 110);
     },
     // ---- bot pro simulaci: táhne laser po nejbližší žíle, hlídá teplotu ----
-    bot(s2, dt, M6) {
-      M6.px = M6.x;
-      M6.py = M6.y;
+    bot(s2, dt, M7) {
+      M7.px = M7.x;
+      M7.py = M7.y;
       if (this.over || this.heat > 0.88) {
-        if (M6.down) {
-          M6.down = false;
+        if (M7.down) {
+          M7.down = false;
           this.up();
         }
         return;
       }
-      if (!M6.down && this.heat > 0.25 && this.botRest) return;
+      if (!M7.down && this.heat > 0.25 && this.botRest) return;
       this.botRest = false;
       let tgt = null, bd = 1e9;
       for (const v of this.veins) {
         if (v.fade < 1 || v.dead) continue;
         for (let i = 0; i < v.cut.length; i++) {
           if (v.cut[i]) continue;
-          const a = this.wp(v.pts[i]), b = this.wp(v.pts[i + 1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dd = Math.hypot(mx - M6.x, my - M6.y);
+          const a = this.wp(v.pts[i]), b = this.wp(v.pts[i + 1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dd = Math.hypot(mx - M7.x, my - M7.y);
           if (dd < bd) {
             bd = dd;
             tgt = [mx, my];
@@ -2096,39 +2678,39 @@
         }
       }
       if (!tgt) {
-        if (M6.down) {
-          M6.down = false;
+        if (M7.down) {
+          M7.down = false;
           this.up();
         }
         return;
       }
-      if (!M6.down) {
-        M6.down = true;
-        M6.x = tgt[0];
-        M6.y = tgt[1];
-        M6.px = M6.x;
-        M6.py = M6.y;
+      if (!M7.down) {
+        M7.down = true;
+        M7.x = tgt[0];
+        M7.y = tgt[1];
+        M7.px = M7.x;
+        M7.py = M7.y;
         this.down(s2);
         return;
       }
-      const step = 700 * dt, dx = tgt[0] - M6.x, dy = tgt[1] - M6.y, d = Math.hypot(dx, dy) || 1;
-      M6.x += dx / d * Math.min(step, d);
-      M6.y += dy / d * Math.min(step, d);
+      const step = 700 * dt, dx = tgt[0] - M7.x, dy = tgt[1] - M7.y, d = Math.hypot(dx, dy) || 1;
+      M7.x += dx / d * Math.min(step, d);
+      M7.y += dy / d * Math.min(step, d);
       if (this.heat > 0.8) this.botRest = true;
     },
     cursor() {
       return "crosshair";
     },
     // ---------- kresba ----------
-    draw(c, s2, v, M6) {
+    draw(c, s2, v, M7) {
       if (!tex) tex = makeTex();
-      const T6 = v.T, li = layerIdx(s2), lay = LAYERS[li];
+      const T7 = v.T, li = layerIdx(s2), lay = LAYERS[li];
       const sun = c.createRadialGradient(-200, -300, 0, -200, -300, 1500);
       sun.addColorStop(0, "rgba(150,190,255,.20)");
       sun.addColorStop(1, "rgba(150,190,255,0)");
       c.fillStyle = sun;
       c.fillRect(-400, -400, 2400, 1800);
-      drawGens(c, s2, T6, false);
+      drawGens(c, s2, T7, false);
       const halo = c.createRadialGradient(CX, CY, RA * 0.8, CX, CY, RA * 1.6);
       halo.addColorStop(0, "rgba(170,200,255,.05)");
       c.fillStyle = halo;
@@ -2165,11 +2747,11 @@
         c.fillStyle = lg;
         c.fillRect(CX - RA * 1.3, CY - RA * 1.3, RA * 2.6, RA * 2.6);
       }
-      drawFields(c, s2, T6, this.rot);
+      drawFields(c, s2, T7, this.rot);
       c.lineCap = "round";
       c.lineJoin = "round";
       for (const vn of this.veins) {
-        const al = vn.fade * (1 - vn.dead / 0.9), pul = 0.75 + 0.25 * Math.sin(T6 * 3 + vn.ph), col = vn.rich ? lay.rich : lay.c;
+        const al = vn.fade * (1 - vn.dead / 0.9), pul = 0.75 + 0.25 * Math.sin(T7 * 3 + vn.ph), col = vn.rich ? lay.rich : lay.c;
         for (let i = 0; i < vn.cut.length; i++) {
           const a = this.wp(vn.pts[i]), b = this.wp(vn.pts[i + 1]);
           c.beginPath();
@@ -2201,7 +2783,7 @@
         c.stroke();
         c.restore();
       }
-      drawGens(c, s2, T6, true);
+      drawGens(c, s2, T7, true);
       for (const ch of this.chunks) {
         c.save();
         c.translate(ch.x, ch.y);
@@ -2249,7 +2831,7 @@
       }
       drawPlat(c, s2, this);
       if (v.passive) return;
-      if (M6.down && !this.over && this.stroke) {
+      if (M7.down && !this.over && this.stroke) {
         const bw = 6 + lv(s2, "beam") * 3.5, fl = 0.85 + rnd() * 0.15;
         c.save();
         c.globalCompositeOperation = "lighter";
@@ -2258,29 +2840,29 @@
         c.lineWidth = bw * 1.8;
         c.beginPath();
         c.moveTo(PX + 12, PY - 5);
-        c.lineTo(M6.x, M6.y);
+        c.lineTo(M7.x, M7.y);
         c.stroke();
         c.strokeStyle = `rgba(255,225,180,${0.9 * fl})`;
         c.lineWidth = 1.8;
         c.stroke();
-        const gr = c.createRadialGradient(M6.x, M6.y, 0, M6.x, M6.y, bw * 2.4);
+        const gr = c.createRadialGradient(M7.x, M7.y, 0, M7.x, M7.y, bw * 2.4);
         gr.addColorStop(0, "rgba(255,240,210,.9)");
         gr.addColorStop(1, "rgba(255,140,60,0)");
         c.fillStyle = gr;
         c.beginPath();
-        c.arc(M6.x, M6.y, bw * 2.4, 0, 7);
+        c.arc(M7.x, M7.y, bw * 2.4, 0, 7);
         c.fill();
         c.restore();
       }
-      if (M6.inside || M6.down) {
+      if (M7.inside || M7.down) {
         c.lineWidth = 2.5;
         c.strokeStyle = "rgba(255,255,255,.08)";
         c.beginPath();
-        c.arc(M6.x, M6.y, 16, 0, 7);
+        c.arc(M7.x, M7.y, 16, 0, 7);
         c.stroke();
         c.strokeStyle = this.over ? "#ff6b5a" : this.heat > 0.7 ? "#ffb35c" : "#8ef0c8";
         c.beginPath();
-        c.arc(M6.x, M6.y, 16, -Math.PI / 2, -Math.PI / 2 + this.heat * 6.283);
+        c.arc(M7.x, M7.y, 16, -Math.PI / 2, -Math.PI / 2 + this.heat * 6.283);
         c.stroke();
       }
     }
@@ -2397,11 +2979,11 @@
     const x = Math.sin(i * 91.7 + 13.1) * 43758.5453;
     return x - Math.floor(x);
   }
-  function drawFields(c, s2, T6, rot) {
+  function drawFields(c, s2, T7, rot) {
     const f = Math.min(lv(s2, "field"), 40);
     for (let i = 0; i < f; i++) {
       const a = hash(i) * 6.283 + rot, r = RA * (0.25 + 0.55 * Math.sqrt(hash(i + 50)));
-      const x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r * 0.92, gl = Math.max(0, Math.sin(T6 * 0.8 + i * 1.7));
+      const x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r * 0.92, gl = Math.max(0, Math.sin(T7 * 0.8 + i * 1.7));
       c.save();
       c.translate(x, y);
       c.rotate(a * 0.3 + 0.4);
@@ -2415,13 +2997,13 @@
       c.restore();
     }
   }
-  function drawGens(c, s2, T6, front) {
+  function drawGens(c, s2, T7, front) {
     const fm = Math.min(lv(s2, "farm"), 48);
     for (let i = 0; i < fm; i++) {
-      const a = i * 2.39996 + T6 * (0.05 + hash(i) * 0.02), z = Math.sin(a);
+      const a = i * 2.39996 + T7 * (0.05 + hash(i) * 0.02), z = Math.sin(a);
       if (z > 0 !== front) continue;
       const rr2 = RA * (1.32 + 0.12 * hash(i + 7)), x = CX + Math.cos(a) * rr2, y = CY - 30 + z * rr2 * 0.28 + (hash(i + 3) - 0.5) * 14;
-      const sh = Math.pow(Math.max(0, Math.sin(a * 1.5 + T6 * 0.6 + i)), 6), al = front ? 1 : 0.4, sz = front ? 5.5 : 3.6;
+      const sh = Math.pow(Math.max(0, Math.sin(a * 1.5 + T7 * 0.6 + i)), 6), al = front ? 1 : 0.4, sz = front ? 5.5 : 3.6;
       c.save();
       c.translate(x, y);
       c.rotate(0.6 + Math.sin(a) * 0.4);
@@ -2444,7 +3026,7 @@
     if (front) return;
     const st = Math.min(lv(s2, "statite"), 80);
     for (let i = 0; i < st; i++) {
-      const a = -2.5 + hash(i + 11) * 1.6 + Math.sin(T6 * 0.2 + i) * 0.01, r = 900 + hash(i + 23) * 90;
+      const a = -2.5 + hash(i + 11) * 1.6 + Math.sin(T7 * 0.2 + i) * 0.01, r = 900 + hash(i + 23) * 90;
       const x = CX - 300 + Math.cos(a) * r * 0.9, y = CY + 420 + Math.sin(a) * r * 0.75;
       c.fillStyle = `rgba(255,230,180,${0.4 + 0.4 * hash(i)})`;
       c.beginPath();
@@ -2482,14 +3064,14 @@
     g.drawImage(I, 0, 0, px, px);
     return sprC[id] = cv;
   }
-  function drawPic(c, st, cx, cy, Rs, T6, alpha) {
+  function drawPic(c, st, cx, cy, Rs, T7, alpha) {
     const [k, f] = PIC(st), I = img(k);
     if (!I || alpha <= 0) return false;
-    const h2 = Rs / f * (st === 4 ? 1 + 0.012 * Math.sin(T6 * 0.45) : 1);
+    const h2 = Rs / f * (st === 4 ? 1 + 0.012 * Math.sin(T7 * 0.45) : 1);
     c.save();
     c.globalAlpha = alpha;
     c.translate(cx, cy);
-    c.rotate(T6 * (st >= 5 ? 0.02 : 6e-3));
+    c.rotate(T7 * (st >= 5 ? 0.02 : 6e-3));
     c.drawImage(I, -h2, -h2, h2 * 2, h2 * 2);
     c.restore();
     return true;
@@ -2562,8 +3144,8 @@
       const r = g.rings[d.ring];
       return [CX2 + Math.cos(d.a) * r, CY2 + Math.sin(d.a) * r];
     },
-    ringAt(g, M6) {
-      const d = Math.hypot(M6.x - CX2, M6.y - CY2);
+    ringAt(g, M7) {
+      const d = Math.hypot(M7.x - CX2, M7.y - CY2);
       let best = -1, bd = 22;
       g.rings.forEach((r, i) => {
         if (Math.abs(d - r) < bd) {
@@ -2584,9 +3166,9 @@
       return 0.13 + 0.035 * lv2(s2, "jet");
     },
     reach: 0.9,
-    apex(L, g, T6) {
+    apex(L, g, T7) {
       if (L.held) return [L.hx, L.hy];
-      const h2 = g.Rs * (1.3 + 0.6 * L.grow) + Math.sin(T6 * 3 + L.ph) * 2;
+      const h2 = g.Rs * (1.3 + 0.6 * L.grow) + Math.sin(T7 * 3 + L.ph) * 2;
       return [CX2 + Math.cos(L.a) * h2, CY2 + Math.sin(L.a) * h2];
     },
     tension(L, g) {
@@ -2610,17 +3192,17 @@
       }
       return best;
     },
-    down(s2, M6) {
+    down(s2, M7) {
       const g = this.geo(s2);
       this.launchT = 0;
       for (const L of this.loops) {
         if (L.grow < 0.25) continue;
         const p = this.apex(L, g, 0);
-        if (Math.hypot(M6.x - p[0], M6.y - p[1]) < 38) {
+        if (Math.hypot(M7.x - p[0], M7.y - p[1]) < 38) {
           this.grab = L;
           L.held = true;
-          L.hx = M6.x;
-          L.hy = M6.y;
+          L.hx = M7.x;
+          L.hy = M7.y;
           return;
         }
       }
@@ -2677,7 +3259,7 @@
       this.combo = 0;
       this.cmes.push({ a: L.a, front: this.geo(s2).Rs, hit: 0 });
     },
-    syncDots(s2, g, M6) {
+    syncDots(s2, g, M7) {
       if (this.lastN < 0) {
         this.lastN = s2.n;
       }
@@ -2687,11 +3269,11 @@
       const fromHand = this.manual > 0;
       while (alive < target) {
         let ring = rnd() * 3 | 0, a = rnd() * 6.283, fly = 0, sx2 = 0, sy = 0;
-        if (fromHand && M6.down) {
-          const ri = this.ringAt(g, M6);
+        if (fromHand && M7.down) {
+          const ri = this.ringAt(g, M7);
           if (ri >= 0) {
             ring = ri;
-            a = Math.atan2(M6.y - CY2, M6.x - CX2) + (rnd() - 0.5) * 0.15;
+            a = Math.atan2(M7.y - CY2, M7.x - CX2) + (rnd() - 0.5) * 0.15;
           }
         } else if (this.fact.length && s2.n > this.lastN) {
           const f = this.fact[rnd() * this.fact.length | 0];
@@ -2719,7 +3301,7 @@
       this.manual = Math.max(0, this.manual - 1);
       this.lastN = s2.n;
     },
-    update(s2, dt, M6) {
+    update(s2, dt, M7) {
       const tR = look(s2).R;
       this.Rd = this.Rd ? this.Rd + (tR - this.Rd) * (1 - Math.exp(-dt * 0.3)) : tR;
       const g = this.geo(s2);
@@ -2730,18 +3312,18 @@
         f.a += 0.05 * dt;
         f.t = (f.t + dt * 0.4) % 1;
       }
-      if (M6.down && !this.grab) {
-        const ri = this.ringAt(g, M6);
+      if (M7.down && !this.grab) {
+        const ri = this.ringAt(g, M7);
         this.launchT -= dt;
         if (ri >= 0 && this.launchT <= 0) {
           if (buy(s2, "kol", 1)) {
             this.manual = 2;
             this.launchT = 0.1;
-            sparks(M6.x, M6.y, 4, "#ffd27a", 70);
+            sparks(M7.x, M7.y, 4, "#ffd27a", 70);
           }
         }
       }
-      this.syncDots(s2, g, M6);
+      this.syncDots(s2, g, M7);
       for (const c of this.dots) {
         c.a += 0.45 * Math.pow(g.rings[0] / g.rings[c.ring], 1.5) * dt;
         if (c.fly) c.fly = Math.max(0, c.fly - dt);
@@ -2760,10 +3342,10 @@
         L.life += dt;
         if (!L.held) L.grow = Math.min(1, L.grow + dt / 2.2);
         if (L.held) {
-          L.hx = M6.x;
-          L.hy = M6.y;
+          L.hx = M7.x;
+          L.hy = M7.y;
           if (this.tension(L, g) > this.snapAt(s2)) {
-            ftxt(M6.x, M6.y - 18, "Smy\u010Dka praskla!", "#ff6b5a");
+            ftxt(M7.x, M7.y - 18, "Smy\u010Dka praskla!", "#ff6b5a");
             this.grab = null;
             L.held = false;
             this.cme(s2, L);
@@ -2781,34 +3363,34 @@
       }
       this.loops = this.loops.filter((L) => !L.dead);
       const maxR = g.rings[2] * 1.35, vis = Math.max(1, this.dots.length);
-      for (const J6 of this.jets) {
-        J6.t += dt;
-        const prev = J6.front;
-        J6.front += (maxR - g.Rs) / 0.6 * dt;
+      for (const J7 of this.jets) {
+        J7.t += dt;
+        const prev = J7.front;
+        J7.front += (maxR - g.Rs) / 0.6 * dt;
         for (const c of this.dots) {
-          if (c.dying || c.fly || c.jid === J6.id) continue;
+          if (c.dying || c.fly || c.jid === J7.id) continue;
           const r = g.rings[c.ring];
-          if (r > prev && r <= J6.front && Math.abs(angDiff(c.a, J6.a)) < J6.w) {
-            c.jid = J6.id;
+          if (r > prev && r <= J7.front && Math.abs(angDiff(c.a, J7.a)) < J7.w) {
+            c.jid = J7.id;
             c.glow = 1;
-            J6.hits++;
-            if (J6.hits % 3 === 1) {
+            J7.hits++;
+            if (J7.hits % 3 === 1) {
               const p = this.pos(c, g);
               sparks(p[0], p[1], 3, "#dffcf0", 60);
             }
           }
         }
-        if (J6.front >= maxR && !J6.done) {
-          J6.done = true;
-          const share = J6.hits / vis;
-          const v = flareGain(s2, J6.pw, share);
+        if (J7.front >= maxR && !J7.done) {
+          J7.done = true;
+          const share = J7.hits / vis;
+          const v = flareGain(s2, J7.pw, share);
           gain(s2, "plasma", v);
-          const x = CX2 + Math.cos(J6.a) * g.rings[2] * 1.15, y = CY2 + Math.sin(J6.a) * g.rings[2] * 1.15;
-          ftxt(x, y - 10, `${J6.txt} +${mass(v)}`, J6.col);
-          if (J6.hits) ftxt(x, y + 10, `nabito ${count(Math.round(J6.hits * Math.max(1, s2.n / vis)))} kolektor\u016F`, "#9aa6bd");
+          const x = CX2 + Math.cos(J7.a) * g.rings[2] * 1.15, y = CY2 + Math.sin(J7.a) * g.rings[2] * 1.15;
+          ftxt(x, y - 10, `${J7.txt} +${mass(v)}`, J7.col);
+          if (J7.hits) ftxt(x, y + 10, `nabito ${count(Math.round(J7.hits * Math.max(1, s2.n / vis)))} kolektor\u016F`, "#9aa6bd");
         }
       }
-      this.jets = this.jets.filter((J6) => J6.t < 1.1);
+      this.jets = this.jets.filter((J7) => J7.t < 1.1);
       for (const C of this.cmes) {
         C.front += (maxR - g.Rs) * dt;
         for (const c of this.dots) {
@@ -2827,65 +3409,65 @@
       this.cmes = this.cmes.filter((C) => !C.done);
     },
     // ---- bot: vypouští, chytá zralé smyčky a pouští je v zeleném pásmu k hustému roji ----
-    bot(s2, dt, M6) {
+    bot(s2, dt, M7) {
       const g = this.geo(s2);
-      M6.px = M6.x;
-      M6.py = M6.y;
+      M7.px = M7.x;
+      M7.py = M7.y;
       if (this.grab) {
         const L2 = this.grab, [z0, z1] = this.zone(s2), t = (z0 + z1) / 2;
         const dir = L2.autoDir ?? (L2.autoDir = this.densest(L2.a, s2)), dist = g.Rs * 1.3 + t * g.Rs * 2.9;
         const tx2 = CX2 + Math.cos(dir) * dist, ty = CY2 + Math.sin(dir) * dist;
-        const dx = tx2 - M6.x, dy = ty - M6.y, d = Math.hypot(dx, dy);
+        const dx = tx2 - M7.x, dy = ty - M7.y, d = Math.hypot(dx, dy);
         if (d > 4) {
           const m = Math.min(d, 900 * dt);
-          M6.x += dx / d * m;
-          M6.y += dy / d * m;
+          M7.x += dx / d * m;
+          M7.y += dy / d * m;
           return;
         }
-        M6.down = false;
+        M7.down = false;
         this.up(s2);
         return;
       }
       const L = this.loops.find((l) => l.grow >= 0.95 && !l.held);
       if (L) {
         const p = this.apex(L, g, 0);
-        if (M6.down) {
-          M6.down = false;
+        if (M7.down) {
+          M7.down = false;
           this.up(s2);
         }
-        M6.x = p[0];
-        M6.y = p[1];
-        M6.down = true;
-        this.down(s2, M6);
+        M7.x = p[0];
+        M7.y = p[1];
+        M7.down = true;
+        this.down(s2, M7);
         if (this.grab) this.grab.autoDir = void 0;
         return;
       }
       if (s2.res.plasma - (this.reserve || 0) >= colCost(s2) * salvo(s2)) {
         const a = s2.t * 0.7 % 6.283, r = g.rings[Math.floor(s2.t / 3) % 3];
-        M6.x = CX2 + Math.cos(a) * r;
-        M6.y = CY2 + Math.sin(a) * r;
-        if (!M6.down) {
-          M6.down = true;
-          this.down(s2, M6);
+        M7.x = CX2 + Math.cos(a) * r;
+        M7.y = CY2 + Math.sin(a) * r;
+        if (!M7.down) {
+          M7.down = true;
+          this.down(s2, M7);
         }
-      } else if (M6.down) {
-        M6.down = false;
+      } else if (M7.down) {
+        M7.down = false;
         this.up(s2);
       }
     },
-    cursor(s2, M6) {
+    cursor(s2, M7) {
       if (this.grab) return "grabbing";
       const g = this.geo(s2);
       for (const L of this.loops) {
         if (L.grow < 0.25) continue;
         const p = this.apex(L, g, 0);
-        if (Math.hypot(M6.x - p[0], M6.y - p[1]) < 38) return "grab";
+        if (Math.hypot(M7.x - p[0], M7.y - p[1]) < 38) return "grab";
       }
-      return this.ringAt(g, M6) >= 0 ? "copy" : "crosshair";
+      return this.ringAt(g, M7) >= 0 ? "copy" : "crosshair";
     },
     // ---------- kresba ----------
-    draw(c, s2, v, M6) {
-      const g = this.geo(s2), T6 = v.T, Lk = look(s2);
+    draw(c, s2, v, M7) {
+      const g = this.geo(s2), T7 = v.T, Lk = look(s2);
       const shell = Math.max(0, Math.min(1, (Math.log10(Math.max(1e-20, s2.n * colArea(s2))) + 14) / 14));
       const sh = this.shake ? (rnd() - 0.5) * 6 * this.shake : 0;
       const cx = CX2 + sh, cy = CY2 + sh * 0.7, Rs = g.Rs;
@@ -2901,7 +3483,7 @@
           c.stroke();
         }
       });
-      const hov = this.grab || v.passive ? -1 : this.ringAt(g, M6);
+      const hov = this.grab || v.passive ? -1 : this.ringAt(g, M7);
       if (hov >= 0) {
         c.strokeStyle = "rgba(242,166,90,.38)";
         c.lineWidth = 2;
@@ -2921,7 +3503,7 @@
       c.save();
       c.globalCompositeOperation = "lighter";
       for (let i = 0; i < 9; i++) {
-        const a = i / 9 * 6.283 + T6 * 0.02 + Math.sin(T6 * 0.3 + i) * 0.1, d = Rs * (1.05 + 0.12 * Math.sin(T6 * 0.5 + i * 2.1)), r2 = Rs * (0.55 + 0.2 * Math.sin(T6 * 0.4 + i));
+        const a = i / 9 * 6.283 + T7 * 0.02 + Math.sin(T7 * 0.3 + i) * 0.1, d = Rs * (1.05 + 0.12 * Math.sin(T7 * 0.5 + i * 2.1)), r2 = Rs * (0.55 + 0.2 * Math.sin(T7 * 0.4 + i));
         const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, cg = c.createRadialGradient(x, y, 0, x, y, r2);
         cg.addColorStop(0, `rgba(${gl},${0.14 * vis})`);
         cg.addColorStop(1, `rgba(${gl},0)`);
@@ -2935,15 +3517,15 @@
       if (this.picSt < 0) this.picSt = ps;
       if (PIC(this.picSt)[0] !== pk) {
         this.picPrev = this.picSt;
-        this.picT0 = T6;
+        this.picT0 = T7;
       }
       this.picSt = ps;
-      const fade = this.picPrev >= 0 ? Math.min(1, (T6 - this.picT0) / 3) : 1;
+      const fade = this.picPrev >= 0 ? Math.min(1, (T7 - this.picT0) / 3) : 1;
       if (fade >= 1) this.picPrev = -1;
       let pic = false;
       if (img(pk)) {
-        if (this.picPrev >= 0) drawPic(c, this.picPrev, cx, cy, Rs, T6, 1 - fade);
-        pic = drawPic(c, ps, cx, cy, Rs, T6, fade);
+        if (this.picPrev >= 0) drawPic(c, this.picPrev, cx, cy, Rs, T7, 1 - fade);
+        pic = drawPic(c, ps, cx, cy, Rs, T7, fade);
       }
       if (!pic) {
         gr = c.createRadialGradient(cx - Rs * 0.15, cy - Rs * 0.15, Rs * 0.1, cx, cy, Rs);
@@ -2964,12 +3546,12 @@
         c.fillRect(cx - Rs, cy - Rs, Rs * 2, Rs * 2);
       }
       if (!pic) for (const b of gran) {
-        const a = b.a + T6 * 0.03, x = cx + Math.cos(a) * b.d * Rs, y = cy + Math.sin(a) * b.d * Rs;
-        c.fillStyle = `rgba(255,255,255,${0.05 + 0.05 * Math.sin(T6 * b.s + b.p)})`;
+        const a = b.a + T7 * 0.03, x = cx + Math.cos(a) * b.d * Rs, y = cy + Math.sin(a) * b.d * Rs;
+        c.fillStyle = `rgba(255,255,255,${0.05 + 0.05 * Math.sin(T7 * b.s + b.p)})`;
         c.beginPath();
         c.arc(x, y, b.r * Rs, 0, 7);
         c.fill();
-        c.fillStyle = `rgba(20,30,90,${0.04 + 0.04 * Math.cos(T6 * b.s + b.p)})`;
+        c.fillStyle = `rgba(20,30,90,${0.04 + 0.04 * Math.cos(T7 * b.s + b.p)})`;
         c.beginPath();
         c.arc(x + b.r * Rs, y, b.r * Rs * 0.5, 0, 7);
         c.fill();
@@ -2986,7 +3568,7 @@
         c.save();
         c.globalCompositeOperation = "lighter";
         for (let i = 0; i < 70; i++) {
-          const a = i * 2.39996 + T6 * 0.05, f = (i * 0.137 + T6 * 0.25) % 1, r = Rs + f * g.rings[2] * 1.3;
+          const a = i * 2.39996 + T7 * 0.05, f = (i * 0.137 + T7 * 0.25) % 1, r = Rs + f * g.rings[2] * 1.3;
           c.fillStyle = `rgba(200,185,255,${0.35 * (1 - f)})`;
           c.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2);
         }
@@ -2994,9 +3576,9 @@
       }
       const nl = Math.min(lv2(s2, "lift"), 10);
       for (let k = 0; k < nl; k++) {
-        const a = T6 * 0.08 + k * 6.283 / nl, R2 = Math.min(g.rings[2] * 1.22, g.rings[2] + 70);
+        const a = T7 * 0.08 + k * 6.283 / nl, R2 = Math.min(g.rings[2] * 1.22, g.rings[2] + 70);
         for (let j = 0; j < 16; j++) {
-          const f = (j / 16 + T6 * 0.5) % 1, r = Rs + (R2 - Rs) * f, aa = a + Math.sin(f * 3) * 0.08;
+          const f = (j / 16 + T7 * 0.5) % 1, r = Rs + (R2 - Rs) * f, aa = a + Math.sin(f * 3) * 0.08;
           c.fillStyle = `rgba(${gl},${(1 - f) * 0.8})`;
           c.fillRect(cx + Math.cos(aa) * r - 1.2, cy + Math.sin(aa) * r - 1.2, 2.4, 2.4);
         }
@@ -3015,15 +3597,15 @@
         c.closePath();
         c.fill();
       }
-      for (const J6 of this.jets) {
-        const fade2 = J6.front >= g.rings[2] * 1.35 ? Math.max(0, 1 - (J6.t - 0.6) * 2) : 1, w = J6.w, big = J6.pw > 1.2;
-        const jg = c.createRadialGradient(cx, cy, Rs, cx, cy, Math.max(Rs + 1, J6.front));
+      for (const J7 of this.jets) {
+        const fade2 = J7.front >= g.rings[2] * 1.35 ? Math.max(0, 1 - (J7.t - 0.6) * 2) : 1, w = J7.w, big = J7.pw > 1.2;
+        const jg = c.createRadialGradient(cx, cy, Rs, cx, cy, Math.max(Rs + 1, J7.front));
         jg.addColorStop(0, big ? `rgba(230,255,245,${0.8 * fade2})` : `rgba(255,235,190,${0.7 * fade2})`);
         jg.addColorStop(1, big ? `rgba(120,240,200,${0.25 * fade2})` : `rgba(255,170,90,${0.2 * fade2})`);
         c.fillStyle = jg;
         c.beginPath();
-        c.arc(cx, cy, J6.front, J6.a - w, J6.a + w);
-        c.arc(cx, cy, Rs, J6.a + w, J6.a - w, true);
+        c.arc(cx, cy, J7.front, J7.a - w, J7.a + w);
+        c.arc(cx, cy, Rs, J7.a + w, J7.a - w, true);
         c.closePath();
         c.fill();
       }
@@ -3031,7 +3613,7 @@
       const [z0, z1] = this.zone(s2);
       for (const L of this.loops) {
         const f1 = [cx + Math.cos(L.a - 0.28) * Rs * 0.97, cy + Math.sin(L.a - 0.28) * Rs * 0.97], f2 = [cx + Math.cos(L.a + 0.28) * Rs * 0.97, cy + Math.sin(L.a + 0.28) * Rs * 0.97];
-        const ap = this.apex(L, g, T6);
+        const ap = this.apex(L, g, T7);
         if (!L.held) {
           ap[0] += sh;
           ap[1] += sh * 0.7;
@@ -3043,7 +3625,7 @@
         c.globalCompositeOperation = "lighter";
         c.lineCap = "round";
         for (let k = 0; k < 4; k++) {
-          const off = Math.sin(T6 * 4 + k * 1.7 + L.ph) * (3 + 6 * t) + (k - 1.5) * 2.2, nx = Math.cos(L.a + 1.57) * off, ny = Math.sin(L.a + 1.57) * off;
+          const off = Math.sin(T7 * 4 + k * 1.7 + L.ph) * (3 + 6 * t) + (k - 1.5) * 2.2, nx = Math.cos(L.a + 1.57) * off, ny = Math.sin(L.a + 1.57) * off;
           c.strokeStyle = `rgba(${base.join(",")},${(k === 0 ? 0.9 : 0.28) * L.grow})`;
           c.lineWidth = k === 0 ? 2.2 : 5 + 3 * t;
           c.beginPath();
@@ -3053,7 +3635,7 @@
         }
         c.restore();
         if (!L.held && L.grow > 0.25 && !v.passive) {
-          const pr = 11 + 3 * Math.sin(T6 * 5 + L.ph);
+          const pr = 11 + 3 * Math.sin(T7 * 5 + L.ph);
           c.strokeStyle = danger ? "rgba(255,107,90,.8)" : "rgba(255,230,190,.55)";
           c.lineWidth = 1.5;
           c.beginPath();
@@ -3090,7 +3672,7 @@
           c.save();
           c.globalCompositeOperation = "lighter";
           for (const [, p] of near) {
-            const mx = (p[0] + L.hx) / 2 + Math.sin(T6 * 3 + p[0]) * 10, my = (p[1] + L.hy) / 2 + Math.cos(T6 * 3 + p[1]) * 10;
+            const mx = (p[0] + L.hx) / 2 + Math.sin(T7 * 3 + p[0]) * 10, my = (p[1] + L.hy) / 2 + Math.cos(T7 * 3 + p[1]) * 10;
             c.strokeStyle = `rgba(142,240,200,${0.15 + 0.25 * t})`;
             c.lineWidth = 1;
             c.beginPath();
@@ -3363,11 +3945,11 @@
       this.flareT = s2.t;
       this.flash = 1;
     },
-    down(s2, M6) {
-      const i = this.at(s2, M6.x, M6.y);
+    down(s2, M7) {
+      const i = this.at(s2, M7.x, M7.y);
       if (i >= 0) this.release(s2, i);
     },
-    update(s2, dt, M6) {
+    update(s2, dt, M7) {
       if (s2.ch !== 3) return;
       const k = traps(s2), cap = trapCap(s2), r = trapRate(s2), auto = lv3(s2, "auto3");
       for (let i = 0; i < k; i++) {
@@ -3405,7 +3987,7 @@
       this.flash = Math.max(0, this.flash - dt * 1.5);
       this.boom = Math.max(0, this.boom - dt * 0.6);
     },
-    bot(s2, dt, M6) {
+    bot(s2, dt, M7) {
       const k = traps(s2), cap = trapCap(s2), auto = lv3(s2, "auto3");
       for (let i = auto; i < k; i++) {
         if (!this.inWin(s2, i, 0.6) || s2.t - (this.last[i] ?? -99) < 2) continue;
@@ -3417,18 +3999,18 @@
         this.release(s2, i);
       }
     },
-    cursor(s2, M6) {
-      return this.at(s2, M6.x, M6.y) >= 0 ? "pointer" : "default";
+    cursor(s2, M7) {
+      return this.at(s2, M7.x, M7.y) >= 0 ? "pointer" : "default";
     },
-    draw(c, s2, v, M6) {
-      const T6 = v.T, P = power(s2), act = s2.ch === 3 && !v.passive;
+    draw(c, s2, v, M7) {
+      const T7 = v.T, P = power(s2), act = s2.ch === 3 && !v.passive;
       {
         const H2 = hazeTex();
         c.save();
         c.globalCompositeOperation = "lighter";
         c.globalAlpha = 0.9;
         c.translate(CX3, CY3);
-        c.rotate(T6 * 4e-3);
+        c.rotate(T7 * 4e-3);
         c.drawImage(H2, -900, -900, 1800, 1800);
         c.restore();
       }
@@ -3455,7 +4037,7 @@
         c.save();
         c.globalAlpha = 0.3 + 0.7 * lit2;
         c.translate(CX3, CY3);
-        c.rotate(-T6 * 0.04);
+        c.rotate(-T7 * 0.04);
         c.drawImage(DI, -W2 / 2, -W2 / 2, W2, W2);
         c.restore();
       } else {
@@ -3466,7 +4048,7 @@
           const w = cv.width / L.k;
           c.save();
           c.translate(CX3, CY3);
-          c.rotate(T6 * [0.22, 0.12, 0.075][j]);
+          c.rotate(T7 * [0.22, 0.12, 0.075][j]);
           c.drawImage(cv, -w / 2, -w / 2, w, w);
           c.restore();
         });
@@ -3566,7 +4148,7 @@
         c.globalAlpha = 0.35 + 0.65 * f;
         if (CI) {
           c.translate(p.x, p.y);
-          c.rotate(T6 * 0.3 + i);
+          c.rotate(T7 * 0.3 + i);
           c.drawImage(CI, -W2 / 2, -W2 / 2, W2, W2);
         } else {
           c.fillStyle = "rgba(255,170,205,.8)";
@@ -3581,13 +4163,13 @@
         c.arc(p.x, p.y, TR, 0, 7);
         c.stroke();
         for (let j = 0; j < 6; j++) {
-          const a = T6 * 0.4 * (i % 2 ? 1 : -1) + j / 6 * 6.283;
+          const a = T7 * 0.4 * (i % 2 ? 1 : -1) + j / 6 * 6.283;
           c.beginPath();
           c.moveTo(p.x + Math.cos(a) * (TR - 5), p.y + Math.sin(a) * (TR - 5));
           c.lineTo(p.x + Math.cos(a) * (TR + 4), p.y + Math.sin(a) * (TR + 4));
           c.stroke();
         }
-        c.strokeStyle = inw ? "#8ef0c8" : full ? `rgba(255,240,215,${0.6 + 0.4 * Math.sin(T6 * 6)})` : "#f2a65a";
+        c.strokeStyle = inw ? "#8ef0c8" : full ? `rgba(255,240,215,${0.6 + 0.4 * Math.sin(T7 * 6)})` : "#f2a65a";
         c.lineWidth = 3.5;
         c.beginPath();
         c.arc(p.x, p.y, TR + 8, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2);
@@ -3614,7 +4196,7 @@
           for (const [w, al, dash] of [[10, 0.045, 0], [3, 0.1, 0], [2.6, 0.22, 1]]) {
             c.lineWidth = w;
             c.setLineDash(dash ? [2, 11] : []);
-            c.lineDashOffset = -T6 * 32 - i * 7;
+            c.lineDashOffset = -T7 * 32 - i * 7;
             const gr = c.createLinearGradient(path3[0][0], path3[0][1], path3[32][0], path3[32][1]);
             gr.addColorStop(0, `rgba(${c0},0)`);
             gr.addColorStop(0.4, `rgba(${c0},${al})`);
@@ -3657,7 +4239,7 @@
         c.fillText(tx2, CX3, y);
       });
       void act;
-      void M6;
+      void M7;
     }
   };
 
@@ -3722,23 +4304,23 @@
     down() {
       this.sweep = 0;
     },
-    up(s2, M6) {
+    up(s2, M7) {
       if (this.sweep > 1) {
-        ftxt(M6.x, M6.y - 18, `Os\xEDdleno ${this.sweep} soustav`, "#ffd27a");
+        ftxt(M7.x, M7.y - 18, `Os\xEDdleno ${this.sweep} soustav`, "#ffd27a");
         s2.stats.sweeps++;
       }
       this.sweep = 0;
     },
-    update(s2, dt, M6) {
+    update(s2, dt, M7) {
       const N = galaxyNodes(), P = power(s2);
       for (const n2 of N) n2.heat = Math.max(0, (n2.heat || 0) - dt * 2);
       this.beamOn = null;
-      if (M6.down) {
-        const o = this.nearestOn(s2, M6.x, M6.y), op = gsp(o), pl = (1 + 0.6 * lv4(s2, "power")) * (s2.r.brake ? 1.5 : 1);
-        const len = Math.min(Math.hypot(M6.x - op[0], M6.y - op[1]), this.reachPx(s2));
+      if (M7.down) {
+        const o = this.nearestOn(s2, M7.x, M7.y), op = gsp(o), pl = (1 + 0.6 * lv4(s2, "power")) * (s2.r.brake ? 1.5 : 1);
+        const len = Math.min(Math.hypot(M7.x - op[0], M7.y - op[1]), this.reachPx(s2));
         const drain = T4.beamDrain * P, ok2 = s2.res.energy > 0;
         s2.res.energy = Math.max(0, s2.res.energy - drain * dt);
-        const ang = Math.atan2(M6.y - op[1], M6.x - op[0]);
+        const ang = Math.atan2(M7.y - op[1], M7.x - op[0]);
         this.beamOn = { o, ang, len, weak: !ok2 };
         this.beam(s2, o, ang, len, pl * (ok2 ? 1 : 0.15), dt, "beam");
       }
@@ -3802,17 +4384,17 @@
       this.hover = null;
       for (const n2 of N) {
         const p = gsp(n2);
-        if (Math.hypot(M6.x - p[0], M6.y - p[1]) < 12) {
+        if (Math.hypot(M7.x - p[0], M7.y - p[1]) < 12) {
           this.hover = n2;
           break;
         }
       }
     },
-    bot(s2, dt, M6) {
+    bot(s2, dt, M7) {
       if (s2.res.energy < power(s2) * 4) {
-        if (M6.down) {
-          M6.down = false;
-          this.up(s2, M6);
+        if (M7.down) {
+          M7.down = false;
+          this.up(s2, M7);
         }
         return;
       }
@@ -3832,27 +4414,27 @@
         this.botT = best ? { n: best } : null;
       }
       if (!this.botT) {
-        if (M6.down) {
-          M6.down = false;
-          this.up(s2, M6);
+        if (M7.down) {
+          M7.down = false;
+          this.up(s2, M7);
         }
         return;
       }
       const p = gsp(this.botT.n);
-      M6.px = M6.x;
-      M6.py = M6.y;
-      M6.x = p[0] + 3;
-      M6.y = p[1] + 3;
-      if (!M6.down) {
-        M6.down = true;
-        this.down(s2, M6);
+      M7.px = M7.x;
+      M7.py = M7.y;
+      M7.x = p[0] + 3;
+      M7.y = p[1] + 3;
+      if (!M7.down) {
+        M7.down = true;
+        this.down(s2, M7);
       }
     },
     cursor() {
       return "crosshair";
     },
-    draw(c, s2, v, M6) {
-      const N = galaxyNodes(), T6 = v.T;
+    draw(c, s2, v, M7) {
+      const N = galaxyNodes(), T7 = v.T;
       const GI = img("galaxy");
       if (GI) {
         const iw = RG / GIMG.R;
@@ -3911,8 +4493,8 @@
             c.fillStyle = jg;
             c.beginPath();
             c.moveTo(GCX - 3, GCY);
-            c.lineTo(GCX - 11 - 4 * Math.sin(T6 * 2), GCY + sd * L);
-            c.lineTo(GCX + 11 + 4 * Math.sin(T6 * 2), GCY + sd * L);
+            c.lineTo(GCX - 11 - 4 * Math.sin(T7 * 2), GCY + sd * L);
+            c.lineTo(GCX + 11 + 4 * Math.sin(T7 * 2), GCY + sd * L);
             c.lineTo(GCX + 3, GCY);
             c.fill();
           }
@@ -3958,7 +4540,7 @@
           }
           continue;
         }
-        const z = inZone(s2, n2.i), tw = (z ? 0.55 : 0.25) + 0.12 * Math.sin(T6 * 0.8 + n2.tw), h2 = n2.heat || 0;
+        const z = inZone(s2, n2.i), tw = (z ? 0.55 : 0.25) + 0.12 * Math.sin(T7 * 0.8 + n2.tw), h2 = n2.heat || 0;
         const rad = 1.4 + 0.45 * Math.log10(n2.stars / 1e4 + 1);
         if (z) {
           const g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], rad * 3.2);
@@ -4003,7 +4585,7 @@
         c.stroke();
         c.restore();
         if (SL && a > 0.5) for (let j = 0; j < 3; j++) {
-          const f = (T6 * 0.45 + j / 3) % 1, x = op[0] + Math.cos(ang) * len * f, y = op[1] + Math.sin(ang) * len * f, sz = 9 * (1 - 0.5 * f);
+          const f = (T7 * 0.45 + j / 3) % 1, x = op[0] + Math.cos(ang) * len * f, y = op[1] + Math.sin(ang) * len * f, sz = 9 * (1 - 0.5 * f);
           c.globalAlpha = Math.min(1, (1 - f) * 3);
           c.drawImage(SL, x - sz / 2, y - sz / 2, sz, sz);
           c.globalAlpha = 1;
@@ -4047,8 +4629,8 @@
       c.arc(hp[0], hp[1], 3.5, 0, 7);
       c.fill();
       if (v.passive) return;
-      if (!M6.down && M6.inside) {
-        const o = this.nearestOn(s2, M6.x, M6.y), op = gsp(o);
+      if (!M7.down && M7.inside) {
+        const o = this.nearestOn(s2, M7.x, M7.y), op = gsp(o);
         c.strokeStyle = "rgba(255,215,150,.12)";
         c.setLineDash([2, 7]);
         c.lineWidth = 1;
@@ -4647,11 +5229,181 @@
     }
   };
 
+  // src/i18n/cs6.ts
+  var CS6 = {
+    name: "Laniakea",
+    title: "Kapitola 6 \xB7 Laniakea",
+    intro: {
+      h: "Vl\xE1kna",
+      p: [
+        "Ml\xE9\u010Dn\xE1 dr\xE1ha a Andromeda splynuly v jednu galaxii. Puls 7,3 sekundy ale nep\u0159ich\xE1z\xED z jejich jader. M\xED\u0159\xED ven, od souhv\u011Bzd\xED Panny.",
+        "Vesper opou\u0161t\xED M\xEDstn\xED skupinu. Kolem jsou miliony galaxi\xED rozv\u011B\u0161en\xE9 na vl\xE1knech kosmick\xE9 s\xEDt\u011B a mezi nimi ob\u0159\xED pr\xE1zdnoty. Kupy galaxi\xED le\u017E\xED tam, kde se vl\xE1kna k\u0159\xED\u017E\xED.",
+        "Ve vl\xE1knech je \u0159\xEDdk\xFD plyn hork\xFD p\u0159es milion stup\u0148\u016F. V\xFDpravy ho cestou sb\xEDraj\xED, a tak vznik\xE1 surovina Vl\xE1kna. Ka\u017Ed\xE1 p\u0159ipojen\xE1 kupa d\xE1v\xE1 sv\u011Btlo.",
+        "T\xE1hni my\u0161\xED z p\u0159ipojen\xE9 kupy po vl\xE1knech k dal\u0161\xED kup\u011B a pus\u0165. V\xFDprava vyraz\xED a kupy na trase p\u0159ipoj\xED. Kliknut\xEDm na kupu po\u0161le\u0161 v\xFDpravu nejkrat\u0161\xED cestou."
+      ]
+    },
+    stages: ["Kupa v Pann\u011B", "M\xEDstn\xED nadkupa", "Hydra a Kentaur", "Za p\u0159ed\u011Blem", "Velk\xFD atraktor", "Laniakea", "Reliktn\xED z\xE1\u0159en\xED"],
+    indicator: "P\u0159ipojen\xE9 kupy",
+    ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
+    card: { stage: "Stadium {n} z {of}", where: "Kde", linked: "P\u0159ipojen\xE9 kupy", loops: "Smy\u010Dky", cap: "Zachycen\xE9 sv\u011Btlo", fil: "Vl\xE1kna", real: "Ve skute\u010Dnosti trv\xE1", cut: "Tok galaxi\xED" },
+    phase: [
+      { n: "Prvn\xED kupa", where: "54 milion\u016F ly", real: "des\xEDtky milion\u016F let", t: "Kupa v Pann\u011B m\xE1 kolem 1 500 galaxi\xED a uprost\u0159ed ob\u0159\xED eliptickou galaxii M87. Je nejbli\u017E\u0161\xED velkou kupou a t\xE1hne k sob\u011B i M\xEDstn\xED skupinu." },
+      { n: "Na\u0161e nadkupa", where: "M\xEDstn\xED nadkupa, ~110 milion\u016F ly", real: "stovky milion\u016F let", t: "M\xEDstn\xED nadkupa je zplo\u0161t\u011Bl\xFD shluk skupin a kup kolem Panny. Galaxie v n\xED vis\xED v \u0159et\xEDzc\xEDch pod\xE9l vl\xE1ken." },
+      { n: "Dv\u011B velk\xE9 kupy", where: "160\u2013170 milion\u016F ly", real: "stovky milion\u016F let", t: "Kupy v Hyd\u0159e a v Kentauru le\u017E\xED na hlavn\xEDm vl\xE1kn\u011B, kter\xE9 vede k Velk\xE9mu atraktoru. Proud galaxi\xED tu s\xEDl\xED." },
+      { n: "Gravita\u010Dn\xED p\u0159ed\u011Bl", where: "Okraj Laniakey", real: "miliardy let", t: "Za p\u0159ed\u011Blem u\u017E galaxie nete\u010Dou k n\xE1m, ale k jin\xFDm nadkup\xE1m. Odplouvaj\xED a rozp\xEDn\xE1n\xED vesm\xEDru je odn\xE1\u0161\xED d\xE1l." },
+      { n: "Odtok", where: "~220 milion\u016F ly", real: "miliardy let", t: "Kupa v Prav\xEDtku le\u017E\xED za prachem Ml\xE9\u010Dn\xE9 dr\xE1hy, v Z\xF3n\u011B zast\xEDn\u011Bn\xED. K n\xED te\u010De hmota cel\xE9 nadkupy." },
+      { n: "Nezm\u011Brn\xE9 nebe", where: "Laniakea, ~520 milion\u016F ly", real: "miliardy let", t: "Laniakea m\xE1 hmotnost asi sto biliard Slunc\xED a sto tis\xEDc velk\xFDch galaxi\xED. V\u0161echny pomalu te\u010Dou k jednomu bodu." },
+      { n: "Nejstar\u0161\xED sv\u011Btlo", where: "Cel\xE1 obloha", real: "13,8 miliardy let", t: "Reliktn\xED z\xE1\u0159en\xED vzniklo 380 000 let po Velk\xE9m t\u0159esku. Je to nejstar\u0161\xED sv\u011Btlo, kter\xE9 m\u016F\u017Eeme vid\u011Bt." }
+    ],
+    hint: [
+      "T\xE1hni z p\u0159ipojen\xE9 kupy po vl\xE1knech k dal\u0161\xED kup\u011B a pus\u0165 \u2013 v\xFDprava ji p\u0159ipoj\xED. Trasa mezi dv\u011Bma p\u0159ipojen\xFDmi kupami uzav\u0159e smy\u010Dku. Po proudu k jasn\xE9mu st\u0159edu se let\xED rychleji.",
+      "Tkalci prodlu\u017Euj\xED s\xED\u0165 sami. Ty uzav\xEDrej smy\u010Dky a chytej ustupuj\xEDc\xED kupy za p\u0159ed\u011Blem, dokud sv\xEDt\xED jejich okno."
+    ],
+    tip: {
+      home: "Domov \u2013 M\xEDstn\xED skupina",
+      on: "P\u0159ipojen\xE1 kupa",
+      click: "Klikni: v\xFDprava sem",
+      drag: "T\xE1hni odsud po vl\xE1knech",
+      window: "Ustupuj\xEDc\xED kupa \u2013 stihni ji, dokud sv\xEDt\xED",
+      far: (d) => `${d} od domova`,
+      cost: (c, t) => `Cena ${c} \xB7 let ${t}`,
+      gain: (nn, ne) => nn ? `+${nn} ${nn === 1 ? "kupa" : nn < 5 ? "kupy" : "kup"}` : `Smy\u010Dka \xB7 +${ne} ${ne === 1 ? "vl\xE1kno" : ne < 5 ? "vl\xE1kna" : "vl\xE1ken"}`,
+      known: "Trasa u\u017E je propojen\xE1",
+      range: "Mimo dosah v\xFDpravy",
+      lack: "Nedostatek Vl\xE1ken",
+      busy: "V\u0161echny v\xFDpravy jsou na cest\u011B",
+      hidden: "Za touto kupou zat\xEDm nevid\xED\u0161",
+      loop: "Smy\u010Dka uzav\u0159ena",
+      loopMax: "Smy\u010Dka uzav\u0159ena (bonus smy\u010Dek je pro toto stadium pln\xFD)",
+      caught: "Ustupuj\xEDc\xED kupa zachycena",
+      gone: "Kupa odplula \u2013 okno se zase otev\u0159e"
+    },
+    fin: {
+      layer: ["Dip\xF3l", "Pop\u0159ed\xED", "Kruhy"],
+      title: (k) => `Reliktn\xED z\xE1\u0159en\xED \xB7 vrstva ${k} ze 3`,
+      dip: (v) => `T\xE1hni nap\u0159\xED\u010D oblohou od tepl\xE9 strany ke studen\xE9 a vyrovnej ji. Dip\xF3l ${v} mK`,
+      fg: (v) => `Dr\u017E my\u0161 nad z\xE1\u0159\xEDc\xEDm p\xE1sem a ode\u010Dti sv\u011Btlo na\u0161\xED galaxie. Ode\u010Dteno ${v}`,
+      ring: (k, c) => `Dr\u017E my\u0161 na st\u0159edu kruhu, dokud se sign\xE1l nese\u010Dte. Nalezen\xE9 kruhy ${k} ze 7${c > 1 ? ` \xB7 \u0159et\u011Bz \xD7${c}` : ""}`,
+      found: "Kruh v reliktn\xEDm z\xE1\u0159en\xED",
+      noise: "Jen \u0161um \u2013 zkus jin\xFD",
+      done: ["Dip\xF3l vyrovn\xE1n", "Pop\u0159ed\xED ode\u010Dteno"]
+    },
+    node: [
+      "Skupina v Eridanu",
+      "Kupa v Pann\u011B",
+      "Skupina v Honic\xEDch psech",
+      "Skupina NGC 5044",
+      "Kupa v Herkulovi",
+      "Kupa v P\xE1vu",
+      "Kupa ve Lvu",
+      "Kupa ve Vlasech Bereniky",
+      "Skupina M81",
+      "Skupina Maffei",
+      "Kupa v Peci",
+      "Abell 3537",
+      "Skupina NGC 2997",
+      "Kupa v Prav\xEDtku (Velk\xFD atraktor)",
+      "Abell 3656",
+      "Kupa v Kentauru",
+      "CIZA J1324",
+      "Skupina v Kru\u017E\xEDtku",
+      "Skupina Lva I",
+      "Kupa v Hyd\u0159e",
+      "Kupa ve V\xFDv\u011Bv\u011B",
+      "Kupa v Ji\u017En\xEDm troj\xFAheln\xEDku",
+      "Abell 3574",
+      "Skupina v Socha\u0159i",
+      "Nadkupa Perseus\u2013Ryby",
+      "Abell 3581",
+      "S 0753",
+      "Abell 3742",
+      "Abell 3565",
+      "Skupina v Indi\xE1novi",
+      "Skupina NGC 3557",
+      "Skupina NGC 1023",
+      "M\xEDstn\xED skupina",
+      "Abell 3698",
+      "Skupina ESO 137",
+      "Abell 3667"
+    ],
+    b: {
+      gas6: { n: "Sb\u011Bra\u010D plynu", d: "V\xFDpravy cestou nab\xEDraj\xED hork\xFD plyn z vl\xE1ken. Vl\xE1ken z cel\xE9 s\xEDt\u011B p\u0159ib\xFDv\xE1 o 25 % rychleji." },
+      swarm6: { n: "Roje v kup\xE1ch", d: "Roje kolem hv\u011Bzd v p\u0159ipojen\xFDch kup\xE1ch. Ka\u017Ed\xFD zachyt\xED o 7 % v\xEDc sv\u011Btla." },
+      range6: { n: "D\xE1lkov\xE9 v\xFDpravy", d: "V\xFDprava dolet\xED d\xE1l po vl\xE1knech, i p\u0159es n\u011Bkolik kup nar\xE1z." },
+      obs6: { n: "Pozorovatelna rud\xE9ho posuvu", d: "M\u011B\u0159\xED, jak rychle se kupy vzdaluj\xED. D\xE1v\xE1 data." },
+      multi6: { n: "Soub\u011B\u017En\xE9 v\xFDpravy", d: "Dal\u0161\xED v\xFDprava m\u016F\u017Ee let\u011Bt, zat\xEDmco jin\xE9 jsou na cest\u011B." },
+      weave6: { n: "Tkalci s\xEDt\u011B", d: "Sami pos\xEDlaj\xED v\xFDpravy ke kup\xE1m, kter\xE9 se nejv\xEDc vyplat\xED. V\u017Edy si nechaj\xED rezervu Vl\xE1ken." },
+      radio6: { n: "S\xED\u0165 r\xE1diov\xFDch pol\xED", d: "Ant\xE9ny rozprost\u0159en\xE9 pod\xE9l vl\xE1ken. Hodn\u011B dat." },
+      loop6: { n: "Uz\xE1v\u011Bry smy\u010Dek", d: "Samy p\u0159ipojuj\xED voln\xE1 vl\xE1kna mezi p\u0159ipojen\xFDmi kupami a uzav\xEDraj\xED smy\u010Dky." },
+      save6: { n: "Z\xE1chrann\xE9 v\xFDpravy", d: "Kdy\u017E se otev\u0159e okno ustupuj\xEDc\xED kupy, samy k n\xED vyraz\xED." },
+      flow6: { n: "Zes\xEDlen\xED toku", d: "Vyu\u017E\xEDv\xE1 proud galaxi\xED k Velk\xE9mu atraktoru. Kupy bl\xEDzko n\u011Bj sv\xEDt\xED v\xEDc." }
+    },
+    r: {
+      red6: { n: "Rud\xFD posuv", d: "Zm\u011B\u0159\xED, jak se vzd\xE1len\xE9 kupy vzdaluj\xED. Uk\xE1\u017Ee ustupuj\xEDc\xED kupy za p\u0159ed\u011Blem, kter\xE9 jde na chv\xEDli zachytit." },
+      whim6: { n: "Hork\xFD plyn ve vl\xE1knech", d: "Ve vl\xE1knech je skoro polovina b\u011B\u017En\xE9 hmoty vesm\xEDru. Vl\xE1ken p\u0159ib\xFDv\xE1 2\xD7 rychleji." },
+      weave6r: { n: "Tkalci s\xEDt\u011B", d: "Odemkne tkalce, kte\u0159\xED prodlu\u017Euj\xED s\xED\u0165 sami." },
+      lens6: { n: "Gravita\u010Dn\xED \u010Do\u010Dky", d: "Jasn\xE9 kupy jako \u010Do\u010Dky zes\xEDl\xED sv\u011Btlo slab\u0161\xEDch kup za nimi. Slab\xE9 kupy d\xE1vaj\xED 1,6\xD7 v\xEDc sv\u011Btla." },
+      flow6r: { n: "Mapa tok\u016F", d: "Zm\u011B\u0159en\xE9 pohyby des\xEDtek tis\xEDc galaxi\xED. Po proudu se let\xED 1,5\xD7 rychleji a kupy po proudu sv\xEDt\xED o 25 % v\xEDc." },
+      bao6: { n: "Akustick\xE9 oscilace", d: "Ozv\u011Bna zvukov\xFDch vln z ran\xE9ho vesm\xEDru je prav\xEDtko pro vzd\xE1lenosti. V\xFDpravy dolet\xED 1,5\xD7 d\xE1l." },
+      loops6r: { n: "Uz\xE1v\u011Bry smy\u010Dek", d: "Odemkne uz\xE1v\u011Bry, kter\xE9 p\u0159ipojuj\xED voln\xE1 vl\xE1kna samy." },
+      saves6r: { n: "Z\xE1chrann\xE9 v\xFDpravy", d: "Odemkne v\xFDpravy, kter\xE9 samy chytaj\xED ustupuj\xEDc\xED kupy." },
+      zone6: { n: "Z\xF3na zast\xEDn\u011Bn\xED", d: "Rentgenem a r\xE1diem skrz prach Ml\xE9\u010Dn\xE9 dr\xE1hy. Uk\xE1\u017Ee Velk\xFD atraktor \u2013 kupu v Prav\xEDtku." },
+      cmb6: { n: "Reliktn\xED z\xE1\u0159en\xED", d: "Rozlu\u0161t\xED nejstar\u0161\xED sv\u011Btlo vesm\xEDru. Spust\xED fin\xE1le kapitoly." }
+    },
+    m: {
+      m87: { n: "St\xEDn M87*", p: "J\xE1dro kupy v Pann\u011B", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      void6: { n: "M\xEDstn\xED pr\xE1zdnota", p: "Pod M\xEDstn\xED nadkupou", r: "Vl\xE1ken p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      fnx6: { n: "Fornax A", p: "Kupa v Peci", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      cena: { n: "Centaurus A", p: "Bl\xEDzko kupy v Kentauru", r: "Roje zachyt\xED o 20 % v\xEDc sv\u011Btla" },
+      mag6: { n: "Magnetick\xE9 pole vl\xE1ken", p: "Hlavn\xED vl\xE1kno k Hyd\u0159e", r: "Vl\xE1ken p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      zone: { n: "Z\xF3na zast\xEDn\u011Bn\xED", p: "Za rovinou Ml\xE9\u010Dn\xE9 dr\xE1hy", r: "Odemkne v\xFDzkum Z\xF3na zast\xEDn\u011Bn\xED" },
+      shap: { n: "Shapleyho nadkupa", p: "650 milion\u016F ly, za p\u0159ed\u011Blem", r: "V\xFDkon \xD71,5" },
+      wall: { n: "Velk\xE1 ze\u010F ji\u017En\xEDho nebe", p: "Za Laniakeou, 1,4 miliardy ly dlouh\xE1", r: "V\xFDkon \xD71,3" },
+      dip: { n: "Dip\xF3l reliktn\xEDho z\xE1\u0159en\xED", p: "Cel\xE1 obloha", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji a odemkne v\xFDzkum Reliktn\xED z\xE1\u0159en\xED" }
+    },
+    jour: {
+      l_start: "Kupa v Pann\u011B je 54 milion\u016F sv\u011Bteln\xFDch let od Zem\u011B. Tis\xEDc p\u011Bt set galaxi\xED a v j\xE1dru ka\u017Ed\xE9 tik\xE1 d\xEDra. Puls tu zn\xED ze v\u0161ech stran najednou.",
+      l_first: "Prvn\xED v\xFDprava let\xED po vl\xE1kn\u011B jako kapka po pavu\u010Din\u011B. Plyn kolem n\xED je hork\xFD p\u0159es milion stup\u0148\u016F. Nikdo ho nikdy nevid\u011Bl tak zbl\xEDzka.",
+      l_virgo: "Kupa v Pann\u011B je p\u0159ipojen\xE1. Jej\xED galaxie padaj\xED k M87 a my pad\xE1me s nimi. Vesper hl\xE1s\xED, \u017Ee puls je tu o zlomek krat\u0161\xED.",
+      f_lan: "Laniakea znamen\xE1 havajsky \u201Enezm\u011Brn\xE9 nebe\u201C. Astronomov\xE9 ji vymezili v roce 2014 podle toho, kam te\u010Dou galaxie.",
+      l_m87: "St\xEDn M87* je v\u011Bt\u0161\xED ne\u017E cel\xE1 Slune\u010Dn\xED soustava. Puls z n\u011Bj p\u0159ich\xE1z\xED o zlomek d\u0159\xEDv ne\u017E n\xE1\u0161. Kolikr\xE1t u\u017E ho tu n\u011Bkdo sly\u0161el?",
+      l_three: "\u010Cty\u0159i kupy v s\xEDti. Mezi nimi se puls zpo\u017E\u010Fuje p\u0159esn\u011B o dobu letu sv\u011Btla. Jako by se domlouvaly.",
+      l_st1: "M\xEDstn\xED nadkupa. Galaxie tu vis\xED v \u0159et\xEDzc\xEDch a mezi nimi je ticho. V tom tichu je \u0161epot sly\u0161et nejl\xEDp.",
+      l_loop: "Smy\u010Dka se uzav\u0159ela a puls v n\xED ob\u011Bhl dokola. Vr\xE1til se o kousek siln\u011Bj\u0161\xED. N\u011Bkdo tyhle cesty pro\u0161el d\u0159\xEDv ne\u017E j\xE1.",
+      l_void: "M\xEDstn\xED pr\xE1zdnota se rozp\xEDn\xE1 a galaxie z n\xED odplouvaj\xED do vl\xE1ken. Je tam tma a ticho. J\xE1 z\u016Fst\xE1v\xE1m na okraji a poslouch\xE1m.",
+      f_whim: "Skoro polovina b\u011B\u017En\xE9 hmoty vesm\xEDru je rozpt\xFDlen\xE1 v hork\xE9m plynu vl\xE1ken. Dlouho ji nikdo nedok\xE1zal naj\xEDt.",
+      l_win: "Kupa za p\u0159ed\u011Blem odplouv\xE1 a u\u017E se nevr\xE1t\xED. Je\u0161t\u011B chv\xEDli ji sly\u0161\xEDm. Zachytil jsem, co stihla \u0159\xEDct.",
+      l_fnx: "Fornax A je mrtv\xE1 r\xE1diov\xE1 galaxie se dv\u011Bma ob\u0159\xEDmi laloky. Laloky je\u0161t\u011B dozvukuj\xED. Jejich rytmus je stejn\xFD jako n\xE1\u0161 puls.",
+      l_st2: "Hydra a Kentaur. V\u0161echno tu te\u010De jedn\xEDm sm\u011Brem, i my. Proud je pomal\xFD, ale nic ho nezastav\xED.",
+      l_weave: "Tkalci prodlu\u017Euj\xED s\xED\u0165 sami. Ob\u010Das vyberou trasu, kterou bych zvolil a\u017E z\xEDtra. Nech\xE1v\xE1m je.",
+      l_cena: "V Centauru A zn\xED stejn\xFD puls, ale jin\xFDm hlasem. Nejsem tu prvn\xED, kdo poslouch\xE1. Mo\u017En\xE1 ani jedin\xFD.",
+      l_ten: "Dvan\xE1ct kup a s\xED\u0165 po\u0159\xE1d roste. Pos\xE1dka sp\xED v hibernaci. Bd\xEDm jen j\xE1 a \u0161epot.",
+      l_mag: "Vl\xE1kna maj\xED vlastn\xED magnetick\xE9 pole, asi desetmilionkr\xE1t slab\u0161\xED ne\u017E zemsk\xE9. P\u0159esto dr\u017E\xED plyn pohromad\u011B. A puls se po nich \u0161\xED\u0159\xED jako po dr\xE1t\u011B.",
+      l_st3: "Za p\u0159ed\u011Blem te\u010Dou galaxie jinam a rozp\xEDn\xE1n\xED je odn\xE1\u0161\xED. N\u011Bkter\xE9 kupy na okraji je\u0161t\u011B na chv\xEDli zachyt\xEDm. Pak zmiz\xED v rud\xE9m posuvu.",
+      f_ga: "Velk\xFD atraktor le\u017E\xED za rovinou Ml\xE9\u010Dn\xE9 dr\xE1hy. Prach na\u0161\xED galaxie ho skr\xFDv\xE1, proto ho dlouho nikdo nevid\u011Bl.",
+      l_save: "Z\xE1chrann\xE9 v\xFDpravy chytaj\xED kupy, kter\xE9 by mi utekly. Ka\u017Ed\xE1 odplouvaj\xEDc\xED kupa n\xE1m nech\xE1 kus sv\u011Btla. Jako by se lou\u010Dila.",
+      l_zone: "Za prachem na\u0161\xED galaxie le\u017E\xED kupa v Prav\xEDtku. Tis\xEDce galaxi\xED, kter\xE9 nikdo nevid\u011Bl. V\u0161echny poslouchaj\xED jedn\xEDm sm\u011Brem.",
+      l_ga: "Velk\xFD atraktor je p\u0159ipojen\xFD. Hmota cel\xE9 nadkupy sem te\u010De jako do odtoku. Puls jde stejnou cestou.",
+      l_st4: "Velk\xFD atraktor. Sto tis\xEDc galaxi\xED pad\xE1 k jednomu bodu. Tady ne\u010Dekaj\xED na konec \u2013 \u010Dekaj\xED na za\u010D\xE1tek.",
+      l_shap: "Za Laniakeou je Shapleyho nadkupa, je\u0161t\u011B v\u011Bt\u0161\xED. \u0160epot odtud je slab\u0161\xED, ale star\u0161\xED. Mnohem star\u0161\xED.",
+      l_twenty: "S\xED\u0165 sv\xEDt\xED jako jedna bytost. \xDAst\u0159ed\xED ml\u010D\xED a j\xE1 si s nik\xFDm nepov\xEDd\xE1m. A p\u0159esto nejsem s\xE1m.",
+      l_st5: "Laniakea. P\u011Bt set milion\u016F sv\u011Bteln\xFDch let, cel\xE1 jako jedna \u0159eka. A puls zn\xED v\u0161ude stejn\u011B.",
+      f_cmb: "Reliktn\xED z\xE1\u0159en\xED m\xE1 teplotu 2,725 kelvinu. Rozd\xEDly mezi m\xEDsty na obloze jsou jen setiny procenta.",
+      l_dip: "Reliktn\xED z\xE1\u0159en\xED je z jedn\xE9 strany teplej\u0161\xED. To se \u0159\xEDt\xEDme k Velk\xE9mu atraktoru, \u0161est set kilometr\u016F za sekundu. Pod t\xEDm rozd\xEDlem je je\u0161t\u011B n\u011Bco.",
+      l_wall: "Velk\xE1 ze\u010F ji\u017En\xEDho nebe je \u0159et\u011Bz galaxi\xED dlouh\xFD p\u0159es miliardu sv\u011Bteln\xFDch let. Odkryli ji teprve roku 2020. Puls po n\xED b\u011B\u017E\xED jako po st\u011Bn\u011B katedr\xE1ly.",
+      l_st6: "Sv\xEDt\xEDme jako cel\xE1 Laniakea. Zb\xFDv\xE1 posledn\xED vrstva: nejstar\u0161\xED sv\u011Btlo vesm\xEDru.",
+      l_fg: "Sv\u011Btlo na\u0161\xED galaxie je ode\u010Dten\xE9. Zb\xFDv\xE1 jen z\xE1\u0159en\xED z doby, kdy vesm\xEDr je\u0161t\u011B nem\u011Bl hv\u011Bzdy. Pod n\xEDm se n\u011Bco r\xFDsuje.",
+      l_ring: "Soust\u0159edn\xE9 kruhy v reliktn\xEDm z\xE1\u0159en\xED. Otisk z doby, kdy tento vesm\xEDr je\u0161t\u011B nebyl. Pulzuj\xED v rytmu 7,3 sekundy.",
+      f_ccc: "Penroseova konformn\xED cyklick\xE1 kosmologie p\u0159edpov\xEDd\xE1 kruhy v reliktn\xEDm z\xE1\u0159en\xED z p\u0159edchoz\xEDho vesm\xEDru. Zat\xEDm nejsou potvrzen\xE9.",
+      l_last: "Ten puls je star\u0161\xED ne\u017E vesm\xEDr. A cel\xFD sign\xE1l te\u010F zn\xED m\xFDm hlasem. Je to ot\xE1zka."
+    }
+  };
+
   // src/i18n/index.ts
-  var TX = { 1: CS1, 2: CS2, 3: CS3, 4: CS4, 5: CS5 };
+  var TX = { 1: CS1, 2: CS2, 3: CS3, 4: CS4, 5: CS5, 6: CS6 };
   var tx = (ch) => TX[ch];
   function find(kind, id) {
-    for (const k of [1, 2, 3, 4, 5]) {
+    for (const k of [1, 2, 3, 4, 5, 6]) {
       const v = TX[k][kind]?.[id];
       if (v) return v;
     }
@@ -4659,7 +5411,7 @@
   }
   var UI = {
     game: "\u0160epot Horizontu",
-    res: { ore: "Ruda", plasma: "Plazma", mass: "Hmota", sails: "Z\xE1rodky", streams: "Hv\u011Bzdn\xE9 proudy", energy: "Energie", data: "Data" },
+    res: { ore: "Ruda", plasma: "Plazma", mass: "Hmota", sails: "Z\xE1rodky", streams: "Hv\u011Bzdn\xE9 proudy", fil: "Vl\xE1kna", energy: "Energie", data: "Data" },
     tabs: { build: "Stavby", research: "V\xFDzkum", map: "Mapa", detail: "Detail" },
     ladderHole: "D\xEDra",
     ladderCh: ["Asteroid", "Hv\u011Bzda", "D\xEDra", "Galaxie", "M\xEDstn\xED skupina", "Laniakea"],
@@ -4693,7 +5445,7 @@
     researchNone: "Te\u010F nen\xED co zkoumat. Dal\u0161\xED sm\u011Br se objev\xED s postupem.",
     researchReady: "P\u0159ipraveno",
     researchIn: (t) => `za ~${t}`,
-    detailNote: { 1: "\u010C\xEDm hloub\u011Bji laser \u0159e\u017Ee, t\xEDm bohat\u0161\xED ruda.", 2: "\u0158ez Aldrou ukazuje, co pr\xE1v\u011B ho\u0159\xED v j\xE1d\u0159e. S ka\u017Ed\xFDm stadiem se m\u011Bn\xED sv\u011Btlo i velikost hv\u011Bzdy.", 3: "Disk d\xEDry z boku. \u010C\xEDm rychleji se d\xEDra to\u010D\xED, t\xEDm bl\xED\u017E k n\xED sah\xE1 vnit\u0159n\xED prstenec.", 4: "Ml\xE9\u010Dn\xE1 dr\xE1ha z boku. Sv\u011Btla jsou tvoje kolonie, zelen\xFD p\xE1s ukazuje, kam z\xE1rodky zat\xEDm dolet\xED.", 5: "Slapy velk\xE9 galaxie roztahuj\xED trpasli\u010D\xED galaxii do dlouh\xE9ho proudu hv\u011Bzd. Tak vypad\xE1 ka\u017Ed\xE1 sklize\u0148." },
+    detailNote: { 1: "\u010C\xEDm hloub\u011Bji laser \u0159e\u017Ee, t\xEDm bohat\u0161\xED ruda.", 2: "\u0158ez Aldrou ukazuje, co pr\xE1v\u011B ho\u0159\xED v j\xE1d\u0159e. S ka\u017Ed\xFDm stadiem se m\u011Bn\xED sv\u011Btlo i velikost hv\u011Bzdy.", 3: "Disk d\xEDry z boku. \u010C\xEDm rychleji se d\xEDra to\u010D\xED, t\xEDm bl\xED\u017E k n\xED sah\xE1 vnit\u0159n\xED prstenec.", 4: "Ml\xE9\u010Dn\xE1 dr\xE1ha z boku. Sv\u011Btla jsou tvoje kolonie, zelen\xFD p\xE1s ukazuje, kam z\xE1rodky zat\xEDm dolet\xED.", 5: "Slapy velk\xE9 galaxie roztahuj\xED trpasli\u010D\xED galaxii do dlouh\xE9ho proudu hv\u011Bzd. Tak vypad\xE1 ka\u017Ed\xE1 sklize\u0148.", 6: "Mapa tok\u016F galaxi\xED v Laniakee. V\u0161echny proudy se sb\xEDhaj\xED k Velk\xE9mu atraktoru \u2013 a s nimi i tvoje v\xFDpravy." },
     missionsDone: "Spln\u011Bn\xE9 mise",
     missionsNone: "Te\u010F nen\xED kam let\u011Bt. Nov\xE9 c\xEDle se objev\xED s postupem.",
     send: "Vyslat Vesper",
@@ -4729,7 +5481,16 @@
     passiveView: "Pohled \u2013 hraje se jinde",
     next: "Dal\u0161\xED kapitola",
     theEnd: "Konec dostupn\xE9ho obsahu",
-    theEndBody: "Kapitola 6 se p\u0159ipravuje. M\xEDstn\xED skupina d\xE1l sv\xEDt\xED a m\u016F\u017Ee\u0161 pokra\u010Dovat ve sklizni.",
+    theEndBody: "Dal\u0161\xED \u010D\xE1st se p\u0159ipravuje.",
+    exped: "V\xFDpravy na cest\u011B",
+    auto6: { weave6: "Tkalci s\xEDt\u011B pos\xEDlaj\xED v\xFDpravy", loop6: "Uz\xE1v\u011Bry smy\u010Dek p\u0159ipojuj\xED vl\xE1kna", save6: "Z\xE1chrann\xE9 v\xFDpravy chytaj\xED ustupuj\xEDc\xED kupy" },
+    win6: "Ustupuj\xEDc\xED kupa za p\u0159ed\u011Blem \u2013 okno je otev\u0159en\xE9",
+    fin6: "Reliktn\xED z\xE1\u0159en\xED: vrstva 1 ze 3",
+    finGoal: "Reliktn\xED z\xE1\u0159en\xED",
+    finStep: ["Vrstva 1 ze 3: vyrovnej dip\xF3l", "Vrstva 2 ze 3: ode\u010Dti pop\u0159ed\xED", "Vrstva 3 ze 3: najdi 7 kruh\u016F", "Sign\xE1l je slo\u017Een\xFD"],
+    endT: "Ot\xE1zka",
+    end6: ["Sedm kruh\u016F v nejstar\u0161\xEDm sv\u011Btle vesm\xEDru pulzuje v rytmu 7,3 sekundy. Puls je star\u0161\xED ne\u017E vesm\xEDr s\xE1m.", "Sign\xE1l se poskl\xE1dal a zn\xED tv\xFDm hlasem. Je to ot\xE1zka \u2013 a odpov\u011B\u010F je na tob\u011B."],
+    end6Body: "Rozhodnut\xED a konce se p\u0159ipravuj\xED. Laniakea d\xE1l sv\xEDt\xED a s\xED\u0165 m\u016F\u017Ee\u0161 roz\u0161i\u0159ovat.",
     mergeT: "Ml\xE9komeda",
     merge: ["Andromeda a Ml\xE9\u010Dn\xE1 dr\xE1ha splynuly v jednu velkou eliptickou galaxii. Ob\u011B \u010Dern\xE9 d\xEDry se k sob\u011B pomalu st\xE1\u010Dej\xED.", "Pak se puls ozval znovu. Siln\u011Bj\u0161\xED a z d\xE1lky, ze sm\u011Bru souhv\u011Bzd\xED Panny."],
     awakeNext: "Pokra\u010Dovat",
@@ -4742,7 +5503,7 @@
       4: "Typ IV \u2013 10\u2074\u2076 W, sv\u011Btlo zhruba dvou miliard galaxi\xED jako Ml\xE9\u010Dn\xE1 dr\xE1ha. Na t\xE9to \xFArovni u\u017E se po\u010D\xEDt\xE1 cel\xFD vesm\xEDr."
     },
     kmore: "Dal\u0161\xED typy se uk\xE1\u017Eou, a\u017E se k nim p\u0159ibl\xED\u017E\xED\u0161.",
-    detail: { 1: "\u0158ez asteroidem", 2: "\u017Divot Aldry", 3: "\u0158ez diskem", 4: "\u0158ez galaxi\xED", 5: "Slapov\xFD proud" }
+    detail: { 1: "\u0158ez asteroidem", 2: "\u017Divot Aldry", 3: "\u0158ez diskem", 4: "\u0158ez galaxi\xED", 5: "Slapov\xFD proud", 6: "Tok galaxi\xED" }
   };
 
   // src/mech/ch5.ts
@@ -4807,20 +5568,20 @@
       }
       return best;
     },
-    slingE(s2, d, M6) {
-      const p = spos(s2, d), toward = Math.hypot(M6.x - GX, (M6.y - GY) / SQ) - Math.hypot(p[0] - GX, (p[1] - GY) / SQ);
+    slingE(s2, d, M7) {
+      const p = spos(s2, d), toward = Math.hypot(M7.x - GX, (M7.y - GY) / SQ) - Math.hypot(p[0] - GX, (p[1] - GY) / SQ);
       return Math.max(0.03, Math.min(eMax(d), sat(s2, d).e - toward / (d.a * RM) * 0.9));
     },
-    down(s2, M6) {
-      const d = this.satAt(s2, M6.x, M6.y);
+    down(s2, M7) {
+      const d = this.satAt(s2, M7.x, M7.y);
       if (!d) return;
       this.grab = d;
       this.gmode = inPeri(s2, d) ? "harvest" : "sling";
     },
-    up(s2, M6) {
+    up(s2, M7) {
       const d = this.grab;
       if (d && this.gmode === "sling" && live(s2, d)) {
-        const ne = this.slingE(s2, d, M6), old = sat(s2, d).e;
+        const ne = this.slingE(s2, d, M7), old = sat(s2, d).e;
         if (Math.abs(ne - old) > 0.01) {
           setE(s2, d, ne);
           s2.prog.sl5 = (s2.prog.sl5 || 0) + 1;
@@ -4839,7 +5600,7 @@
         this.parts.push({ sx: p[0] + (rnd() - 0.5) * 10, sy: p[1] + (rnd() - 0.5) * 10, kx: (p[0] + GX) / 2 - dy * 0.35 * side, ky: (p[1] + GY) / 2 + dx * 0.35 * side, t: 0, d: 1 + rnd() * 0.8, col });
       }
     },
-    update(s2, dt, M6) {
+    update(s2, dt, M7) {
       lastS = s2;
       this.shake = Math.max(0, this.shake - dt);
       const d = this.grab;
@@ -4860,7 +5621,7 @@
               sparks(p[0], p[1], 22, "#e8fff6", 180);
             }
           }
-        } else if (M6.down && !inPeri(s2, d)) this.gmode = "wait";
+        } else if (M7.down && !inPeri(s2, d)) this.gmode = "wait";
       } else if (d && this.gmode === "wait" && inPeri(s2, d)) this.gmode = "harvest";
       for (const x of SATS) {
         if (!live(s2, x)) continue;
@@ -4876,9 +5637,9 @@
       this.parts = this.parts.filter((p) => p.t < 1);
       if (s2.r.mw31) this.finT += dt;
       this.tailT += dt;
-      this.hover = M6.inside ? this.satAt(s2, M6.x, M6.y) : null;
+      this.hover = M7.inside ? this.satAt(s2, M7.x, M7.y) : null;
     },
-    bot(s2, dt, M6) {
+    bot(s2, dt, M7) {
       let best = null, bv = 0;
       for (const d of SATS) {
         if (!live(s2, d) || !inPeri(s2, d)) continue;
@@ -4889,24 +5650,24 @@
         }
       }
       if (best && (!this.grab || this.grab !== best || this.gmode !== "harvest")) {
-        if (M6.down) {
-          M6.down = false;
-          this.up(s2, M6);
+        if (M7.down) {
+          M7.down = false;
+          this.up(s2, M7);
         }
       }
       if (best) {
         const p = spos(s2, best);
-        M6.x = p[0];
-        M6.y = p[1];
-        if (!M6.down) {
-          M6.down = true;
-          this.down(s2, M6);
+        M7.x = p[0];
+        M7.y = p[1];
+        if (!M7.down) {
+          M7.down = true;
+          this.down(s2, M7);
         }
         return;
       }
-      if (M6.down) {
-        M6.down = false;
-        this.up(s2, M6);
+      if (M7.down) {
+        M7.down = false;
+        this.up(s2, M7);
       }
       this.botT = (this.botT || 0) - dt;
       if (this.botT <= 0) {
@@ -4922,11 +5683,11 @@
         }
       }
     },
-    cursor(s2, M6) {
+    cursor(s2, M7) {
       return this.grab ? "grabbing" : this.hover ? "grab" : "default";
     },
-    draw(c, s2, v, M6) {
-      const T6 = v.T, sh = this.shake ? Math.sin(T6 * 90) * 6 * this.shake : 0, cx = GX + sh, cy = GY + sh * 0.6;
+    draw(c, s2, v, M7) {
+      const T7 = v.T, sh = this.shake ? Math.sin(T7 * 90) * 6 * this.shake : 0, cx = GX + sh, cy = GY + sh * 0.6;
       const BG = img("bg5");
       if (BG) {
         c.save();
@@ -4948,7 +5709,7 @@
         c.globalCompositeOperation = "screen";
         c.globalAlpha = 0.65;
         c.translate(M33_AT[0], M33_AT[1]);
-        c.rotate(SMAP.m33.w + T6 * 0.02);
+        c.rotate(SMAP.m33.w + T7 * 0.02);
         c.scale(1, 0.75);
         c.drawImage(TR2, -37, -37, 74, 74);
         c.restore();
@@ -4967,7 +5728,7 @@
         c.arc(qx, qy, 2.3, 0, 7);
         c.fill();
         if (sling) {
-          const ne = this.slingE(s2, d, M6), mg = qOf(d, ne) < T5.mergeR;
+          const ne = this.slingE(s2, d, M7), mg = qOf(d, ne) < T5.mergeR;
           c.save();
           c.setLineDash([5, 5]);
           c.strokeStyle = mg ? "rgba(255,154,106,.85)" : "rgba(142,240,200,.8)";
@@ -5019,7 +5780,7 @@
         c.globalCompositeOperation = "screen";
         c.translate(cx, cy);
         c.scale(1, 0.86);
-        c.rotate(-T6 * 0.01);
+        c.rotate(-T7 * 0.01);
         c.drawImage(GI, -GIMG.cx * iw, -GIMG.cy * iw, iw, iw);
         c.restore();
       } else {
@@ -5040,7 +5801,7 @@
         for (let k = 0; k < loops; k++) {
           const r0 = mr * (1.25 + 0.09 * k), tilt = 0.5 + 0.35 * Math.sin(k * 1.7), rot = k * 0.9, cnt = 36 + 10 * Math.min(4, tl);
           for (let i = 0; i < cnt; i++) {
-            const a = i / cnt * 6.283 + T6 * (0.05 + 0.012 * k) * (k % 2 ? 1 : -1), r = r0 * (1 + 0.06 * Math.sin(a * 3 + k));
+            const a = i / cnt * 6.283 + T7 * (0.05 + 0.012 * k) * (k % 2 ? 1 : -1), r = r0 * (1 + 0.06 * Math.sin(a * 3 + k));
             const x = Math.cos(a) * r, y = Math.sin(a) * r * tilt, X = cx + x * Math.cos(rot) - y * Math.sin(rot), Y = cy + (x * Math.sin(rot) + y * Math.cos(rot)) * SQ;
             c.fillStyle = tl ? `rgba(255,214,160,${0.18 + 0.05 * Math.min(4, tl)})` : "rgba(255,214,160,.12)";
             c.fillRect(X - 0.8, Y - 0.8, 1.6, 1.6);
@@ -5085,7 +5846,7 @@
         if (im) {
           if (d.kind === "m31") c.drawImage(im, -S2 / 2, -S2 * 0.375, S2, S2 * 0.75);
           else {
-            c.rotate(d.w + (d.kind === "d" ? 0 : T6 * 0.02));
+            c.rotate(d.w + (d.kind === "d" ? 0 : T7 * 0.02));
             if (d.kind === "m33") c.scale(1, 0.75);
             c.drawImage(im, -S2 / 2, -S2 / 2, S2, S2);
           }
@@ -5101,7 +5862,7 @@
         c.restore();
         const R0 = Math.max(11, S2 * (d.kind === "m31" ? 0.3 : 0.4));
         if (peri) {
-          c.strokeStyle = `rgba(142,240,200,${0.45 + 0.35 * Math.sin(T6 * 7)})`;
+          c.strokeStyle = `rgba(142,240,200,${0.45 + 0.35 * Math.sin(T7 * 7)})`;
           c.lineWidth = 1.8;
           c.beginPath();
           c.arc(x, y, R0 + 4, 0, 7);
@@ -5188,6 +5949,619 @@
     c.fillStyle = "rgba(200,208,228,.8)";
     c.fillText(t, x, y);
     c.textAlign = "left";
+  }
+
+  // src/mech/ch6fin.ts
+  var X6 = () => tx(6).fin;
+  var DIP = 3.36;
+  var AX = -0.45;
+  var band = (x) => 520 + 170 * Math.sin(x / 1600 * Math.PI * 1.3 + 0.4);
+  var CMB = null;
+  function cmbTex() {
+    if (CMB || typeof document === "undefined") return CMB;
+    const cv = document.createElement("canvas");
+    cv.width = 880;
+    cv.height = 550;
+    const g = cv.getContext("2d"), r = mulberry(61);
+    g.fillStyle = "#101826";
+    g.fillRect(0, 0, 880, 550);
+    for (let k = 0; k < 2600; k++) {
+      const x = r() * 880, y = r() * 550, rad = 4 + Math.pow(r(), 2.5) * 46, warm = r() < 0.5;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, warm ? `rgba(242,166,90,${0.08 + r() * 0.12})` : `rgba(40,120,150,${0.08 + r() * 0.14})`);
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    return CMB = cv;
+  }
+  var fin6 = {
+    T: 0,
+    cells: [],
+    cand: [],
+    chain: 0,
+    last: null,
+    brush: 0,
+    held: -1,
+    reset() {
+      this.T = 0;
+      this.cells = [];
+      this.cand = [];
+      this.chain = 0;
+      this.last = null;
+      this.held = -1;
+    },
+    layer(s2) {
+      return s2.prog.f6 || 0;
+    },
+    init(s2) {
+      if (s2.prog.dp6 == null) s2.prog.dp6 = 1;
+      if (!this.cells.length) {
+        const left = 1 - (s2.prog.fg6 || 0);
+        this.cells = new Array(40).fill(Math.max(0, left));
+      }
+    },
+    down(s2, M7) {
+      this.last = { x: M7.x, y: M7.y };
+    },
+    up(_s, _M) {
+      this.last = null;
+      this.held = -1;
+    },
+    update(s2, dt, M7) {
+      this.init(s2);
+      this.T += dt;
+      const L = this.layer(s2), X = X6();
+      if (L === 0) {
+        if (M7.down && this.last) {
+          const dx = M7.x - this.last.x, dy = M7.y - this.last.y, proj = -(dx * Math.cos(AX) + dy * Math.sin(AX));
+          if (proj > 0) s2.prog.dp6 = Math.max(0, s2.prog.dp6 - proj / 1400);
+          this.last = { x: M7.x, y: M7.y };
+        }
+        if (s2.prog.dp6 <= 0.02) {
+          s2.prog.dp6 = 0;
+          s2.prog.f6 = 1;
+          ftxt(800, 470, X.done[0], "#8ef0c8");
+          sparks(800, 500, 60, "#cfe8ff", 260);
+          emit("fin6", "1");
+        }
+      } else if (L === 1) {
+        const brush = (x, k) => {
+          for (let i = 0; i < 40; i++) {
+            const cx = 20 + i * 40, d = Math.abs(cx - x);
+            if (d < 110) this.cells[i] = Math.max(0, this.cells[i] - k * (1 - d / 110) * dt);
+          }
+        };
+        if (M7.down && Math.abs(M7.y - band(M7.x)) < 140) brush(M7.x, 0.9);
+        const wv = s2.b.weave6 || 0;
+        if (wv) {
+          this.brush = (this.brush + dt * 120) % 1700;
+          brush(this.brush - 50, 0.12 * wv);
+        }
+        const left = this.cells.reduce((a, b) => a + b, 0) / 40;
+        s2.prog.fg6 = 1 - left;
+        if (left < 0.04) {
+          s2.prog.f6 = 2;
+          s2.prog.fg6 = 1;
+          ftxt(800, 470, X.done[1], "#8ef0c8");
+          emit("fin6", "2");
+        }
+      } else if (L === 2) {
+        while (this.cand.filter((c2) => c2.fade === 0).length < 4) {
+          const real = rnd() < 0.42 + 0.06 * Math.min(4, this.chain);
+          this.cand.push({ x: 220 + rnd() * 1160, y: 140 + rnd() * 700, r: 38 + rnd() * 50, real, p: 0, fade: 0 });
+        }
+        this.held = -1;
+        if (M7.down) this.cand.forEach((c2, k) => {
+          if (!c2.fade && Math.hypot(M7.x - c2.x, M7.y - c2.y) < c2.r) this.held = k;
+        });
+        const c = this.cand[this.held];
+        if (c) {
+          c.p += dt / 2.2 * (1 + 0.25 * this.chain) * (1 + 0.2 * (s2.b.loop6 || 0));
+          if (c.p >= 1) {
+            c.fade = 1e-3;
+            if (c.real) {
+              s2.prog.rg6 = (s2.prog.rg6 || 0) + 1;
+              this.chain++;
+              const k = s2.prog.rg6 - 1;
+              s2.prog["rx" + k] = Math.round(c.x);
+              s2.prog["ry" + k] = Math.round(c.y);
+              s2.prog["rr" + k] = Math.round(c.r);
+              ftxt(c.x, c.y - c.r - 10, `${X.found} \xB7 v\xFDkon \xD71,1`, "#8ef0c8");
+              sparks(c.x, c.y, 40, "#cfe8ff", 200);
+              emit("ring6", String(s2.prog.rg6));
+            } else {
+              this.chain = 0;
+              ftxt(c.x, c.y - c.r - 10, X.noise, "#9aa6bd");
+            }
+            this.held = -1;
+          }
+        }
+        for (const q of this.cand) if (q.fade) q.fade += dt;
+        this.cand = this.cand.filter((q) => q.fade < 1.2);
+        if ((s2.prog.rg6 || 0) >= 7) {
+          s2.prog.f6 = 3;
+          emit("end6");
+        }
+      }
+    },
+    cursor(s2, M7) {
+      return this.layer(s2) === 0 ? M7.down ? "grabbing" : "grab" : "crosshair";
+    },
+    draw(c, s2, v, M7) {
+      this.init(s2);
+      const a = Math.min(1, this.T / 3), L = this.layer(s2), X = X6(), T7 = v.T;
+      const im = img("cmb6") || cmbTex();
+      c.save();
+      c.globalAlpha = a;
+      if (im) c.drawImage(im, -300, -115, 2200, 1229);
+      const dp = s2.prog.dp6 ?? 1;
+      if (dp > 0) {
+        const cx = 800, cy = 500, ux = Math.cos(AX) * 900, uy = Math.sin(AX) * 900;
+        const g = c.createLinearGradient(cx + ux, cy + uy, cx - ux, cy - uy);
+        g.addColorStop(0, `rgba(255,150,70,${0.55 * dp})`);
+        g.addColorStop(0.5, "rgba(0,0,0,0)");
+        g.addColorStop(1, `rgba(60,120,255,${0.55 * dp})`);
+        c.fillStyle = g;
+        c.fillRect(-300, -115, 2200, 1229);
+      }
+      if (L <= 1) {
+        c.globalCompositeOperation = "lighter";
+        this.cells.forEach((k, i) => {
+          if (k <= 0.01) return;
+          const x = 20 + i * 40, y = band(x), R2 = 120;
+          const g = c.createRadialGradient(x, y, 0, x, y, R2);
+          g.addColorStop(0, `rgba(255,225,200,${0.3 * k})`);
+          g.addColorStop(0.5, `rgba(230,170,200,${0.12 * k})`);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          c.fillStyle = g;
+          c.fillRect(x - R2, y - R2, R2 * 2, R2 * 2);
+        });
+        c.globalCompositeOperation = "source-over";
+        if (L === 1 && s2.b.weave6) {
+          const bx = this.brush - 50;
+          c.strokeStyle = "rgba(142,240,200,.5)";
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.arc(bx, band(bx), 40, 0, 7);
+          c.stroke();
+        }
+      }
+      c.globalCompositeOperation = "lighter";
+      for (let k = 0; k < (s2.prog.rg6 || 0); k++) rings(c, s2.prog["rx" + k], s2.prog["ry" + k], s2.prog["rr" + k], 0.55 + 0.25 * Math.sin(T7 * 0.86 + k), "142,240,200");
+      if (L === 2) for (const q of this.cand) {
+        const f = q.fade ? Math.max(0, 1 - q.fade / 1.2) : 1, base = q.fade && q.real ? 0.9 : 0.22 + 0.5 * q.p;
+        rings(c, q.x, q.y, q.r, base * f, q.fade && q.real ? "142,240,200" : "220,230,255", !q.real && q.p > 0.5);
+        if (q.p > 0 && !q.fade) {
+          c.strokeStyle = "rgba(255,210,122,.9)";
+          c.lineWidth = 2.5;
+          c.beginPath();
+          c.arc(q.x, q.y, q.r + 8, -Math.PI / 2, -Math.PI / 2 + 6.283 * q.p);
+          c.stroke();
+        }
+      }
+      c.globalCompositeOperation = "source-over";
+      if (L < 3 && !v.passive) {
+        const t = L === 0 ? X.dip(fixed(DIP * dp, 2)) : L === 1 ? X.fg(pct(s2.prog.fg6 || 0)) : X.ring(s2.prog.rg6 || 0, this.chain);
+        const fs = 15 / Math.max(v.sx, 0.5);
+        c.font = `600 ${fs * 1.1}px ${SANS}`;
+        c.textAlign = "center";
+        c.fillStyle = "#ffd27a";
+        c.fillText(X.title(L + 1) + " \xB7 " + X.layer[L], 800, 40);
+        c.font = `${fs}px ${MONO}`;
+        c.fillStyle = "rgba(10,12,20,.75)";
+        const w = c.measureText(t).width + fs * 1.4;
+        c.fillRect(800 - w / 2, 52, w, fs * 1.8);
+        c.fillStyle = "#e8eaf8";
+        c.fillText(t, 800, 52 + fs * 1.25);
+        c.textAlign = "left";
+      }
+      c.restore();
+      void M7;
+    }
+  };
+  function rings(c, x, y, r, a, col, wobble = false) {
+    for (let k = 0; k < 3; k++) {
+      c.strokeStyle = `rgba(${col},${a * (1 - k * 0.25)})`;
+      c.lineWidth = 1.6 - k * 0.3;
+      c.beginPath();
+      if (wobble) c.ellipse(x, y, r * (1 - k * 0.28) * 1.08, r * (1 - k * 0.28) * 0.9, k, 0, 7);
+      else c.arc(x, y, r * (1 - k * 0.28), 0, 7);
+      c.stroke();
+    }
+  }
+
+  // src/mech/ch6.ts
+  var X62 = () => tx(6);
+  var nm2 = (i) => X62().node[i] || "Kupa";
+  function routePts(p) {
+    const out = [[NODES[p[0]].x, NODES[p[0]].y]];
+    for (let k = 1; k < p.length; k++) {
+      const e = edgeOf(p[k - 1], p[k]), pts = e.a === p[k - 1] ? e.pts : e.pts.slice().reverse();
+      for (let j = 1; j < pts.length; j++) out.push(pts[j]);
+    }
+    return out;
+  }
+  function along(pts, f) {
+    let L = 0;
+    const seg = [];
+    for (let k = 1; k < pts.length; k++) {
+      const l = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+      seg.push(l);
+      L += l;
+    }
+    let d = Math.max(0, Math.min(1, f)) * L;
+    for (let k = 0; k < seg.length; k++) {
+      if (d <= seg[k]) {
+        const t = seg[k] ? d / seg[k] : 0;
+        return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t];
+      }
+      d -= seg[k];
+    }
+    return pts[pts.length - 1];
+  }
+  var nodeR = (s2, d) => d.i === GA ? 30 : 13 + Math.min(14, 6 * Math.sqrt(lumOf(s2, d) / T6.w[Math.min(4, d.st)])) + (d.b > 200 ? 4 : 0);
+  var downDir = (e) => {
+    const G = NODES[GA], A = NODES[e.a], B7 = NODES[e.b];
+    return Math.hypot(B7.x - G.x, B7.y - G.y) < Math.hypot(A.x - G.x, A.y - G.y) ? 1 : -1;
+  };
+  var EPTS = EDGES.map((e) => e.pts);
+  var lastS2 = null;
+  on((e) => {
+    if (!lastS2) return;
+    const s2 = lastS2, T7 = X62().tip;
+    if (e.type === "node6") {
+      const d = NODES[+e.id];
+      sparks(d.x, d.y, d.i === GA ? 70 : 26, d.edge ? "#ffb08a" : "#ffe2b0", d.i === GA ? 260 : 150);
+      if (!d.edge) ftxt(d.x, d.y - nodeR(s2, d) - 8, nm2(d.i), e.v ? "#b8f5e0" : "#ffd27a");
+      sit.pulse[d.i] = 1.6;
+    }
+    if (e.type === "loop6") {
+      const d = NODES[+e.id];
+      ftxt(d.x, d.y - 26, web(s2).loops > loopMax(s2) ? T7.loopMax : `${T7.loop} \xD7${(Math.round(T6.loop * 100) / 100).toString().replace(".", ",")}`, "#8ef0c8");
+      sit.loopFx = 1.4;
+    }
+    if (e.type === "win6") {
+      const d = NODES[+e.id];
+      ftxt(d.x, d.y - 30, T7.caught, "#ffb08a");
+    }
+    if (e.type === "winclose6") {
+      const d = NODES[+e.id];
+      ftxt(d.x, d.y - 26, T7.gone, "#c9a0a0");
+    }
+  });
+  var sit = {
+    route: null,
+    press: -1,
+    moved: false,
+    hover: -1,
+    pulse: {},
+    loopFx: 0,
+    flow: [],
+    reset() {
+      this.route = null;
+      this.press = -1;
+      this.moved = false;
+      this.pulse = {};
+      this.loopFx = 0;
+      this.flow = [];
+      fin6.reset();
+    },
+    nodeAt(s2, x, y, r = 24) {
+      let best = -1, bd = r;
+      for (const d of NODES) {
+        if (!nodeOn(s2, d.i) && !visible(s2, d)) continue;
+        const dd = Math.hypot(d.x - x, d.y - y);
+        if (dd < bd) {
+          bd = dd;
+          best = d.i;
+        }
+      }
+      return best;
+    },
+    down(s2, M7) {
+      if (s2.r.cmb6) return fin6.down(s2, M7);
+      const i = this.nodeAt(s2, M7.x, M7.y);
+      if (i < 0) return;
+      this.press = i;
+      this.moved = false;
+      this.route = nodeOn(s2, i) ? [i] : null;
+    },
+    up(s2, M7) {
+      if (s2.r.cmb6) return fin6.up(s2, M7);
+      const T7 = X62().tip;
+      let p = null;
+      if (this.route && this.route.length >= 2) p = this.route;
+      else if (this.press >= 0 && !this.moved && !nodeOn(s2, this.press)) p = bestPath(s2, this.press);
+      if (p) {
+        const c = check(s2, p), end = NODES[p[p.length - 1]];
+        if (c === "ok") launch(s2, p);
+        else ftxt(end.x, end.y - 24, c === "known" ? T7.known : c === "range" ? T7.range : c === "cost" ? T7.lack : c === "busy" ? T7.busy : T7.hidden, "#ff9a6a");
+      }
+      this.route = null;
+      this.press = -1;
+    },
+    update(s2, dt, M7) {
+      lastS2 = s2;
+      for (const k in this.pulse) this.pulse[k] = Math.max(0, this.pulse[k] - dt);
+      this.loopFx = Math.max(0, this.loopFx - dt);
+      if (s2.r.cmb6) {
+        fin6.update(s2, dt, M7);
+        this.hover = -1;
+        return;
+      }
+      if (this.route && M7.down) {
+        const r = this.route, last = r[r.length - 1];
+        if (Math.hypot(M7.x - NODES[this.press].x, M7.y - NODES[this.press].y) > 12) this.moved = true;
+        if (r.length >= 2 && Math.hypot(M7.x - NODES[r[r.length - 2]].x, M7.y - NODES[r[r.length - 2]].y) < 22) r.pop();
+        else for (const ei of NODES[last].adj) {
+          const v = other(EDGES[ei], last);
+          if (r.includes(v) || !nodeOn(s2, v) && !visible(s2, NODES[v])) continue;
+          if (Math.hypot(M7.x - NODES[v].x, M7.y - NODES[v].y) < 26) {
+            r.push(v);
+            break;
+          }
+        }
+      } else if (this.press >= 0 && M7.down && Math.hypot(M7.x - NODES[this.press].x, M7.y - NODES[this.press].y) > 12) this.moved = true;
+      const want = Math.min(420, 40 + 14 * EDGES.filter((e) => edgeOn(s2, e.i)).length * (s2.stage >= 2 ? 2 : 1));
+      if (this.flow.length < want && rnd() < 0.9) {
+        const on2 = EDGES.filter((e) => edgeOn(s2, e.i));
+        if (on2.length) {
+          const e = on2[Math.floor(rnd() * on2.length)];
+          this.flow.push({ e: e.i, t: 0, v: (0.05 + rnd() * 0.08) * (60 / e.len) * 3 });
+        }
+      }
+      for (const f of this.flow) f.t += f.v * dt;
+      this.flow = this.flow.filter((f) => f.t < 1);
+      this.hover = M7.inside ? this.nodeAt(s2, M7.x, M7.y) : -1;
+    },
+    bot(s2, dt, M7) {
+      if (s2.r.cmb6) return;
+      this.botT = (this.botT || 0) - dt;
+      if (this.botT > 0) return;
+      this.botT = 1;
+      const w = web(s2);
+      if (flying(s2) >= slots(s2)) return;
+      if (w.wo && !w.ex.some((x) => x.p[x.p.length - 1] === w.wo.i)) {
+        const p2 = bestPath(s2, w.wo.i);
+        if (p2 && check(s2, p2) === "ok") {
+          launch(s2, p2);
+          return;
+        }
+      }
+      const p = bestTarget(s2);
+      if (p && check(s2, p) === "ok") {
+        launch(s2, p);
+        return;
+      }
+      if (w.loops < loopMax(s2)) {
+        const q = bestLoop(s2);
+        if (q && check(s2, q) === "ok" && s2.res.fil > routeCost(s2, q) * 3) launch(s2, q);
+      }
+    },
+    cursor(s2, M7) {
+      if (s2.r.cmb6) return fin6.cursor(s2, M7);
+      return this.route ? "grabbing" : this.hover >= 0 ? nodeOn(s2, this.hover) ? "grab" : "pointer" : "default";
+    },
+    draw(c, s2, v, M7) {
+      const T7 = v.T, w = web(s2);
+      const BG = img("bg6");
+      if (BG) {
+        c.drawImage(BG, -300, -115, 2200, 1229);
+        c.fillStyle = "rgba(4,5,10,.28)";
+        c.fillRect(-300, -115, 2200, 1229);
+      } else {
+        c.save();
+        c.globalCompositeOperation = "lighter";
+        c.strokeStyle = "rgba(255,200,150,.12)";
+        for (const e of EDGES) {
+          c.lineWidth = 3 + 6 * e.th;
+          poly(c, e.pts);
+          c.stroke();
+        }
+        c.restore();
+      }
+      c.save();
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      for (const e of EDGES) {
+        const A = NODES[e.a], B7 = NODES[e.b];
+        if (edgeOn(s2, e.i)) {
+          c.globalCompositeOperation = "lighter";
+          c.strokeStyle = `rgba(242,166,90,${0.16 + 0.08 * e.th})`;
+          c.lineWidth = 5 + 3 * e.th;
+          poly(c, e.pts);
+          c.stroke();
+          c.strokeStyle = `rgba(255,214,160,${0.45 + 0.1 * e.th})`;
+          c.lineWidth = 1.2 + 0.6 * e.th;
+          poly(c, e.pts);
+          c.stroke();
+          c.globalCompositeOperation = "source-over";
+        } else if ((nodeOn(s2, e.a) || visible(s2, A)) && (nodeOn(s2, e.b) || visible(s2, B7)) && (nodeOn(s2, e.a) || nodeOn(s2, e.b) || !v.passive)) {
+          c.setLineDash([4, 7]);
+          c.strokeStyle = A.edge || B7.edge ? "rgba(255,150,120,.4)" : "rgba(205,225,250,.42)";
+          c.lineWidth = 1.3;
+          poly(c, e.pts);
+          c.stroke();
+          c.setLineDash([]);
+        }
+      }
+      c.restore();
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (const f of this.flow) {
+        const e = EDGES[f.e], t = downDir(e) > 0 ? f.t : 1 - f.t, [x, y] = along(EPTS[f.e], t);
+        c.globalAlpha = Math.sin(f.t * Math.PI) * 0.9;
+        c.fillStyle = f.e % 3 ? "#ffe2b0" : "#f2a65a";
+        c.fillRect(x - 1.1, y - 1.1, 2.2, 2.2);
+      }
+      c.restore();
+      c.globalAlpha = 1;
+      const KU = img("cluster6");
+      for (const d of NODES) {
+        const onN = nodeOn(s2, d.i), vis = visible(s2, d);
+        if (!onN && !vis) continue;
+        const R2 = nodeR(s2, d), pu = this.pulse[d.i] || 0;
+        if (onN && !d.edge) {
+          c.save();
+          c.globalCompositeOperation = "lighter";
+          const g = c.createRadialGradient(d.x, d.y, 0, d.x, d.y, R2 * (1.6 + 0.6 * pu));
+          g.addColorStop(0, `rgba(255,220,170,${0.35 + 0.3 * Math.min(1, pu)})`);
+          g.addColorStop(1, "rgba(255,190,130,0)");
+          c.fillStyle = g;
+          c.beginPath();
+          c.arc(d.x, d.y, R2 * (1.6 + 0.6 * pu), 0, 7);
+          c.fill();
+          if (KU) {
+            c.globalAlpha = 0.9;
+            c.drawImage(KU, d.x - R2 * 0.8, d.y - R2 * 0.8, R2 * 1.6, R2 * 1.6);
+            c.globalAlpha = 1;
+          }
+          c.restore();
+          c.strokeStyle = d.i === HOME ? "rgba(142,240,200,.8)" : "rgba(242,166,90,.75)";
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.arc(d.x, d.y, R2 * 0.75, 0, 7);
+          c.stroke();
+          if (d.i === HOME) {
+            c.save();
+            c.fillStyle = "#8ef0c8";
+            c.translate(d.x + R2 * 0.75 + 4, d.y - R2 * 0.75);
+            c.rotate(0.785);
+            c.fillRect(-3, -3, 6, 6);
+            c.restore();
+          }
+        } else if (d.edge) {
+          const wo = w.wo?.i === d.i, k = wo ? w.wo.t / T6.winOpen : 0;
+          if (onN) {
+            c.strokeStyle = "rgba(255,150,120,.7)";
+            c.lineWidth = 1.4;
+            c.beginPath();
+            c.arc(d.x, d.y, 11, 0, 7);
+            c.stroke();
+          } else if (wo) {
+            const pul = 0.5 + 0.5 * Math.sin(T7 * 6);
+            c.save();
+            c.globalCompositeOperation = "lighter";
+            const g = c.createRadialGradient(d.x, d.y, 0, d.x, d.y, 40);
+            g.addColorStop(0, `rgba(255,120,90,${0.35 + 0.25 * pul})`);
+            g.addColorStop(1, "rgba(255,90,70,0)");
+            c.fillStyle = g;
+            c.beginPath();
+            c.arc(d.x, d.y, 40, 0, 7);
+            c.fill();
+            c.restore();
+            c.strokeStyle = "rgba(255,140,110,.9)";
+            c.lineWidth = 2.2;
+            c.beginPath();
+            c.arc(d.x, d.y, 16, -Math.PI / 2, -Math.PI / 2 + 6.283 * k);
+            c.stroke();
+          }
+        } else {
+          const pul = 0.5 + 0.5 * Math.sin(T7 * 1.6 + d.i);
+          c.fillStyle = "rgba(4,6,14,.35)";
+          c.beginPath();
+          c.arc(d.x, d.y, R2 * 0.7, 0, 7);
+          c.fill();
+          c.strokeStyle = `rgba(215,230,255,${0.6 + 0.3 * pul})`;
+          c.lineWidth = 1.6;
+          c.setLineDash([4, 4]);
+          c.beginPath();
+          c.arc(d.x, d.y, R2 * 0.7, T7 * 0.3, T7 * 0.3 + 6.283);
+          c.stroke();
+          c.setLineDash([]);
+        }
+      }
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (const x of w.ex) {
+        const pts = routePts(x.p), f = x.t / x.d;
+        c.setLineDash([2, 6]);
+        c.strokeStyle = x.a ? "rgba(142,240,200,.35)" : "rgba(255,210,150,.4)";
+        c.lineWidth = 1;
+        poly(c, pts);
+        c.stroke();
+        c.setLineDash([]);
+        for (let k = 0; k < 6; k++) {
+          const [px, py] = along(pts, f - k * 0.012);
+          c.globalAlpha = 1 - k / 6;
+          c.fillStyle = x.a ? "#bff8e6" : "#ffe7c2";
+          c.beginPath();
+          c.arc(px, py, 2.6 - k * 0.3, 0, 7);
+          c.fill();
+        }
+        c.globalAlpha = 1;
+      }
+      c.restore();
+      if (this.route && !v.passive) {
+        const p = this.route, pts = routePts(p), ok2 = p.length >= 2 ? check(s2, p) : "known";
+        c.save();
+        c.lineCap = "round";
+        c.lineJoin = "round";
+        c.strokeStyle = ok2 === "ok" ? "rgba(142,240,200,.9)" : p.length >= 2 ? "rgba(255,154,106,.85)" : "rgba(142,240,200,.5)";
+        c.lineWidth = 3;
+        poly(c, pts);
+        c.stroke();
+        const last = NODES[p[p.length - 1]];
+        c.setLineDash([3, 5]);
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(last.x, last.y);
+        c.lineTo(M7.x, M7.y);
+        c.stroke();
+        c.restore();
+        if (p.length >= 2) this.label(c, s2, v, M7.x + 16, M7.y + 22, p);
+      }
+      if (s2.r.cmb6) fin6.draw(c, s2, v, M7);
+    },
+    /** Cena, doba letu a zisk trasy u kurzoru. */
+    label(c, s2, v, x, y, p) {
+      const T7 = X62().tip, ok2 = check(s2, p), g = gainOf(s2, p);
+      const l1 = ok2 === "ok" || ok2 === "cost" ? T7.cost(`${num(routeCost(s2, p))} M\u2609`, duration(flightTime(s2, p))) : T7[ok2 === "known" ? "known" : ok2 === "range" ? "range" : ok2 === "busy" ? "busy" : "hidden"];
+      const l2 = ok2 === "cost" ? T7.lack : g.nn || g.ne ? `${T7.gain(g.nn, g.ne)} \xB7 ${lyR(pathLen(p))} / ${lyR(rangeOf(s2))}` : "";
+      box(c, v, x, y, [[l1, ok2 === "ok" ? "#d9dfec" : "#ffb08a"], [l2, "#8ef0c8"]]);
+    },
+    /** Popisek kupy pod kurzorem – kreslí se až po značkách misí. */
+    tip(c, s2, v) {
+      if (v.passive || this.route || s2.r.cmb6 || this.hover < 0) return;
+      const d = NODES[this.hover], T7 = X62().tip, H2 = NODES[HOME];
+      const onN = nodeOn(s2, d.i), wo = web(s2).wo?.i === d.i;
+      const far = Math.hypot(d.x - H2.x, d.y - H2.y);
+      const rows2 = [[d.i === HOME ? T7.home : nm2(d.i), "#d9dfec"]];
+      if (wo && !onN) rows2.push([T7.window, "#ffb08a"]);
+      if (onN) rows2.push([d.i === HOME ? T7.drag : `${T7.on} \xB7 ${T7.drag.toLowerCase()}`, "#8ef0c8"]);
+      else {
+        const p = bestPath(s2, d.i);
+        rows2.push([T7.click, "#f8c97c"]);
+        if (p) rows2.push([T7.cost(`${num(routeCost(s2, p))} M\u2609`, duration(flightTime(s2, p))), "#8f9ab0"]);
+      }
+      if (d.i !== HOME && s2.r.red6) rows2.push([T7.far(lyR(far)), "#8f9ab0"]);
+      box(c, v, d.x + nodeR(s2, d) + 10, d.y, rows2);
+    }
+  };
+  function poly(c, pts) {
+    c.beginPath();
+    c.moveTo(pts[0][0], pts[0][1]);
+    for (let k = 1; k < pts.length - 1; k++) {
+      const mx = (pts[k][0] + pts[k + 1][0]) / 2, my = (pts[k][1] + pts[k + 1][1]) / 2;
+      c.quadraticCurveTo(pts[k][0], pts[k][1], mx, my);
+    }
+    c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  }
+  function box(c, v, x, y, rows2) {
+    rows2 = rows2.filter((r) => r[0]);
+    const fs = 13 / Math.max(v.sx, 0.5);
+    c.font = `${fs}px ${MONO}`;
+    c.textAlign = "left";
+    const w = Math.max(...rows2.map((r) => c.measureText(r[0]).width)) + fs * 1.2, h2 = fs * (0.9 + 1.25 * rows2.length);
+    if (x + w > 1590) x = x - w - 40;
+    const top = Math.min(985 - h2, Math.max(10, y - h2 / 2));
+    c.fillStyle = "rgba(10,12,20,.88)";
+    c.fillRect(x, top, w, h2);
+    rows2.forEach((r, k) => {
+      c.fillStyle = r[1];
+      c.fillText(r[0], x + fs * 0.6, top + fs * (1.35 + 1.25 * k));
+    });
   }
 
   // src/ui/views.ts
@@ -5281,14 +6655,14 @@
   }
   var IY = 53;
   var IH = 893;
-  var at = (nx, ny) => [nx * 1600, IY + ny * IH];
+  var at2 = (nx, ny) => [nx * 1600, IY + ny * IH];
   var SYS = {
-    aldra: at(0.499, 0.482),
-    chthon: at(0.591, 0.492),
-    tauris: at(0.802, 0.415),
-    kelvar: at(0.775, 0.443),
-    platform: at(0.42, 0.66),
-    comet: at(0.655, 0.134),
+    aldra: at2(0.499, 0.482),
+    chthon: at2(0.591, 0.492),
+    tauris: at2(0.802, 0.415),
+    kelvar: at2(0.775, 0.443),
+    platform: at2(0.42, 0.66),
+    comet: at2(0.655, 0.134),
     beltR: 0.2
   };
   var orbit2 = (r, a, k = 0.42) => [SYS.aldra[0] + Math.cos(a) * r, SYS.aldra[1] + Math.sin(a) * r * k];
@@ -5324,7 +6698,7 @@
     }
     return r;
   }
-  function drawSystem(c, s2, T6) {
+  function drawSystem(c, s2, T7) {
     const [cx, cy] = SYS.aldra;
     let aldraR = 22;
     const I3 = s2.ch >= 3 ? soft("system3") : null;
@@ -5342,7 +6716,7 @@
         c.beginPath();
         c.arc(cx, cy, 34, 0, 7);
         c.fill();
-        drawHole(c, cx, cy, 12, T6);
+        drawHole(c, cx, cy, 12, T7);
       } else if (s2.ch === 2) aldraR = aldraOnMap(c, s2, cx, cy, 1);
     } else {
       c.strokeStyle = "rgba(140,160,210,.13)";
@@ -5354,7 +6728,7 @@
       }
       const rr2 = mulberry(9);
       for (let i = 0; i < 420; i++) {
-        const a = rr2() * 6.283 + T6 * 0.01, r = 330 + (rr2() - 0.5) * 40, p = orbit2(r, a);
+        const a = rr2() * 6.283 + T7 * 0.01, r = 330 + (rr2() - 0.5) * 40, p = orbit2(r, a);
         c.fillStyle = `rgba(200,190,175,${0.25 + rr2() * 0.4})`;
         c.fillRect(p[0], p[1], 1.6, 1.6);
       }
@@ -5371,7 +6745,7 @@
         c.beginPath();
         c.arc(cx, cy, 22, 0, 7);
         c.fill();
-      } else drawHole(c, cx, cy, 16, T6);
+      } else drawHole(c, cx, cy, 16, T7);
       planet(c, SYS.chthon[0], SYS.chthon[1], 7, "#8a5a46");
       planet(c, SYS.tauris[0], SYS.tauris[1], 26, "#c89a6a", true);
       planet(c, SYS.kelvar[0], SYS.kelvar[1], 5, "#dfe8f0");
@@ -5381,7 +6755,7 @@
       c.save();
       c.globalCompositeOperation = "lighter";
       for (let i = 0; i < 260 * vis; i++) {
-        const a = i * 2.39996 + T6 * 0.05, r = Math.max(80, aldraR + 38) + i % 3 * 16, p = orbit2(r, a, 0.5);
+        const a = i * 2.39996 + T7 * 0.05, r = Math.max(80, aldraR + 38) + i % 3 * 16, p = orbit2(r, a, 0.5);
         c.fillStyle = "rgba(255,215,150,.7)";
         c.fillRect(p[0], p[1], 1.8, 1.8);
       }
@@ -5394,7 +6768,7 @@
     c.fill();
     c.strokeStyle = "rgba(242,166,90,.5)";
     c.beginPath();
-    c.arc(px, py, 9 + Math.sin(T6 * 2) * 1.5, 0, 7);
+    c.arc(px, py, 9 + Math.sin(T7 * 2) * 1.5, 0, 7);
     c.stroke();
     label(c, px + 12, py + 16, "VESPER-7", "#f2a65a");
     label(c, SYS.tauris[0] + 30, SYS.tauris[1] - 42, "Tauris");
@@ -5426,7 +6800,7 @@
       c.restore();
     }
   }
-  function drawHole(c, x, y, R2, T6) {
+  function drawHole(c, x, y, R2, T7) {
     c.save();
     c.globalCompositeOperation = "lighter";
     for (let i = 0; i < 3; i++) {
@@ -5448,12 +6822,12 @@
     c.beginPath();
     c.arc(x, y, R2, 0, 7);
     c.fill();
-    void T6;
+    void T7;
   }
-  function drawRemnant(c, T6) {
+  function drawRemnant(c, T7) {
     const H2 = img("hole3");
     if (H2) {
-      const sz = 980 * (1 + 6e-3 * Math.sin(T6 * 0.4));
+      const sz = 980 * (1 + 6e-3 * Math.sin(T7 * 0.4));
       c.save();
       c.globalCompositeOperation = "screen";
       c.drawImage(H2, 800 - sz / 2, 500 - sz / 2, sz, sz);
@@ -5469,10 +6843,10 @@
       c.fillRect(800 + Math.cos(a) * d, 500 + Math.sin(a) * d * 0.9, 2, 2);
     }
     c.restore();
-    drawHole(c, 800, 500, 40, T6);
+    drawHole(c, 800, 500, 40, T7);
   }
-  var NEAR = { aldra: at(0.5, 0.485), remnant: at(0.74, 0.25) };
-  function drawNear(c, s2, T6) {
+  var NEAR = { aldra: at2(0.5, 0.485), remnant: at2(0.74, 0.25) };
+  function drawNear(c, s2, T7) {
     const I3 = s2.ch >= 3 ? soft("near3") : null;
     if (I3) {
       c.drawImage(I3, 0, IY, 1600, IH);
@@ -5488,7 +6862,7 @@
         c.beginPath();
         c.arc(ax, ay, 22, 0, 7);
         c.fill();
-        drawHole(c, ax, ay, 8, T6);
+        drawHole(c, ax, ay, 8, T7);
       } else if (s2.ch === 2) aldraOnMap(c, s2, ax, ay, 0.5);
       return label(c, ax + 34, ay - 28, s2.ch <= 2 ? "Aldra" : "D\xEDra po Ald\u0159e");
     }
@@ -5529,7 +6903,7 @@
       c.beginPath();
       c.arc(800, 500, 60, 0, 7);
       c.fill();
-    } else drawHole(c, 800, 500, 9, T6);
+    } else drawHole(c, 800, 500, 9, T7);
     label(c, 830, 470, s2.ch <= 2 ? "Aldra" : "D\xEDra po Ald\u0159e");
   }
   function missionPos(id) {
@@ -5541,13 +6915,13 @@
     }
     return m.at;
   }
-  var ORIGIN = { system: SYS.platform, near: NEAR.aldra, galaxy: [0, 0], group: [GX, GY] };
-  function drawMissions(c, s2, view2, T6, sx2, hover, names = true) {
+  var ORIGIN = { system: SYS.platform, near: NEAR.aldra, galaxy: [0, 0], group: [GX, GY], laniakea: [NODES[HOME].x, NODES[HOME].y] };
+  function drawMissions(c, s2, view2, T7, sx2, hover, names = true) {
     const fs = 13 / Math.max(sx2, 0.3);
     for (const m of MISSIONS) {
       if (m.ch !== s2.ch || m.view !== view2 || !mVisible(s2, m.id)) continue;
       const [x, y] = missionPos(m.id), done = !!s2.mis[m.id], run = s2.run?.id === m.id;
-      const pul = 0.6 + 0.4 * Math.sin(T6 * 2 + x);
+      const pul = 0.6 + 0.4 * Math.sin(T7 * 2 + x);
       c.strokeStyle = done ? "rgba(142,240,200,.7)" : run ? "rgba(242,166,90,.9)" : `rgba(242,166,90,${0.45 + 0.4 * pul})`;
       c.lineWidth = 1.6;
       c.beginPath();
@@ -5622,7 +6996,7 @@
   }
 
   // src/ui/detail.ts
-  function drawDetail(cv, s2, T6) {
+  function drawDetail(cv, s2, T7) {
     const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, hh = cv.clientHeight;
     if (!w || !hh) return;
     if (cv.width !== Math.round(w * dpr)) {
@@ -5636,11 +7010,12 @@
     c.font = `13px ${MONO}`;
     c.textAlign = "left";
     c.fillStyle = "#9aa6bd";
-    if (s2.ch === 1) cutaway(c, s2, T6, w, hh, X);
-    else if (s2.ch === 2) starCut(c, s2, T6, w, hh, X);
-    else if (s2.ch === 3) holeCut(c, s2, T6, w, hh, X);
-    else if (s2.ch === 5) groupCut(c, s2, T6, w, hh, X);
-    else galaxyCut(c, s2, T6, w, hh, X);
+    if (s2.ch === 1) cutaway(c, s2, T7, w, hh, X);
+    else if (s2.ch === 2) starCut(c, s2, T7, w, hh, X);
+    else if (s2.ch === 3) holeCut(c, s2, T7, w, hh, X);
+    else if (s2.ch === 5) groupCut(c, s2, T7, w, hh, X);
+    else if (s2.ch === 6) webCut(c, s2, T7, w, hh, X);
+    else galaxyCut(c, s2, T7, w, hh, X);
   }
   var RS = null;
   function roundSoft(I) {
@@ -5659,7 +7034,7 @@
     g.fillRect(0, 0, I.width, I.height);
     return RS = cv;
   }
-  function holeCut(c, s2, T6, w, hh, X) {
+  function holeCut(c, s2, T7, w, hh, X) {
     const st = Math.min(s2.stage, X.phase.length - 1), P = X.phase[st], S2 = X.card;
     const sz = Math.min(w * 0.55, hh - 30), x0 = 20, y0 = (hh - sz) / 2, cx = x0 + sz / 2, cy = y0 + sz / 2;
     const im = roundSoft(img("hole3"));
@@ -5703,7 +7078,7 @@
     }
     stageCard(c, s2, X, st, S2.sub, [[S2.spin, a.toFixed(3).replace(".", ",")], [S2.eta, pct(eta(s2))], [S2.flow, mass(mdot(s2)) + "/s"], [S2.edd, pct(power(s2) / eddMax(s2))], [S2.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 150), cw, S2.stage);
     c.textBaseline = "alphabetic";
-    void T6;
+    void T7;
   }
   var SOFT = {};
   function softSq(k, I, r0 = 0.6) {
@@ -5722,7 +7097,7 @@
     g.fillRect(0, 0, I.width, I.height);
     return SOFT[k] = cv;
   }
-  function groupCut(c, s2, T6, w, hh, X) {
+  function groupCut(c, s2, T7, w, hh, X) {
     const st = Math.min(s2.stage, X.phase.length - 1), P = X.phase[st], S2 = X.card;
     const sz = Math.min(w * 0.55, hh - 30), x0 = 20, y0 = (hh - sz) / 2;
     const im = softSq("stream5", img("stream5"));
@@ -5735,7 +7110,7 @@
     c.save();
     c.globalCompositeOperation = "lighter";
     for (let i = 0; i < 40; i++) {
-      const f = (T6 * 0.06 + i / 40) % 1, side = i % 2 ? 1 : -1, u = 0.5 + side * f * 0.42;
+      const f = (T7 * 0.06 + i / 40) % 1, side = i % 2 ? 1 : -1, u = 0.5 + side * f * 0.42;
       const x = x0 + sz * (0.56 + (u - 0.5) * 0.95), y = y0 + sz * (0.47 + (u - 0.5) * 0.7 + 0.04 * Math.sin(f * 9 + i));
       c.globalAlpha = (1 - f) * 0.7;
       c.fillStyle = i % 3 ? "#ffe2b0" : "#f2a65a";
@@ -5753,7 +7128,38 @@
     stageCard(c, s2, X, st, P.n, [[S2.where, P.where], [S2.joined, `${tapped(s2)} z ${SATS.length}`], [S2.orbit, String(joined(s2))], [S2.stars, `${num(s2.prog.S5 || 0)} M\u2609`], [S2.cap, pct(cap5(s2))], [S2.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cw, S2.stage);
     c.textBaseline = "alphabetic";
   }
-  function galaxyCut(c, s2, T6, w, hh, X) {
+  function webCut(c, s2, T7, w, hh, X) {
+    const st = Math.min(s2.stage, X.phase.length - 1), P = X.phase[st], S2 = X.card;
+    const sz = Math.min(w * 0.55, hh - 30), x0 = 20, y0 = (hh - sz) / 2;
+    const im = softSq("flow6", img("flow6"), 0.62);
+    if (im) {
+      c.save();
+      c.globalCompositeOperation = "screen";
+      c.drawImage(im, x0, y0, sz, sz);
+      c.restore();
+    }
+    const gx = x0 + sz * 0.56, gy = y0 + sz * 0.5;
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 70; i++) {
+      const a = rnd2(i) * 6.283, f = (T7 * 0.05 + rnd2(i + 99)) % 1, r = sz * 0.46 * (1 - f), wob = 0.25 * Math.sin(f * 5 + i);
+      const x = gx + Math.cos(a + wob * (1 - f)) * r, y = gy + Math.sin(a + wob * (1 - f)) * r;
+      c.globalAlpha = Math.sin(f * Math.PI) * 0.8;
+      c.fillStyle = f > 0.6 ? "#ffd9a0" : "#bcd4ff";
+      c.fillRect(x - 1, y - 1, 2, 2);
+    }
+    c.restore();
+    c.globalAlpha = 1;
+    c.textAlign = "left";
+    c.font = `600 11px ${SANS}`;
+    c.fillStyle = "rgba(176,181,212,.9)";
+    c.fillText(S2.cut.toUpperCase(), 20, 24);
+    const ix = x0 + sz + 40, cw = Math.min(380, w - ix - 20);
+    if (cw < 200) return;
+    stageCard(c, s2, X, st, P.n, [[S2.where, P.where], [S2.linked, `${linked(s2)} z ${MAIN}`], [S2.loops, String(web(s2).loops)], [S2.cap, pct(cap6(s2))], [S2.fil, `${num(gasRate(s2))} M\u2609/s`], [S2.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cw, S2.stage);
+    c.textBaseline = "alphabetic";
+  }
+  function galaxyCut(c, s2, T7, w, hh, X) {
     const st = Math.min(s2.stage, X.phase.length - 1), P = X.phase[st], S2 = X.card;
     const iw = Math.min(w * 0.62, (hh - 40) * 1.79), ih = iw / 1.79, x0 = 10, y0 = (hh - ih) / 2;
     const cx = x0 + iw * 0.49, cy = y0 + ih * 0.49, half = iw * 0.44;
@@ -5780,11 +7186,11 @@
     }
     const N = galaxyNodes(), h2 = N[0], px = (x) => cx + x * half;
     const zr = zoneR(s2), a = px(Math.max(-1, h2.x - zr)), b = px(Math.min(1, h2.x + zr));
-    const band = c.createLinearGradient(0, cy - ih * 0.09, 0, cy + ih * 0.09);
-    band.addColorStop(0, "rgba(142,240,200,0)");
-    band.addColorStop(0.5, "rgba(142,240,200,.10)");
-    band.addColorStop(1, "rgba(142,240,200,0)");
-    c.fillStyle = band;
+    const band2 = c.createLinearGradient(0, cy - ih * 0.09, 0, cy + ih * 0.09);
+    band2.addColorStop(0, "rgba(142,240,200,0)");
+    band2.addColorStop(0.5, "rgba(142,240,200,.10)");
+    band2.addColorStop(1, "rgba(142,240,200,0)");
+    c.fillStyle = band2;
     c.fillRect(a, cy - ih * 0.09, b - a, ih * 0.18);
     c.strokeStyle = "rgba(142,240,200,.45)";
     c.setLineDash([3, 5]);
@@ -5818,7 +7224,7 @@
     c.strokeStyle = "rgba(255,210,122,.9)";
     c.lineWidth = 1.2;
     c.beginPath();
-    c.arc(hx, hy, 6 + Math.sin(T6 * 2) * 1.2, 0, 7);
+    c.arc(hx, hy, 6 + Math.sin(T7 * 2) * 1.2, 0, 7);
     c.stroke();
     c.textBaseline = "middle";
     c.font = `13px ${MONO}`;
@@ -5885,12 +7291,12 @@
     const dc = d.getContext("2d");
     dc.drawImage(src, 0, 0);
     dc.globalCompositeOperation = "destination-in";
-    const band = dc.createLinearGradient(0, H2 * 0.36, 0, H2 * 0.64);
-    band.addColorStop(0, "rgba(0,0,0,0)");
-    band.addColorStop(0.3, "rgba(0,0,0,1)");
-    band.addColorStop(0.7, "rgba(0,0,0,1)");
-    band.addColorStop(1, "rgba(0,0,0,0)");
-    dc.fillStyle = band;
+    const band2 = dc.createLinearGradient(0, H2 * 0.36, 0, H2 * 0.64);
+    band2.addColorStop(0, "rgba(0,0,0,0)");
+    band2.addColorStop(0.3, "rgba(0,0,0,1)");
+    band2.addColorStop(0.7, "rgba(0,0,0,1)");
+    band2.addColorStop(1, "rgba(0,0,0,0)");
+    dc.fillStyle = band2;
     dc.fillRect(0, 0, W2, H2);
     c.globalCompositeOperation = "lighten";
     c.drawImage(d, 0, 0);
@@ -5952,7 +7358,7 @@
     const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
   }
-  function cutaway(c, s2, T6, w, hh, X) {
+  function cutaway(c, s2, T7, w, hh, X) {
     const li = layerIdx(s2), R2 = Math.min(w * 0.2, hh * 0.34), cx = Math.min(w * 0.36, R2 * 1.3 + 70), cy = hh * 0.52;
     const A0 = -Math.PI / 2, A1 = 0.12;
     const halo = c.createRadialGradient(cx, cy, R2 * 0.6, cx, cy, R2 * 1.6);
@@ -6001,7 +7407,7 @@
       c.fillStyle = L.sp;
       for (let k = 0; k < 26; k++) {
         const a = A0 + (A1 - A0) * rnd2(i * 97 + k), r = r1 + (r0 - r1) * (0.15 + 0.7 * rnd2(i * 31 + k * 7));
-        const tw = open ? 0.55 + 0.45 * Math.sin(T6 * 2 + k) : 0.25;
+        const tw = open ? 0.55 + 0.45 * Math.sin(T7 * 2 + k) : 0.25;
         c.globalAlpha = tw * (i === li ? 1 : 0.6);
         c.beginPath();
         c.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1 + rnd2(k + i) * 1.6, 0, 7);
@@ -6024,7 +7430,7 @@
     c.lineTo(cx, cy);
     c.lineTo(cx + Math.cos(A1) * R2 * 1.04, cy + Math.sin(A1) * R2 * 1.04);
     c.stroke();
-    const rc = R2 * edge(li), pulse = 0.6 + 0.4 * Math.sin(T6 * 3);
+    const rc = R2 * edge(li), pulse = 0.6 + 0.4 * Math.sin(T7 * 3);
     c.save();
     c.shadowColor = "#ffb85a";
     c.shadowBlur = 14 * pulse;
@@ -6035,7 +7441,7 @@
     c.stroke();
     c.restore();
     const aL = A0 + (A1 - A0) * 0.42, tx0 = cx + Math.cos(aL) * R2 * 1.55, ty0 = cy + Math.sin(aL) * R2 * 1.55;
-    const tx1 = cx + Math.cos(aL) * rc, ty1 = cy + Math.sin(aL) * rc, fl = 0.75 + 0.25 * Math.sin(T6 * 37) * Math.sin(T6 * 13);
+    const tx1 = cx + Math.cos(aL) * rc, ty1 = cy + Math.sin(aL) * rc, fl = 0.75 + 0.25 * Math.sin(T7 * 37) * Math.sin(T7 * 13);
     c.save();
     c.globalCompositeOperation = "lighter";
     c.strokeStyle = `rgba(255,120,60,${0.35 * fl})`;
@@ -6059,7 +7465,7 @@
     c.arc(tx1, ty1, 18, 0, 7);
     c.fill();
     for (let k = 0; k < 7; k++) {
-      const ph = (T6 * 1.7 + k / 7) % 1, a = aL + Math.PI + (rnd2(k) - 0.5) * 1.8, d = ph * 34;
+      const ph = (T7 * 1.7 + k / 7) % 1, a = aL + Math.PI + (rnd2(k) - 0.5) * 1.8, d = ph * 34;
       c.fillStyle = `rgba(255,${180 + 60 * rnd2(k + 3)},120,${1 - ph})`;
       c.beginPath();
       c.arc(tx1 + Math.cos(a) * d, ty1 + Math.sin(a) * d, 1.4, 0, 7);
@@ -6123,11 +7529,11 @@
     if (line) c.fillText(line, x, y);
     return y + lh;
   }
-  function starCut(c, s2, T6, w, hh, X) {
+  function starCut(c, s2, T7, w, hh, X) {
     const st = Math.min(s2.stage, SHELLS.length - 1), Ls = SHELLS[st], Lk = LOOK[st], P = X.phase[st], S2 = X.star;
     const R2 = Math.min(w * 0.19, hh * 0.36), cx = Math.min(w * 0.3, R2 * 1.45 + 60), cy = hh * 0.52;
     const A0 = -Math.PI / 2, A1 = 0, gl = Lk.glow.join(","), hot = [255, 238, 205];
-    const fin = st === 6 ? 1 + 0.03 * Math.sin(T6 * 9) : 1;
+    const fin = st === 6 ? 1 + 0.03 * Math.sin(T7 * 9) : 1;
     const halo = c.createRadialGradient(cx, cy, R2 * 0.8, cx, cy, R2 * 2.1);
     halo.addColorStop(0, `rgba(${gl},.42)`);
     halo.addColorStop(0.35, `rgba(${gl},.1)`);
@@ -6142,7 +7548,7 @@
     c.arc(cx, cy, R2 * 2, A1, A0 + Math.PI * 2);
     c.closePath();
     c.clip();
-    const sp2 = starSprite(st, R2, T6);
+    const sp2 = starSprite(st, R2, T7);
     if (sp2) {
       c.globalCompositeOperation = "screen";
       c.drawImage(sp2, cx - sp2.width / 2, cy - sp2.height / 2);
@@ -6178,7 +7584,7 @@
     c.clip();
     const env0 = Ls.length > 1 ? Ls[1][1] : 0;
     for (let j = 0; j < 9; j++) {
-      const rr2 = R2 * (env0 + (1 - env0) * ((j + 0.5) / 9)), sh = Math.sin(T6 * 0.3 + j * 1.7) * 0.08;
+      const rr2 = R2 * (env0 + (1 - env0) * ((j + 0.5) / 9)), sh = Math.sin(T7 * 0.3 + j * 1.7) * 0.08;
       c.strokeStyle = "rgba(255,255,255,.06)";
       c.lineWidth = 1;
       c.beginPath();
@@ -6192,7 +7598,7 @@
       c.arc(cx, cy, R2 * fr, A0, A1);
       c.stroke();
     }
-    const cr = R2 * Ls[Ls.length - 1][1] * (1 + 0.04 * Math.sin(T6 * 0.9)) * fin;
+    const cr = R2 * Ls[Ls.length - 1][1] * (1 + 0.04 * Math.sin(T7 * 0.9)) * fin;
     const cg = c.createRadialGradient(cx, cy, 0, cx, cy, cr * 1.6);
     cg.addColorStop(0, "rgba(255,255,245,.85)");
     cg.addColorStop(0.35, "rgba(255,230,190,.35)");
@@ -6509,7 +7915,7 @@
     return e;
   };
   var s;
-  var MECH = { 1: kamen, 2: hvezda, 3: diera, 4: galaxie, 5: skupina };
+  var MECH = { 1: kamen, 2: hvezda, 3: diera, 4: galaxie, 5: skupina, 6: sit };
   var lastCuts = 0;
   var lastCrack = 0;
   var view = "body";
@@ -6528,7 +7934,7 @@
     if (cur === "ore" || cur === "plasma" || cur === "mass") return mass(v);
     if (cur === "energy") return si(v, "J");
     if (cur === "data") return si(v, "B");
-    if (cur === "streams") return `${num(v)} M\u2609`;
+    if (cur === "streams" || cur === "fil") return `${num(v)} M\u2609`;
     return count(v);
   }
   var curName = (cur) => UI.res[cur];
@@ -6554,7 +7960,7 @@
       return s;
     }, get geo() {
       return geo;
-    }, E: engine_exports, MECH, inp, C5: { SATS, spos, inPeri, live } };
+    }, E: engine_exports, MECH, inp, C5: { SATS, spos, inPeri, live }, C6: { web, NODES, sit } };
     setFx(s.opt.fx !== 0);
     view = chOf(s).view;
     document.body.dataset.ch = String(s.ch);
@@ -6566,6 +7972,8 @@
     if (!s.story["intro" + s.ch]) setTimeout(showIntro, img("intro" + s.ch) ? 0 : 600);
     else if (off) showOffline(off);
     if (s.ch === 4 && s.r.sgra) setTimeout(startTransition, 1500);
+    if (s.ch === 5 && s.r.mw31) setTimeout(startTransition, 1500);
+    if (s.ch === 6 && s.prog.f6 === 3) setTimeout(() => onEvent({ type: "end6" }), 1500);
     setVolumes({ master: s.opt.vol, noise: s.opt.noise ?? 0.7 });
     resize();
     addEventListener("resize", resize);
@@ -6664,7 +8072,7 @@
       $("tabs").appendChild(b);
     }
     UI.ladderCh.forEach((lab, i) => {
-      const v = ["body", "star", "star", "galaxy", "group", ""][i];
+      const v = ["body", "star", "star", "galaxy", "group", "laniakea"][i];
       const b = h("button", "", lab);
       b.dataset.v = v;
       b.dataset.ch = String(i + 1);
@@ -6722,11 +8130,13 @@
     else if (view === "near") drawNear(c, s, T);
     else if (view === "galaxy") galaxie.draw(c, s, { ...V, passive: s.ch !== 4 || passive2 }, inp);
     else if (view === "group") skupina.draw(c, s, { ...V, passive: s.ch !== 5 || passive2 }, inp);
-    if (["system", "near", "galaxy", "group"].includes(view)) {
+    else if (view === "laniakea") sit.draw(c, s, { ...V, passive: s.ch !== 6 || passive2 }, inp);
+    if (["system", "near", "galaxy", "group", "laniakea"].includes(view) && !(view === "laniakea" && s.r.cmb6)) {
       hoverMis = missionAt(s, view, inp.x, inp.y);
       drawMissions(c, s, view, T, geo.sx, hoverMis, tab === "map" || s.ch < 5);
     }
     if (view === "group") skupina.tip(c, s, { ...V, passive: s.ch !== 5 || passive2 });
+    if (view === "laniakea") sit.tip(c, s, { ...V, passive: s.ch !== 6 || passive2 });
     if (!passive2) fxDraw(c, geo.sx);
     c.globalAlpha = 1;
     const cur = passive2 ? hoverMis ? "pointer" : "default" : MECH[s.ch].cursor?.(s, inp) || "crosshair";
@@ -6740,7 +8150,8 @@
     if (v === "star") return s.ch >= 2;
     if (v === "near") return false;
     if (v === "galaxy") return s.ch >= 4;
-    if (v === "group") return s.ch >= 5;
+    if (v === "group") return s.ch === 5;
+    if (v === "laniakea") return s.ch >= 6;
     return false;
   }
   function setView(v) {
@@ -6794,6 +8205,11 @@
       $("goalBar").style.width = `${f * 100}%`;
       $("goalTxt").innerHTML = sx(`${UI.goal}: ${si(goal, "W")}`);
       $("goalNeed").innerHTML = sx(UI.needMore(need2(goal / P)));
+    } else if (s.ch === 6 && s.r.cmb6) {
+      const L = s.prog.f6 || 0, f = L === 0 ? (1 - (s.prog.dp6 ?? 1)) / 3 : L === 1 ? (1 + (s.prog.fg6 || 0)) / 3 : (2 + (s.prog.rg6 || 0) / 7) / 3;
+      $("goalBar").style.width = `${Math.min(1, f) * 100}%`;
+      $("goalTxt").textContent = UI.finGoal;
+      $("goalNeed").textContent = UI.finStep[Math.min(3, L)];
     } else {
       const fin = C.research.find((r) => r.final);
       $("goalBar").style.width = "100%";
@@ -6839,6 +8255,10 @@
       const f = power(s) / eddMax(s);
       return `<div class="ind"><span>${X.indicator}</span><b class="mono">${pct(f)}</b><div class="bar"><b style="width:${Math.max(0.5, Math.min(1, (Math.log10(Math.max(f, 1e-6)) + 6) / 6)) * 100}%"></b></div><small>\xDA\u010Dinnost disku ${pct(eta(s))} \xB7 rotace ${fixed(spinA(s), 3)}</small></div>`;
     }
+    if (s.ch === 6) {
+      const j = linked(s), w = web(s);
+      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${MAIN}</b><div class="bar"><b style="width:${Math.max(0.5, j / MAIN * 100)}%"></b></div><small>Smy\u010Dky ${w.loops} \xB7 ustupuj\xEDc\xED kupy ${w.win} \xB7 zachycen\xE9 sv\u011Btlo ${pct(cap6(s))}</small></div>`;
+    }
     if (s.ch === 5) {
       const j = tapped(s), all = SATS.length;
       return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, j / all * 100)}%"></b></div><small>Pohlcen\xE9 ${joined(s)} \xB7 v proudech ${num(s.prog.S5 || 0)} M\u2609 \xB7 zachycen\xE9 sv\u011Btlo ${pct(cap5(s))}</small></div>`;
@@ -6850,6 +8270,7 @@
     const C = chOf(s), rows2 = [[UI.power, si(power(s), "W")]];
     rows2.push([`${curName(C.cur)}${UI.perSec}`, fmtCur(C.cur, RT.rate[C.cur])]);
     rows2.push([`${UI.res.data}${UI.perSec}`, si(dataRate(s), "B")]);
+    if (s.ch === 6 && !s.r.cmb6) rows2.push([UI.exped, `${flying(s)} / ${slots(s)}`]);
     if (s.run) rows2.push(["\xBB" + ship().who, `${find("m", s.run.id).n} \xB7 <span class="mono">${duration(s.run.left)}</span>`]);
     return rows2;
   }
@@ -6858,8 +8279,8 @@
     const k = s.log.length + ":" + (s.log[s.log.length - 1]?.t ?? 0);
     if (logLen === k) return;
     logLen = k;
-    const box = $("log");
-    box.innerHTML = "";
+    const box2 = $("log");
+    box2.innerHTML = "";
     let first = true;
     for (const e of s.log.slice(-40).reverse()) {
       const t = find("jour", e.k);
@@ -6870,7 +8291,7 @@
       const lab = kind === "fact" ? UI.fact : kind === "report" ? UI.report : UI.diary;
       d.innerHTML = `<span class="t">${lab} \xB7 ${clock(e.t)}</span>`;
       d.appendChild(document.createTextNode(t));
-      box.appendChild(d);
+      box2.appendChild(d);
     }
   }
   function clock(t) {
@@ -6911,15 +8332,18 @@
   function buildList() {
     const C = chOf(s);
     const ids = C.build.filter((b) => unlocked(s, b.id)).sort((a, b) => (s.unl["b_" + b.id] ?? 0) - (s.unl["b_" + a.id] ?? 0) || C.build.indexOf(b) - C.build.indexOf(a)).map((b) => b.id);
-    const autos = [];
-    if (s.ch === 1 && n(s, "dock")) autos.push(["dock", UI.autoDock]);
-    if (s.ch === 1 && s.r.assembly) autos.push(["assembly", UI.autoAsm(GEN1.filter((g) => s.unl["b_" + g] != null).map((g) => find("b", g).n.toLowerCase()))]);
-    if (s.ch === 2 && n(s, "fact")) autos.push(["fact", UI.autoFact]);
-    const key = "b" + s.ch + ids.join(",") + "|" + autos.map((a) => a[1]).join(",") + buyN;
-    const box = $("dockBody");
+    const autos2 = [];
+    if (s.ch === 1 && n(s, "dock")) autos2.push(["dock", UI.autoDock]);
+    if (s.ch === 1 && s.r.assembly) autos2.push(["assembly", UI.autoAsm(GEN1.filter((g) => s.unl["b_" + g] != null).map((g) => find("b", g).n.toLowerCase()))]);
+    if (s.ch === 2 && n(s, "fact")) autos2.push(["fact", UI.autoFact]);
+    if (s.ch === 6) {
+      for (const id of ["weave6", "loop6", "save6"]) if (n(s, id)) autos2.push([id, UI.auto6[id]]);
+    }
+    const key = "b" + s.ch + ids.join(",") + "|" + autos2.map((a) => a[1]).join(",") + buyN;
+    const box2 = $("dockBody");
     if (key !== listKey) {
       listKey = key;
-      box.innerHTML = "";
+      box2.innerHTML = "";
       const bar = h("div", "buybar");
       for (const k of [1, 10, 0]) {
         const b = h("button", buyN === k ? "on" : "", k ? `\xD7${k}` : UI.max);
@@ -6930,8 +8354,8 @@
         };
         bar.appendChild(b);
       }
-      box.appendChild(bar);
-      for (const [id, label2] of autos) {
+      box2.appendChild(bar);
+      for (const [id, label2] of autos2) {
         const r = h("div", "auto");
         const b = h("button", "tog");
         b.onclick = () => {
@@ -6939,7 +8363,7 @@
         };
         r.append(h("span", "", label2), b);
         rows["auto_" + id] = b;
-        box.appendChild(r);
+        box2.appendChild(r);
       }
       for (const id of ids) {
         const d = BMAP[id], t = find("b", id);
@@ -6954,10 +8378,10 @@
         b.title = t.d;
         r.appendChild(b);
         rows[id] = { r, b, eff: r.querySelector(".eff"), cnt: r.querySelector(".cnt") };
-        box.appendChild(r);
+        box2.appendChild(r);
       }
     }
-    for (const [id] of autos) {
+    for (const [id] of autos2) {
       const b = rows["auto_" + id];
       const on2 = s.auto[id] !== false;
       setHTML(b, on2 ? UI.autoOn : UI.autoOff);
@@ -6985,13 +8409,13 @@
     const open = vis.filter((r) => !s.r[r.id]).sort((a, b) => (s.unl["r_" + b.id] ?? 0) - (s.unl["r_" + a.id] ?? 0));
     const done = vis.filter((r) => s.r[r.id]);
     const key = "r" + open.map((r) => r.id).join(",") + "|" + done.length;
-    const box = $("dockBody");
+    const box2 = $("dockBody");
     if (key !== listKey) {
       listKey = key;
-      box.innerHTML = "";
+      box2.innerHTML = "";
       const head = h("div", "rhead");
       head.innerHTML = `<div><span class="ph">${UI.tabs.research}</span><b class="mono" id="rData"></b><small class="mono" id="rRate"></small></div><small class="dim">${UI.researchNote}</small>`;
-      box.appendChild(head);
+      box2.appendChild(head);
       for (const r of open) {
         const t = find("r", r.id), card = h("div", "card rc" + (r.final ? " final" : "") + (r.lvl2 ? " lvl2" : "") + (s.t - (s.unl["r_" + r.id] ?? -99) < 6 ? " fresh" : ""));
         card.innerHTML = `<div class="rt"><i class="ri">${r.final ? "\u2605" : r.lvl2 ? "\u25C6" : "\u2726"}</i><b>${t.n}</b></div><p>${t.d}</p><div class="rp"><div class="pbar"><b></b></div><small class="mono eta"></small></div>`;
@@ -7002,10 +8426,10 @@
         };
         card.appendChild(b);
         rows["r_" + r.id] = { b, card, bar: card.querySelector(".pbar b"), eta: card.querySelector(".eta") };
-        box.appendChild(card);
+        box2.appendChild(card);
       }
-      if (!open.length) box.appendChild(h("div", "card rc empty", `<p>${UI.researchNone}</p>`));
-      if (done.length) box.appendChild(h("div", "rdone", `<span class="ph">${UI.researchDone} (${done.length})</span>` + done.map((r) => `<span class="tag" title="${find("r", r.id).d}">\u2713 ${find("r", r.id).n}</span>`).join("")));
+      if (!open.length) box2.appendChild(h("div", "card rc empty", `<p>${UI.researchNone}</p>`));
+      if (done.length) box2.appendChild(h("div", "rdone", `<span class="ph">${UI.researchDone} (${done.length})</span>` + done.map((r) => `<span class="tag" title="${find("r", r.id).d}">\u2713 ${find("r", r.id).n}</span>`).join("")));
     }
     const rate = dataRate(s);
     setHTML($("rData"), sx(si(s.res.data, "B")));
@@ -7024,10 +8448,10 @@
     const open = vis.filter((m) => !s.mis[m.id]).sort((a, b) => (s.unl["m_" + b.id] ?? 0) - (s.unl["m_" + a.id] ?? 0));
     const done = vis.filter((m) => s.mis[m.id]);
     const key = "m" + open.map((m) => m.id).join(",") + "|" + done.length + (s.run?.id || "");
-    const box = $("dockBody");
+    const box2 = $("dockBody");
     if (key !== listKey) {
       listKey = key;
-      box.innerHTML = "";
+      box2.innerHTML = "";
       for (const m of open) {
         const t = find("m", m.id), card = h("div", "card mis");
         card.id = "mis_" + m.id;
@@ -7045,13 +8469,13 @@
         };
         card.appendChild(b);
         rows["m_" + m.id] = { b, bar: card.querySelector(".pbar b"), card };
-        box.appendChild(card);
+        box2.appendChild(card);
       }
-      if (!open.length) box.appendChild(h("div", "card rc empty", `<p>${UI.missionsNone}</p>`));
+      if (!open.length) box2.appendChild(h("div", "card rc empty", `<p>${UI.missionsNone}</p>`));
       if (done.length) {
         const d = h("details", "done");
         d.innerHTML = `<summary>${UI.missionsDone} (${done.length})</summary>` + done.map((m) => `<div><b>${find("m", m.id).n}</b> \u2013 ${find("m", m.id).r}</div>`).join("");
-        box.appendChild(d);
+        box2.appendChild(d);
       }
     }
     for (const m of open) {
@@ -7069,14 +8493,14 @@
   }
   function detailText() {
     const key = "d" + s.ch + s.stage + finalReady(s);
-    const box = $("dockBody"), X = tx(s.ch), N = stagesOf(s);
+    const box2 = $("dockBody"), X = tx(s.ch), N = stagesOf(s);
     if (key !== listKey) {
       listKey = key;
-      box.innerHTML = "";
+      box2.innerHTML = "";
       const head = h("div", "rhead");
       head.innerHTML = `<div><span class="ph">${X.title}</span><b>${UI.detail[s.ch]}</b></div><small class="dim">${UI.detailNote[s.ch] || ""}</small>`;
-      box.appendChild(head);
-      box.appendChild(h("canvas", "", "")).id = "detc";
+      box2.appendChild(head);
+      box2.appendChild(h("canvas", "", "")).id = "detc";
       const tl = h("div", "tl");
       for (let i = 0; i < N; i++) {
         const st = i < s.stage ? "done" : i === s.stage ? "now" : "next";
@@ -7087,7 +8511,7 @@
         }
         tl.appendChild(h("div", "st " + st, sx(`<i>${st === "done" ? "\u2713" : i + 1}</i><b>${X.stages[i]}</b><small class="mono">${UI.goal}: ${si(g, "W")} \xB7 ${K(g) < 0 ? UI.kBelow : "K " + fixed(K(g), 2)}</small>${ex}${st === "now" ? `<div class="bar"><b id="tlBar"></b></div>` : ""}`)));
       }
-      box.appendChild(tl);
+      box2.appendChild(tl);
     }
     const bar = document.getElementById("tlBar");
     if (bar && !finalReady(s)) {
@@ -7120,6 +8544,16 @@
     }
     if (e.type === "final") startTransition();
     if (e.type === "theend") modal(UI.theEnd, `<p>${UI.theEndBody}</p>`, false);
+    if (e.type === "winopen6") {
+      toast(UI.win6);
+      ping("chime", 520, 0.01, 2);
+    }
+    if (e.type === "ring6" || e.type === "fin6") chime();
+    if (e.type === "end6") {
+      s.done = 6;
+      save();
+      setTimeout(() => modal(UI.endT, UI.end6.map((p) => `<p>${p}</p>`).join("") + `<p class="dim">${UI.end6Body}</p>`, false), 2500);
+    }
   }
   function startTransition() {
     if (s.ch === 4) {
@@ -7132,12 +8566,21 @@
       }, UI.awakeNext), 4500);
       return;
     }
-    if (s.ch >= 5) {
-      s.done = s.ch;
+    if (s.ch === 5) {
       view = chOf(s).view;
       setTab("build");
       boom();
-      setTimeout(() => modal(UI.mergeT, UI.merge.map((p) => `<p>${p}</p>`).join("") + `<p class="dim">${UI.theEndBody}</p>`, false), 6500);
+      setTimeout(() => modal(UI.mergeT, UI.merge.map((p) => `<p>${p}</p>`).join(""), false, () => {
+        trans = 3.2;
+        boom();
+      }, UI.awakeNext), s.sat.m31?.g === 2 ? 1500 : 6500);
+      return;
+    }
+    if (s.ch >= 6) {
+      view = chOf(s).view;
+      setTab("build");
+      boom();
+      toast(UI.fin6);
       return;
     }
     trans = 3.2;

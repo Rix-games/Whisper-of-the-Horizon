@@ -34,6 +34,11 @@ const FILES = {
   cloud: "kap5-mracno.webp",
   stream5: "kap5-proud.webp",       // Detail
   intro5: "kap5-uvod.webp",
+  bg6: "kap6-sit.webp",             // Kap. 6: hrací plocha (uzly a vlákna podle core/web6.ts)
+  cluster6: "kap6-kupa.webp",
+  flow6: "kap6-tok.webp",           // Detail
+  intro6: "kap6-uvod.webp",
+  cmb6: "kap6-relikt.webp",         // finále – volitelný, bez něj kreslí reliktní záření kód
 };
 export type ImgKey = keyof typeof FILES;
 const cache: Partial<Record<ImgKey, HTMLImageElement>> = {};

@@ -1,5 +1,16 @@
 # Novinky
 
+## Připravuje se – Kapitola 6 Laniakea
+
+- Nová Kapitola 6 Laniakea: výpravy po vláknech kosmické sítě od kupy ke kupě
+- Smyčky v síti, proud galaxií k Velkému atraktoru, ustupující kupy za předělem
+- Surovina Vlákna (horký plyn mezi galaxiemi)
+- Automatika: tkalci sítě, uzávěry smyček, záchranné výpravy, zesílení toku
+- Kupa v Panně, Hydra a Kentaur, Velký atraktor za Zónou zastínění
+- Finále Reliktní záření: dipól, popředí a kruhy v nejstarším světle vesmíru
+- Mise, výzkum a deník Kapitoly 6, Detail s tokem galaxií
+- Přechod z Mlékomedy do Laniakey, dohrané hry z Kapitoly 5 pokračují
+
 ## 1.0.0-alfa.3 – Kapitola 5 Místní skupina
 
 - Nová Kapitola 5 Místní skupina: slapová sklizeň v pericentru, gravitační prak, splynutí

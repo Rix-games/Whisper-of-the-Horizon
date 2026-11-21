@@ -16,6 +16,7 @@ import { soft } from "./views";
 import { LOOK, PIC, starSprite } from "../mech/ch2";
 import { stagesOf } from "../core/defs";
 import { joined, tapped, cap5, SATS, live } from "../chapters/ch5";
+import { linked, MAIN, cap6, web, gasRate } from "../chapters/ch6";
 
 const COLS = ["#6d655c", "#5c4a3e", "#8a7a55", "#9aa3ad", "#8a6fd0"];
 
@@ -30,6 +31,7 @@ export function drawDetail(cv: HTMLCanvasElement, s: State, T: number) {
   else if (s.ch === 2) starCut(c, s, T, w, hh, X);
   else if (s.ch === 3) holeCut(c, s, T, w, hh, X);
   else if (s.ch === 5) groupCut(c, s, T, w, hh, X);
+  else if (s.ch === 6) webCut(c, s, T, w, hh, X);
   else galaxyCut(c, s, T, w, hh, X);
 }
 
@@ -100,6 +102,28 @@ function groupCut(c: CanvasRenderingContext2D, s: State, T: number, w: number, h
   if (cw < 200) return;
   const left = SATS.filter((d) => live(s, d)).length;
   stageCard(c, s, X, st, P.n, [[S.where, P.where], [S.joined, `${tapped(s)} z ${SATS.length}`], [S.orbit, String(joined(s))], [S.stars, `${num(s.prog.S5 || 0)} M☉`], [S.cap, pct(cap5(s))], [S.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cw, S.stage);
+  c.textBaseline = "alphabetic";
+}
+
+// ---------- Kap. 6: tok galaxií k Velkému atraktoru ----------
+function webCut(c: CanvasRenderingContext2D, s: State, T: number, w: number, hh: number, X: any) {
+  const st = Math.min(s.stage, X.phase.length - 1), P = X.phase[st], S = X.card;
+  const sz = Math.min(w * 0.55, hh - 30), x0 = 20, y0 = (hh - sz) / 2;
+  const im = softSq("flow6", img("flow6"), 0.62);
+  if (im) { c.save(); c.globalCompositeOperation = "screen"; c.drawImage(im, x0, y0, sz, sz); c.restore(); }
+  // galaxie tečou ze všech stran k cíli (trochu vpravo od středu obrázku)
+  const gx = x0 + sz * 0.56, gy = y0 + sz * 0.5;
+  c.save(); c.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 70; i++) {
+    const a = rnd(i) * 6.283, f = (T * 0.05 + rnd(i + 99)) % 1, r = sz * 0.46 * (1 - f), wob = 0.25 * Math.sin(f * 5 + i);
+    const x = gx + Math.cos(a + wob * (1 - f)) * r, y = gy + Math.sin(a + wob * (1 - f)) * r;
+    c.globalAlpha = Math.sin(f * Math.PI) * 0.8; c.fillStyle = f > 0.6 ? "#ffd9a0" : "#bcd4ff"; c.fillRect(x - 1, y - 1, 2, 2);
+  }
+  c.restore(); c.globalAlpha = 1;
+  c.textAlign = "left"; c.font = `600 11px ${SANS}`; c.fillStyle = "rgba(176,181,212,.9)"; c.fillText(S.cut.toUpperCase(), 20, 24);
+  const ix = x0 + sz + 40, cw = Math.min(380, w - ix - 20);
+  if (cw < 200) return;
+  stageCard(c, s, X, st, P.n, [[S.where, P.where], [S.linked, `${linked(s)} z ${MAIN}`], [S.loops, String(web(s).loops)], [S.cap, pct(cap6(s))], [S.fil, `${num(gasRate(s))} M☉/s`], [S.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cw, S.stage);
   c.textBaseline = "alphabetic";
 }
 

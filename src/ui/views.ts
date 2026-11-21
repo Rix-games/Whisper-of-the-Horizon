@@ -7,6 +7,7 @@ import { coverage } from "../chapters/ch2";
 import { hvezda, LOOK, starSprite } from "../mech/ch2";
 import { GAL_SITES } from "../chapters/ch4";
 import { GX, GY } from "../mech/ch5";
+import { NODES, HOME } from "../chapters/ch6";
 import { gsp } from "../mech/ch4";
 import { galaxyNodes } from "../core/galaxy";
 import { MONO, SANS } from "../mech/fx";
@@ -230,7 +231,7 @@ export function missionPos(id: string): [number, number] {
   if (m.view === "galaxy") { const p = GAL_SITES[id]; const q = gsp({ x: p[0], y: p[1] }); return [q[0], q[1]]; }
   return m.at;
 }
-const ORIGIN: Record<string, [number, number]> = { system: SYS.platform, near: NEAR.aldra, galaxy: [0, 0], group: [GX, GY] };
+const ORIGIN: Record<string, [number, number]> = { system: SYS.platform, near: NEAR.aldra, galaxy: [0, 0], group: [GX, GY], laniakea: [NODES[HOME].x, NODES[HOME].y] };
 export function drawMissions(c: CanvasRenderingContext2D, s: State, view: string, T: number, sx: number, hover: string | null, names = true) {
   const fs = 13 / Math.max(sx, 0.3);
   for (const m of MISSIONS) {

@@ -4,18 +4,19 @@ import { CS2 } from "./cs2";
 import { CS3 } from "./cs3";
 import { CS4 } from "./cs4";
 import { CS5 } from "./cs5";
+import { CS6 } from "./cs6";
 
-export const TX: Record<number, typeof CS1 & { layer?: string[] }> = { 1: CS1, 2: CS2 as any, 3: CS3 as any, 4: CS4 as any, 5: CS5 as any };
+export const TX: Record<number, typeof CS1 & { layer?: string[] }> = { 1: CS1, 2: CS2 as any, 3: CS3 as any, 4: CS4 as any, 5: CS5 as any, 6: CS6 as any };
 export const tx = (ch: number) => TX[ch];
 /** Najde text stavby/výzkumu/mise/útržku v libovolné kapitole. */
 export function find(kind: "b" | "r" | "m" | "jour" | "sat", id: string): any {
-  for (const k of [1, 2, 3, 4, 5]) { const v = (TX[k] as any)[kind]?.[id]; if (v) return v; }
+  for (const k of [1, 2, 3, 4, 5, 6]) { const v = (TX[k] as any)[kind]?.[id]; if (v) return v; }
   return null;
 }
 
 export const UI = {
   game: "Šepot Horizontu",
-  res: { ore: "Ruda", plasma: "Plazma", mass: "Hmota", sails: "Zárodky", streams: "Hvězdné proudy", energy: "Energie", data: "Data" } as Record<string, string>,
+  res: { ore: "Ruda", plasma: "Plazma", mass: "Hmota", sails: "Zárodky", streams: "Hvězdné proudy", fil: "Vlákna", energy: "Energie", data: "Data" } as Record<string, string>,
   tabs: { build: "Stavby", research: "Výzkum", map: "Mapa", detail: "Detail" } as Record<string, string>,
   ladderHole: "Díra",
   ladderCh: ["Asteroid", "Hvězda", "Díra", "Galaxie", "Místní skupina", "Laniakea"],   // žebřík = kapitoly
@@ -45,7 +46,7 @@ export const UI = {
   researchNone: "Teď není co zkoumat. Další směr se objeví s postupem.",
   researchReady: "Připraveno",
   researchIn: (t: string) => `za ~${t}`,
-  detailNote: { 1: "Čím hlouběji laser řeže, tím bohatší ruda.", 2: "Řez Aldrou ukazuje, co právě hoří v jádře. S každým stadiem se mění světlo i velikost hvězdy.", 3: "Disk díry z boku. Čím rychleji se díra točí, tím blíž k ní sahá vnitřní prstenec.", 4: "Mléčná dráha z boku. Světla jsou tvoje kolonie, zelený pás ukazuje, kam zárodky zatím doletí.", 5: "Slapy velké galaxie roztahují trpasličí galaxii do dlouhého proudu hvězd. Tak vypadá každá sklizeň." } as Record<number, string>,
+  detailNote: { 1: "Čím hlouběji laser řeže, tím bohatší ruda.", 2: "Řez Aldrou ukazuje, co právě hoří v jádře. S každým stadiem se mění světlo i velikost hvězdy.", 3: "Disk díry z boku. Čím rychleji se díra točí, tím blíž k ní sahá vnitřní prstenec.", 4: "Mléčná dráha z boku. Světla jsou tvoje kolonie, zelený pás ukazuje, kam zárodky zatím doletí.", 5: "Slapy velké galaxie roztahují trpasličí galaxii do dlouhého proudu hvězd. Tak vypadá každá sklizeň.", 6: "Mapa toků galaxií v Laniakee. Všechny proudy se sbíhají k Velkému atraktoru – a s nimi i tvoje výpravy." } as Record<number, string>,
   missionsDone: "Splněné mise",
   missionsNone: "Teď není kam letět. Nové cíle se objeví s postupem.",
   send: "Vyslat Vesper", running: "Vesper letí", busy: "Vesper je na cestě",
@@ -72,7 +73,16 @@ export const UI = {
   passiveView: "Pohled – hraje se jinde",
   next: "Další kapitola",
   theEnd: "Konec dostupného obsahu",
-  theEndBody: "Kapitola 6 se připravuje. Místní skupina dál svítí a můžeš pokračovat ve sklizni.",
+  theEndBody: "Další část se připravuje.",
+  exped: "Výpravy na cestě",
+  auto6: { weave6: "Tkalci sítě posílají výpravy", loop6: "Uzávěry smyček připojují vlákna", save6: "Záchranné výpravy chytají ustupující kupy" },
+  win6: "Ustupující kupa za předělem – okno je otevřené",
+  fin6: "Reliktní záření: vrstva 1 ze 3",
+  finGoal: "Reliktní záření",
+  finStep: ["Vrstva 1 ze 3: vyrovnej dipól", "Vrstva 2 ze 3: odečti popředí", "Vrstva 3 ze 3: najdi 7 kruhů", "Signál je složený"],
+  endT: "Otázka",
+  end6: ["Sedm kruhů v nejstarším světle vesmíru pulzuje v rytmu 7,3 sekundy. Puls je starší než vesmír sám.", "Signál se poskládal a zní tvým hlasem. Je to otázka – a odpověď je na tobě."],
+  end6Body: "Rozhodnutí a konce se připravují. Laniakea dál svítí a síť můžeš rozšiřovat.",
   mergeT: "Mlékomeda",
   merge: ["Andromeda a Mléčná dráha splynuly v jednu velkou eliptickou galaxii. Obě černé díry se k sobě pomalu stáčejí.", "Pak se puls ozval znovu. Silnější a z dálky, ze směru souhvězdí Panny."],
   awakeNext: "Pokračovat",
@@ -85,5 +95,5 @@ export const UI = {
     4: "Typ IV – 10⁴⁶ W, světlo zhruba dvou miliard galaxií jako Mléčná dráha. Na této úrovni už se počítá celý vesmír.",
   } as Record<number, string>,
   kmore: "Další typy se ukážou, až se k nim přiblížíš.",
-  detail: { 1: "Řez asteroidem", 2: "Život Aldry", 3: "Řez diskem", 4: "Řez galaxií", 5: "Slapový proud" } as Record<number, string>,
+  detail: { 1: "Řez asteroidem", 2: "Život Aldry", 3: "Řez diskem", 4: "Řez galaxií", 5: "Slapový proud", 6: "Tok galaxií" } as Record<number, string>,
 };
