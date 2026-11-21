@@ -1901,7 +1901,7 @@
     B6({ id: "radio6", tier: 2, kind: "data", cur: "fil", c0: 5e14, g: 1.3, d: 8e16, req: (s2) => s2.stage >= 2 && n(s2, "weave6") >= 1 }),
     B6({ id: "loop6", tier: 2, kind: "auto", cur: "fil", c0: 2e15, g: 2.6, max: 4, req: R("loops6r") }),
     B6({ id: "save6", tier: 2, kind: "auto", cur: "fil", c0: 4e15, g: 3, max: 3, req: R("saves6r") }),
-    B6({ id: "flow6", tier: 2, kind: "up", cur: "fil", c0: 2e15, g: 2.5, max: 6, maxAt: (s2) => s2.stage, req: (s2) => s2.stage >= 4 && n(s2, "loop6") >= 1 })
+    B6({ id: "flow6", tier: 2, kind: "up", cur: "fil", c0: 2e15, g: 2.5, max: 6, maxAt: (s2) => s2.stage, req: (s2) => s2.stage >= 3 && n(s2, "loop6") >= 1 })
   ];
   var Rr6 = (o) => ({ ch: 6, ...o });
   var RESEARCH6 = [
@@ -1917,9 +1917,9 @@
     // tok: po proudu rychleji, kupy po proudu ×1,25
     Rr6({ id: "bao6", cost: 4e20, req: ST(3) }),
     // dosah ×1,5
-    Rr6({ id: "loops6r", cost: 6e20, req: (s2) => s2.stage >= 3 && web(s2).loops >= 1 }),
+    Rr6({ id: "loops6r", cost: 15e19, req: (s2) => s2.stage >= 2 && web(s2).loops >= 1 }),
     // uzávěry smyček
-    Rr6({ id: "saves6r", cost: 1e21, req: (s2) => s2.stage >= 3 && has(s2, "red6") }),
+    Rr6({ id: "saves6r", cost: 25e19, req: (s2) => s2.stage >= 2 && has(s2, "red6") }),
     // záchranné výpravy
     Rr6({ id: "zone6", cost: 3e20, req: (s2) => did(s2, "zone") }),
     // Velký atraktor

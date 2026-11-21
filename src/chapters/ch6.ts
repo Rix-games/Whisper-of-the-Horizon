@@ -225,7 +225,7 @@ export const BUILD6: BDef[] = [
   B({ id: "radio6", tier: 2, kind: "data", cur: "fil", c0: 5e14, g: 1.3, d: 8e16, req: (s) => s.stage >= 2 && n(s, "weave6") >= 1 }),
   B({ id: "loop6", tier: 2, kind: "auto", cur: "fil", c0: 2e15, g: 2.6, max: 4, req: R("loops6r") }),
   B({ id: "save6", tier: 2, kind: "auto", cur: "fil", c0: 4e15, g: 3, max: 3, req: R("saves6r") }),
-  B({ id: "flow6", tier: 2, kind: "up", cur: "fil", c0: 2e15, g: 2.5, max: 6, maxAt: (s) => s.stage, req: (s) => s.stage >= 4 && n(s, "loop6") >= 1 }),
+  B({ id: "flow6", tier: 2, kind: "up", cur: "fil", c0: 2e15, g: 2.5, max: 6, maxAt: (s) => s.stage, req: (s) => s.stage >= 3 && n(s, "loop6") >= 1 }),
 ];
 const Rr = (o: Omit<RDef, "ch">): RDef => ({ ch: 6, ...o });
 export const RESEARCH6: RDef[] = [
@@ -235,8 +235,8 @@ export const RESEARCH6: RDef[] = [
   Rr({ id: "lens6", cost: 8e19, req: ST(2) }),                                           // slabé kupy ×1,6
   Rr({ id: "flow6r", cost: 2e20, req: (s) => s.stage >= 2 && n(s, "weave6") >= 1 }),    // tok: po proudu rychleji, kupy po proudu ×1,25
   Rr({ id: "bao6", cost: 4e20, req: ST(3) }),                                            // dosah ×1,5
-  Rr({ id: "loops6r", cost: 6e20, req: (s) => s.stage >= 3 && web(s).loops >= 1 }),      // uzávěry smyček
-  Rr({ id: "saves6r", cost: 1e21, req: (s) => s.stage >= 3 && has(s, "red6") }),         // záchranné výpravy
+  Rr({ id: "loops6r", cost: 1.5e20, req: (s) => s.stage >= 2 && web(s).loops >= 1 }),      // uzávěry smyček
+  Rr({ id: "saves6r", cost: 2.5e20, req: (s) => s.stage >= 2 && has(s, "red6") }),       // záchranné výpravy
   Rr({ id: "zone6", cost: 3e20, req: (s) => did(s, "zone") }),                         // Velký atraktor
   Rr({ id: "cmb6", cost: 3e21, req: (s) => s.stage >= 6 && did(s, "dip"), final: true }),
 ];
