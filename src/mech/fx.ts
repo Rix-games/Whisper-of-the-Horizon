@@ -32,6 +32,26 @@ export function fxUpdate(dt: number) {
   }
   for (let i = txt.length - 1; i >= 0; i--) { const f = txt[i]; f.t += dt; f.y -= dt * 26; if (f.t > 1.7) txt.splice(i, 1); }
 }
+// Exponenty (¹⁶ apod.) kreslit jako zmenšené zvednuté číslice – písma na plátně nemají všechny horní indexy
+// stejně velké (¹²³ ano, ⁴–⁹ ze záložního písma), takže číslo vypadalo rozbitě.
+const UNSUP: Record<string, string> = { "⁻": "-", "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9" };
+function runs(s: string) { return s.split(/([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/).filter(Boolean).map((r) => (UNSUP[r[0]] ? [[...r].map((ch) => UNSUP[ch]).join(""), 1] : [r, 0]) as [string, number]); }
+function fpx(c: CanvasRenderingContext2D) { const m = c.font.match(/([\d.]+)px/); return m ? +m[1] : 13; }
+export function measureSup(c: CanvasRenderingContext2D, s: string) {
+  if (!/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s)) return c.measureText(s).width;
+  const f = c.font, fs = fpx(c), small = f.replace(/([\d.]+)px/, `${(fs * 0.72).toFixed(1)}px`); let w = 0;
+  for (const [r, sup] of runs(s)) { c.font = sup ? small : f; w += c.measureText(r).width; }
+  c.font = f; return w;
+}
+export function fillSup(c: CanvasRenderingContext2D, s: string, x: number, y: number) {
+  if (!/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s)) { c.fillText(s, x, y); return; }
+  const f = c.font, fs = fpx(c), small = f.replace(/([\d.]+)px/, `${(fs * 0.72).toFixed(1)}px`), al = c.textAlign, w = measureSup(c, s);
+  let cx = al === "center" ? x - w / 2 : al === "right" || al === "end" ? x - w : x;
+  c.textAlign = "left";
+  for (const [r, sup] of runs(s)) { c.font = sup ? small : f; c.fillText(r, cx, sup ? y - fs * 0.38 : y); cx += c.measureText(r).width; }
+  c.font = f; c.textAlign = al;
+}
+
 export function fxDraw(c: CanvasRenderingContext2D, sx: number) {
   c.save(); c.globalCompositeOperation = "lighter";
   for (const p of sp) { c.globalAlpha = 1 - p.t / p.life; c.fillStyle = p.col; c.fillRect(p.x - 1.3, p.y - 1.3, 2.6, 2.6); }
@@ -39,8 +59,8 @@ export function fxDraw(c: CanvasRenderingContext2D, sx: number) {
   c.font = `600 ${Math.round(15 / Math.max(sx, 0.5))}px ${SANS}`; c.textAlign = "center";
   for (const f of txt) {
     c.globalAlpha = Math.min(1, (1.7 - f.t) * 1.5);
-    c.fillStyle = "rgba(0,0,0,.65)"; c.fillText(f.s, f.x + 1, f.y + 1);
-    c.fillStyle = f.col; c.fillText(f.s, f.x, f.y);
+    c.fillStyle = "rgba(0,0,0,.65)"; fillSup(c, f.s, f.x + 1, f.y + 1);
+    c.fillStyle = f.col; fillSup(c, f.s, f.x, f.y);
   }
   c.globalAlpha = 1;
 }

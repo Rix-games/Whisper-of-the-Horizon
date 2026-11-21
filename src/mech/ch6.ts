@@ -1,6 +1,6 @@
 // Kapitola 6 – Laniakea: výpravy po vláknech kosmické sítě, smyčky, ustupující kupy za předělem, tkalci.
 // Finále (reliktní záření) je v ./ch6fin.ts – kreslí se přes scénu, když je hotový výzkum Reliktní záření.
-import { Mech, Input, View, ftxt, sparks, MONO } from "./fx";
+import { Mech, Input, View, ftxt, sparks, MONO, fillSup, measureSup } from "./fx";
 import { rnd } from "../core/rng";
 import { on } from "../core/bus";
 import {
@@ -253,10 +253,10 @@ function box(c: CanvasRenderingContext2D, v: View, x: number, y: number, rows: [
   rows = rows.filter((r) => r[0]);
   const fs = 13 / Math.max(v.sx, 0.5);
   c.font = `${fs}px ${MONO}`; c.textAlign = "left";
-  const w = Math.max(...rows.map((r) => c.measureText(r[0]).width)) + fs * 1.2, h = fs * (0.9 + 1.25 * rows.length);
+  const w = Math.max(...rows.map((r) => measureSup(c, r[0]))) + fs * 1.2, h = fs * (0.9 + 1.25 * rows.length);
   if (x + w > 1590) x = x - w - 40;
   const top = Math.min(985 - h, Math.max(10, y - h / 2));
   c.fillStyle = "rgba(10,12,20,.88)"; c.fillRect(x, top, w, h);
-  rows.forEach((r, k) => { c.fillStyle = r[1]; c.fillText(r[0], x + fs * 0.6, top + fs * (1.35 + 1.25 * k)); });
+  rows.forEach((r, k) => { c.fillStyle = r[1]; fillSup(c, r[0], x + fs * 0.6, top + fs * (1.35 + 1.25 * k)); });
 }
 void linked;

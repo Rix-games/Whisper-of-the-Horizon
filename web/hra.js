@@ -2391,6 +2391,41 @@
       if (f.t > 1.7) txt.splice(i, 1);
     }
   }
+  var UNSUP = { "\u207B": "-", "\u2070": "0", "\xB9": "1", "\xB2": "2", "\xB3": "3", "\u2074": "4", "\u2075": "5", "\u2076": "6", "\u2077": "7", "\u2078": "8", "\u2079": "9" };
+  function runs(s2) {
+    return s2.split(/([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/).filter(Boolean).map((r) => UNSUP[r[0]] ? [[...r].map((ch) => UNSUP[ch]).join(""), 1] : [r, 0]);
+  }
+  function fpx(c) {
+    const m = c.font.match(/([\d.]+)px/);
+    return m ? +m[1] : 13;
+  }
+  function measureSup(c, s2) {
+    if (!/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s2)) return c.measureText(s2).width;
+    const f = c.font, fs = fpx(c), small = f.replace(/([\d.]+)px/, `${(fs * 0.72).toFixed(1)}px`);
+    let w = 0;
+    for (const [r, sup] of runs(s2)) {
+      c.font = sup ? small : f;
+      w += c.measureText(r).width;
+    }
+    c.font = f;
+    return w;
+  }
+  function fillSup(c, s2, x, y) {
+    if (!/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s2)) {
+      c.fillText(s2, x, y);
+      return;
+    }
+    const f = c.font, fs = fpx(c), small = f.replace(/([\d.]+)px/, `${(fs * 0.72).toFixed(1)}px`), al = c.textAlign, w = measureSup(c, s2);
+    let cx = al === "center" ? x - w / 2 : al === "right" || al === "end" ? x - w : x;
+    c.textAlign = "left";
+    for (const [r, sup] of runs(s2)) {
+      c.font = sup ? small : f;
+      c.fillText(r, cx, sup ? y - fs * 0.38 : y);
+      cx += c.measureText(r).width;
+    }
+    c.font = f;
+    c.textAlign = al;
+  }
   function fxDraw(c, sx2) {
     c.save();
     c.globalCompositeOperation = "lighter";
@@ -2405,9 +2440,9 @@
     for (const f of txt) {
       c.globalAlpha = Math.min(1, (1.7 - f.t) * 1.5);
       c.fillStyle = "rgba(0,0,0,.65)";
-      c.fillText(f.s, f.x + 1, f.y + 1);
+      fillSup(c, f.s, f.x + 1, f.y + 1);
       c.fillStyle = f.col;
-      c.fillText(f.s, f.x, f.y);
+      fillSup(c, f.s, f.x, f.y);
     }
     c.globalAlpha = 1;
   }
@@ -6714,14 +6749,14 @@
     const fs = 13 / Math.max(v.sx, 0.5);
     c.font = `${fs}px ${MONO}`;
     c.textAlign = "left";
-    const w = Math.max(...rows2.map((r) => c.measureText(r[0]).width)) + fs * 1.2, h2 = fs * (0.9 + 1.25 * rows2.length);
+    const w = Math.max(...rows2.map((r) => measureSup(c, r[0]))) + fs * 1.2, h2 = fs * (0.9 + 1.25 * rows2.length);
     if (x + w > 1590) x = x - w - 40;
     const top = Math.min(985 - h2, Math.max(10, y - h2 / 2));
     c.fillStyle = "rgba(10,12,20,.88)";
     c.fillRect(x, top, w, h2);
     rows2.forEach((r, k) => {
       c.fillStyle = r[1];
-      c.fillText(r[0], x + fs * 0.6, top + fs * (1.35 + 1.25 * k));
+      fillSup(c, r[0], x + fs * 0.6, top + fs * (1.35 + 1.25 * k));
     });
   }
 
