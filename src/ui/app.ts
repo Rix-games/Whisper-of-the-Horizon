@@ -21,6 +21,8 @@ import { setLabelScale, background, drawSystem, drawNear, drawRemnant, drawMissi
 import { drawDetail } from "./detail";
 import { tx, find, UI } from "../i18n";
 import * as Audio from "./audio";
+import { initEnds, openDecision, inEnds } from "./endings";
+import { ENDS } from "../i18n/ends";
 import { img, imgSrc, preload, ImgKey } from "./img";
 
 export const VERSION = "1.0.0-alfa.3";
@@ -75,6 +77,7 @@ export function start() {
   if (s.ch === 4 && s.r.sgra) setTimeout(startTransition, 1500);
   if (s.ch === 5 && s.r.mw31) setTimeout(startTransition, 1500);   // Kap. 5 dohraná ve starší verzi – pokračovat do Kap. 6
   if (s.ch === 6 && s.prog.f6 === 3) setTimeout(() => onEvent({ type: "end6" }), 1500);   // Kap. 4 dohraná ve starší verzi – pokračovat do Kap. 5
+  initEnds({ s: () => s, save, ping: () => Audio.ping("chime", 392, 0.02, 3.2) });
   Audio.setVolumes({ master: s.opt.vol, noise: s.opt.noise ?? 0.7 });
   resize(); addEventListener("resize", resize);
   setInterval(save, 10000); addEventListener("beforeunload", save);
@@ -498,7 +501,7 @@ function onEvent(e: { type: string; id?: string; v?: any }) {
   if (e.type === "theend") modal(UI.theEnd, `<p>${UI.theEndBody}</p>`, false);
   if (e.type === "winopen6") { toast(`${UI.win6}: ${(tx(6) as any).node[+e.id!] || ""}`); Audio.ping("chime", 520, 0.025, 2.4); }
   if (e.type === "ring6" || e.type === "fin6") Audio.chime();
-  if (e.type === "end6") { s.done = 6; save(); setTimeout(() => modal(UI.endT, UI.end6.map((p) => `<p>${p}</p>`).join("") + `<p class="dim">${UI.end6Body}</p>`, false), 2500); }
+  if (e.type === "end6") { s.done = 6; save(); if (inEnds(s)) setTimeout(openDecision, 1200); else setTimeout(() => modal(UI.endT, UI.end6.map((p) => `<p>${p}</p>`).join(""), false, () => openDecision(), ENDS.decide), 2500); }
 }
 function startTransition() {
   if (s.ch === 4) {   // probuzení Sgr A*: nejdřív ukázat výtrysky na mapě, pak okno a přechod do Místní skupiny

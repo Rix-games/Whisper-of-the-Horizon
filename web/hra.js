@@ -375,9 +375,9 @@
     missions: MISSIONS1,
     journal: JOURNAL1,
     power(s2) {
-      let P = T1.rtg;
-      for (const id of GEN1) P += n(s2, id) * genW(s2, id);
-      return P;
+      let P2 = T1.rtg;
+      for (const id of GEN1) P2 += n(s2, id) * genW(s2, id);
+      return P2;
     },
     passive: () => 0,
     dataMult: (s2) => (did(s2, "kelvar") ? 2 : 1) * (did(s2, "wreck") ? 1.5 : 1),
@@ -1876,6 +1876,7 @@
     if (did(s2, "shap")) m *= 1.5;
     if (did(s2, "wall")) m *= 1.3;
     m *= Math.pow(T6.ring, s2.prog.rg6 || 0);
+    m *= Math.pow(1.5, (s2.prog.endA ? 1 : 0) + (s2.prog.endB ? 1 : 0));
     return P0 * (1 + sum * m);
   }
   function gasRate(s2) {
@@ -2131,7 +2132,7 @@
   ];
 
   // src/core/engine.ts
-  var K = (P) => (Math.log10(Math.max(P, 1)) - 6) / 10;
+  var K = (P2) => (Math.log10(Math.max(P2, 1)) - 6) / 10;
   var chDef = chOf;
   var power = (s2) => chOf(s2).power(s2);
   var passive = (s2) => chOf(s2).passive(s2);
@@ -2261,7 +2262,7 @@
     return g;
   }
   function nextChapter(s2) {
-    const P = power(s2);
+    const P2 = power(s2);
     s2.done = Math.max(s2.done, s2.ch);
     if (s2.ch >= LAST_CH) {
       emit("theend");
@@ -2271,12 +2272,12 @@
       s2.mis[s2.run.id] = 1;
       s2.run = null;
     }
-    s2.base = P;
+    s2.base = P2;
     s2.ch++;
     s2.stage = 0;
     s2.chT = 0;
     s2.stT = 0;
-    s2.res.energy = Math.min(s2.res.energy, P * 300);
+    s2.res.energy = Math.min(s2.res.energy, P2 * 300);
     chOf(s2).onStart?.(s2);
     emit("chapter", String(s2.ch));
   }
@@ -2284,9 +2285,9 @@
     s2.t += dt;
     s2.chT += dt;
     s2.stT += dt;
-    const C = chOf(s2), P = C.power(s2);
-    RT.P = P;
-    s2.res.energy += P * dt;
+    const C = chOf(s2), P2 = C.power(s2);
+    RT.P = P2;
+    s2.res.energy += P2 * dt;
     s2.res.data += dataRate(s2) * dt;
     const ps = C.passive(s2);
     if (ps > 0) gain(s2, C.cur, ps * dt);
@@ -2329,10 +2330,10 @@
     }
   }
   function offline(s2, sec) {
-    const el = Math.min(sec, 600);
-    if (el < 30) return null;
+    const el2 = Math.min(sec, 600);
+    if (el2 < 30) return null;
     const C = chOf(s2), out = [];
-    const e = C.power(s2) * el * 0.5, d = dataRate(s2) * el * 0.5, c = C.passive(s2) * el * 0.25;
+    const e = C.power(s2) * el2 * 0.5, d = dataRate(s2) * el2 * 0.5, c = C.passive(s2) * el2 * 0.25;
     s2.res.energy += e;
     out.push(["energy", e]);
     if (d > 0) {
@@ -2343,7 +2344,7 @@
       gain(s2, C.cur, c);
       out.push([C.cur, c]);
     }
-    return { sec: el, out };
+    return { sec: el2, out };
   }
   var fresh = () => newState();
 
@@ -2996,10 +2997,10 @@
     c.closePath();
   }
   function makeTex() {
-    const S2 = Math.ceil(RA * 2.4 * 1.5), cv = document.createElement("canvas");
-    cv.width = cv.height = S2;
-    const g = cv.getContext("2d"), k = S2 / 2.4;
-    g.translate(S2 / 2, S2 / 2);
+    const S3 = Math.ceil(RA * 2.4 * 1.5), cv = document.createElement("canvas");
+    cv.width = cv.height = S3;
+    const g = cv.getContext("2d"), k = S3 / 2.4;
+    g.translate(S3 / 2, S3 / 2);
     g.scale(k, k);
     g.beginPath();
     for (let i = 0; i <= 160; i++) {
@@ -3040,10 +3041,10 @@
   function drawPlat(c, s2, m) {
     c.save();
     c.translate(PX, PY);
-    const P = img("platform");
-    if (P) {
-      const w = 150, h2 = w * P.height / P.width;
-      c.drawImage(P, -w / 2, -h2 / 2 - 6, w, h2);
+    const P2 = img("platform");
+    if (P2) {
+      const w = 150, h2 = w * P2.height / P2.width;
+      c.drawImage(P2, -w / 2, -h2 / 2 - 6, w, h2);
       c.globalCompositeOperation = "lighter";
       const g = c.createRadialGradient(0, -8, 0, 0, -8, 12 + m.pop * 40);
       g.addColorStop(0, `rgba(255,220,160,${0.25 + m.pop * 3})`);
@@ -3054,7 +3055,7 @@
       c.fill();
       c.globalCompositeOperation = "source-over";
     }
-    for (const sd of P ? [] : [-1, 1]) {
+    for (const sd of P2 ? [] : [-1, 1]) {
       const x0 = sd > 0 ? 16 : -48;
       c.fillStyle = "#132a4a";
       c.fillRect(x0, -7, 32, 14);
@@ -3069,7 +3070,7 @@
       }
       c.stroke();
     }
-    if (!P) {
+    if (!P2) {
       c.fillStyle = "#222a3c";
       c.strokeStyle = "#4a5a7a";
       c.beginPath();
@@ -3090,7 +3091,7 @@
       c.lineWidth = 2;
       const t = Math.min(1, (s2.bank.dockT || 0) / (6 / (1 + 0.6 * Math.max(0, lv(s2, "dock") - 1))));
       c.beginPath();
-      c.arc(0, 0, P ? 58 : 26, -1.57, -1.57 + 6.283 * t);
+      c.arc(0, 0, P2 ? 58 : 26, -1.57, -1.57 + 6.283 * t);
       c.stroke();
     }
     c.restore();
@@ -3913,9 +3914,9 @@
     h2 = Math.imul(h2 ^ h2 >>> 13, 1274126177);
     return ((h2 ^ h2 >>> 16) >>> 0) / 4294967295;
   }
-  function vnoise(x, y, P) {
+  function vnoise(x, y, P2) {
     const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-    const w = (a2) => (a2 % P + P) % P, a = hash2(w(xi), yi), b = hash2(w(xi + 1), yi), c = hash2(w(xi), yi + 1), d = hash2(w(xi + 1), yi + 1);
+    const w = (a2) => (a2 % P2 + P2) % P2, a = hash2(w(xi), yi), b = hash2(w(xi + 1), yi), c = hash2(w(xi), yi + 1), d = hash2(w(xi + 1), yi + 1);
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
   }
   var ss = (a, b, x) => {
@@ -4046,7 +4047,7 @@
       if (res && s2.hole.combo >= comboMax(s2)) this.explode(s2);
     },
     explode(s2) {
-      const P = power(s2), E = P * T3.boomS, D = dataRate(s2) * T3.boomS;
+      const P2 = power(s2), E = P2 * T3.boomS, D = dataRate(s2) * T3.boomS;
       s2.res.energy += E;
       s2.res.data += D;
       s2.hole.booms = (s2.hole.booms || 0) + 1;
@@ -4123,7 +4124,7 @@
       return this.at(s2, M7.x, M7.y) >= 0 ? "pointer" : "default";
     },
     draw(c, s2, v, M7) {
-      const T7 = v.T, P = power(s2), act = s2.ch === 3 && !v.passive;
+      const T7 = v.T, P2 = power(s2), act = s2.ch === 3 && !v.passive;
       {
         const H2 = hazeTex();
         c.save();
@@ -4141,7 +4142,7 @@
       c.beginPath();
       c.arc(CX3, CY3, 360, 0, 7);
       c.fill();
-      const lit2 = Math.max(0.25, Math.min(1, (Math.log10(Math.max(P, 1e26)) - 26) / 6.5)), Ip = iscoPx(s2), rIn = Math.max(RH + 1, Ip * 0.85);
+      const lit2 = Math.max(0.25, Math.min(1, (Math.log10(Math.max(P2, 1e26)) - 26) / 6.5)), Ip = iscoPx(s2), rIn = Math.max(RH + 1, Ip * 0.85);
       c.save();
       c.globalCompositeOperation = "lighter";
       const halo = c.createRadialGradient(CX3, CY3, RD * 0.6, CX3, CY3, RD * 1.7);
@@ -4345,12 +4346,12 @@
         c.fill();
         c.restore();
       }
-      const fs = 13 / Math.max(v.sx, 0.3), lines = [[`D\xEDra po Ald\u0159e \xB7 8 M\u2609`, "#d9dfec"], [`Eddingtonova mez ${pct(P / eddMax(s2))}`, P / eddMax(s2) > 0.8 ? "#cfe0ff" : "#9aa6bd"]];
-      if (s2.hole.combo > 0) lines.push([`\u0158et\u011Bz ${s2.hole.combo}/${comboMax(s2)} \xB7 \xD7${fixed(comboMult(s2.hole.combo), 1)}`, "#8ef0c8"]);
+      const fs = 13 / Math.max(v.sx, 0.3), lines2 = [[`D\xEDra po Ald\u0159e \xB7 8 M\u2609`, "#d9dfec"], [`Eddingtonova mez ${pct(P2 / eddMax(s2))}`, P2 / eddMax(s2) > 0.8 ? "#cfe0ff" : "#9aa6bd"]];
+      if (s2.hole.combo > 0) lines2.push([`\u0158et\u011Bz ${s2.hole.combo}/${comboMax(s2)} \xB7 \xD7${fixed(comboMult(s2.hole.combo), 1)}`, "#8ef0c8"]);
       c.font = `600 ${fs}px ${MONO}`;
       c.textAlign = "center";
       c.lineJoin = "round";
-      lines.forEach(([tx2, col], j) => {
+      lines2.forEach(([tx2, col], j) => {
         const y = CY3 + RT2 + TR + 24 + 1.4 * j * fs;
         c.lineWidth = fs * 0.32;
         c.strokeStyle = "rgba(4,6,14,.88)";
@@ -4432,13 +4433,13 @@
       this.sweep = 0;
     },
     update(s2, dt, M7) {
-      const N = galaxyNodes(), P = power(s2);
+      const N = galaxyNodes(), P2 = power(s2);
       for (const n2 of N) n2.heat = Math.max(0, (n2.heat || 0) - dt * 2);
       this.beamOn = null;
       if (M7.down) {
         const o = this.nearestOn(s2, M7.x, M7.y), op = gsp(o), pl = (1 + 0.6 * lv4(s2, "power")) * (s2.r.brake ? 1.5 : 1);
         const len = Math.min(Math.hypot(M7.x - op[0], M7.y - op[1]), this.reachPx(s2));
-        const drain = T4.beamDrain * P, ok2 = s2.res.energy > 0;
+        const drain = T4.beamDrain * P2, ok2 = s2.res.energy > 0;
         s2.res.energy = Math.max(0, s2.res.energy - drain * dt);
         const ang = Math.atan2(M7.y - op[1], M7.x - op[0]);
         this.beamOn = { o, ang, len, weak: !ok2 };
@@ -4796,10 +4797,10 @@
       c.fill();
     }
   }
-  function spiralTex(S2, seed, o = {}) {
+  function spiralTex(S3, seed, o = {}) {
     const cv = document.createElement("canvas");
-    cv.width = cv.height = S2;
-    const g = cv.getContext("2d"), r = mulberry(seed), R2 = S2 / 2, k = S2 / 600;
+    cv.width = cv.height = S3;
+    const g = cv.getContext("2d"), r = mulberry(seed), R2 = S3 / 2, k = S3 / 600;
     g.translate(R2, R2);
     g.globalCompositeOperation = "lighter";
     let gr = g.createRadialGradient(0, 0, 0, 0, 0, R2 * 0.38);
@@ -5981,40 +5982,40 @@
           x += (cx - x) * k;
           y += (cy - y) * k;
         }
-        const o = sat(s2, d), peri = inPeri(s2, d), S2 = sizeOf(s2, d);
+        const o = sat(s2, d), peri = inPeri(s2, d), S3 = sizeOf(s2, d);
         const im = d.kind === "d" ? DW : d.kind === "c" ? CL : d.kind === "m33" ? TR2 : A;
         c.save();
         c.translate(x + sh, y + sh * 0.6);
         c.globalCompositeOperation = "screen";
         if (d.kind === "d") {
-          const gw = c.createRadialGradient(0, 0, 0, 0, 0, S2 * 0.75);
+          const gw = c.createRadialGradient(0, 0, 0, 0, 0, S3 * 0.75);
           gw.addColorStop(0, "rgba(255,214,150,.55)");
           gw.addColorStop(0.35, "rgba(255,200,140,.18)");
           gw.addColorStop(1, "rgba(255,190,130,0)");
           c.fillStyle = gw;
           c.beginPath();
-          c.arc(0, 0, S2 * 0.75, 0, 7);
+          c.arc(0, 0, S3 * 0.75, 0, 7);
           c.fill();
           c.globalCompositeOperation = "lighter";
         }
         if (im) {
-          if (d.kind === "m31") c.drawImage(im, -S2 / 2, -S2 * 0.375, S2, S2 * 0.75);
+          if (d.kind === "m31") c.drawImage(im, -S3 / 2, -S3 * 0.375, S3, S3 * 0.75);
           else {
             c.rotate(d.w + (d.kind === "d" ? 0 : T7 * 0.02));
             if (d.kind === "m33") c.scale(1, 0.75);
-            c.drawImage(im, -S2 / 2, -S2 / 2, S2, S2);
+            c.drawImage(im, -S3 / 2, -S3 / 2, S3, S3);
           }
         } else {
-          const g = c.createRadialGradient(0, 0, 0, 0, 0, S2 / 2);
+          const g = c.createRadialGradient(0, 0, 0, 0, 0, S3 / 2);
           g.addColorStop(0, "rgba(255,226,176,.85)");
           g.addColorStop(1, "rgba(255,200,140,0)");
           c.fillStyle = g;
           c.beginPath();
-          c.arc(0, 0, S2 / 2, 0, 7);
+          c.arc(0, 0, S3 / 2, 0, 7);
           c.fill();
         }
         c.restore();
-        const R0 = Math.max(11, S2 * (d.kind === "m31" ? 0.3 : 0.4));
+        const R0 = Math.max(11, S3 * (d.kind === "m31" ? 0.3 : 0.4));
         if (peri) {
           c.strokeStyle = `rgba(142,240,200,${0.45 + 0.35 * Math.sin(T7 * 7)})`;
           c.lineWidth = 1.8;
@@ -7231,7 +7232,7 @@
     return RS = cv;
   }
   function holeCut(c, s2, T7, w, hh, X) {
-    const st = Math.min(s2.stage, X.phase.length - 1), P = X.phase[st], S2 = X.card;
+    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S3 = X.card;
     const sz = Math.min(w * 0.55, hh - 30), x0 = 20, y0 = (hh - sz) / 2, cx = x0 + sz / 2, cy = y0 + sz / 2;
     const im = roundSoft(img("hole3"));
     if (im) {
@@ -7261,18 +7262,18 @@
       c.fillStyle = col;
       c.fillText(t, tx2, ty);
     };
-    lab(`${S2.hor} ${Math.round(2 * Mkm * (1 + Math.sqrt(1 - a * a)))} km`, cx + rh * 0.7, cy - rh * 0.7, cx + sz * 0.22, cy - sz * 0.3, "rgb(207,224,255)");
-    lab(`${S2.isco} ${Math.round(Mkm * iscoM(a))} km`, cx + isco, cy, cx + sz * 0.3, cy + sz * 0.26, "rgb(255,210,122)");
+    lab(`${S3.hor} ${Math.round(2 * Mkm * (1 + Math.sqrt(1 - a * a)))} km`, cx + rh * 0.7, cy - rh * 0.7, cx + sz * 0.22, cy - sz * 0.3, "rgb(207,224,255)");
+    lab(`${S3.isco} ${Math.round(Mkm * iscoM(a))} km`, cx + isco, cy, cx + sz * 0.3, cy + sz * 0.26, "rgb(255,210,122)");
     c.textAlign = "left";
     c.font = `600 11px ${SANS}`;
     c.fillStyle = "rgba(176,181,212,.9)";
-    c.fillText(S2.cut.toUpperCase(), 20, 24);
+    c.fillText(S3.cut.toUpperCase(), 20, 24);
     const ix = x0 + sz + 40, cw = Math.min(380, w - ix - 20);
     if (cw < 200) {
       c.textBaseline = "alphabetic";
       return;
     }
-    stageCard(c, s2, X, st, S2.sub, [[S2.spin, a.toFixed(3).replace(".", ",")], [S2.eta, pct(eta(s2))], [S2.flow, mass(mdot(s2)) + "/s"], [S2.edd, pct(power(s2) / eddMax(s2))], [S2.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 150), cw, S2.stage);
+    stageCard(c, s2, X, st, S3.sub, [[S3.spin, a.toFixed(3).replace(".", ",")], [S3.eta, pct(eta(s2))], [S3.flow, mass(mdot(s2)) + "/s"], [S3.edd, pct(power(s2) / eddMax(s2))], [S3.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 150), cw, S3.stage);
     c.textBaseline = "alphabetic";
     void T7;
   }
@@ -7294,7 +7295,7 @@
     return SOFT[k] = cv;
   }
   function groupCut(c, s2, T7, w, hh, X) {
-    const st = Math.min(s2.stage, X.phase.length - 1), P = X.phase[st], S2 = X.card;
+    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S3 = X.card;
     const sz = Math.min(w * 0.55, hh - 30), x0 = 20, y0 = (hh - sz) / 2;
     const im = softSq("stream5", img("stream5"));
     if (im) {
@@ -7317,15 +7318,15 @@
     c.textAlign = "left";
     c.font = `600 11px ${SANS}`;
     c.fillStyle = "rgba(176,181,212,.9)";
-    c.fillText(S2.cut.toUpperCase(), 20, 24);
+    c.fillText(S3.cut.toUpperCase(), 20, 24);
     const ix = x0 + sz + 40, cw = Math.min(380, w - ix - 20);
     if (cw < 200) return;
     const left = SATS.filter((d) => live(s2, d)).length;
-    stageCard(c, s2, X, st, P.n, [[S2.where, P.where], [S2.joined, `${tapped(s2)} z ${SATS.length}`], [S2.orbit, String(joined(s2))], [S2.stars, `${num(s2.prog.S5 || 0)} M\u2609`], [S2.cap, pct(cap5(s2))], [S2.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cw, S2.stage);
+    stageCard(c, s2, X, st, P2.n, [[S3.where, P2.where], [S3.joined, `${tapped(s2)} z ${SATS.length}`], [S3.orbit, String(joined(s2))], [S3.stars, `${num(s2.prog.S5 || 0)} M\u2609`], [S3.cap, pct(cap5(s2))], [S3.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cw, S3.stage);
     c.textBaseline = "alphabetic";
   }
   function webCut(c, s2, T7, w, hh, X) {
-    const st = Math.min(s2.stage, X.phase.length - 1), P = X.phase[st], S2 = X.card;
+    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S3 = X.card;
     const sz = Math.min(w * 0.55, hh - 30), x0 = 20, y0 = (hh - sz) / 2;
     const im = softSq("flow6", img("flow6"), 0.62);
     if (im) {
@@ -7349,14 +7350,14 @@
     c.textAlign = "left";
     c.font = `600 11px ${SANS}`;
     c.fillStyle = "rgba(176,181,212,.9)";
-    c.fillText(S2.cut.toUpperCase(), 20, 24);
+    c.fillText(S3.cut.toUpperCase(), 20, 24);
     const ix = x0 + sz + 40, cw = Math.min(380, w - ix - 20);
     if (cw < 200) return;
-    stageCard(c, s2, X, st, P.n, [[S2.where, P.where], [S2.linked, `${linked(s2)} z ${MAIN}`], [S2.loops, String(web(s2).loops)], [S2.cap, pct(cap6(s2))], [S2.fil, `${num(gasRate(s2))} M\u2609/s`], [S2.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cw, S2.stage);
+    stageCard(c, s2, X, st, P2.n, [[S3.where, P2.where], [S3.linked, `${linked(s2)} z ${MAIN}`], [S3.loops, String(web(s2).loops)], [S3.cap, pct(cap6(s2))], [S3.fil, `${num(gasRate(s2))} M\u2609/s`], [S3.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cw, S3.stage);
     c.textBaseline = "alphabetic";
   }
   function galaxyCut(c, s2, T7, w, hh, X) {
-    const st = Math.min(s2.stage, X.phase.length - 1), P = X.phase[st], S2 = X.card;
+    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S3 = X.card;
     const iw = Math.min(w * 0.62, (hh - 40) * 1.79), ih = iw / 1.79, x0 = 10, y0 = (hh - ih) / 2;
     const cx = x0 + iw * 0.49, cy = y0 + ih * 0.49, half = iw * 0.44;
     const raw = soft("galaxySide");
@@ -7426,7 +7427,7 @@
     c.font = `13px ${MONO}`;
     c.textAlign = "center";
     c.fillStyle = "#ffd27a";
-    c.fillText(S2.home, hx, hy - ih * 0.16);
+    c.fillText(S3.home, hx, hy - ih * 0.16);
     c.strokeStyle = "rgba(255,210,122,.4)";
     c.beginPath();
     c.moveTo(hx, hy - 9);
@@ -7435,7 +7436,7 @@
     if (s2.stage >= 5) {
       const awake = !!s2.r.sgra, sy = cy - ih * 0.2;
       c.fillStyle = awake ? "#cfe0ff" : "#9aa6bd";
-      c.fillText(S2.core, cx, sy);
+      c.fillText(S3.core, cx, sy);
       c.strokeStyle = "rgba(200,215,255,.35)";
       c.beginPath();
       c.moveTo(cx, sy + 9);
@@ -7443,17 +7444,17 @@
       c.stroke();
     }
     c.fillStyle = "rgba(142,240,200,.85)";
-    c.fillText(S2.reach + " " + lyOf(zr), (a + b) / 2, cy + ih * 0.15);
+    c.fillText(S3.reach + " " + lyOf(zr), (a + b) / 2, cy + ih * 0.15);
     c.textAlign = "left";
     c.font = `600 11px ${SANS}`;
     c.fillStyle = "rgba(176,181,212,.9)";
-    c.fillText(S2.cut.toUpperCase(), 20, 24);
+    c.fillText(S3.cut.toUpperCase(), 20, 24);
     const ix = x0 + iw + 28, cw = Math.min(380, w - ix - 20);
     if (cw < 200) {
       c.textBaseline = "alphabetic";
       return;
     }
-    stageCard(c, s2, X, st, P.n, [[S2.where, P.where], [S2.col, count(colCount(s2))], [S2.stars, count(starsOn(s2).v)], [S2.cap, pct(capture(s2))], [S2.reach, lyOf(zr)], [S2.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cw, S2.stage);
+    stageCard(c, s2, X, st, P2.n, [[S3.where, P2.where], [S3.col, count(colCount(s2))], [S3.stars, count(starsOn(s2).v)], [S3.cap, pct(capture(s2))], [S3.reach, lyOf(zr)], [S3.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cw, S3.stage);
     c.textBaseline = "alphabetic";
   }
   var NB = null;
@@ -7586,7 +7587,7 @@
     }
     c.restore();
     for (let i = 0; i < 5; i++) {
-      const r0 = R2 * edge(i), L = LAY[i], open = i <= li;
+      const r0 = R2 * edge(i), L = LAY[i], open2 = i <= li;
       const g = c.createRadialGradient(cx, cy, r0 * 0.75, cx, cy, r0);
       g.addColorStop(0, L.b);
       g.addColorStop(1, L.a);
@@ -7603,14 +7604,14 @@
       c.fillStyle = L.sp;
       for (let k = 0; k < 26; k++) {
         const a = A0 + (A1 - A0) * rnd2(i * 97 + k), r = r1 + (r0 - r1) * (0.15 + 0.7 * rnd2(i * 31 + k * 7));
-        const tw = open ? 0.55 + 0.45 * Math.sin(T7 * 2 + k) : 0.25;
+        const tw = open2 ? 0.55 + 0.45 * Math.sin(T7 * 2 + k) : 0.25;
         c.globalAlpha = tw * (i === li ? 1 : 0.6);
         c.beginPath();
         c.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1 + rnd2(k + i) * 1.6, 0, 7);
         c.fill();
       }
       c.globalAlpha = 1;
-      if (!open) {
+      if (!open2) {
         c.fillStyle = "rgba(4,5,10,.55)";
         c.beginPath();
         c.moveTo(cx, cy);
@@ -7726,7 +7727,7 @@
     return y + lh;
   }
   function starCut(c, s2, T7, w, hh, X) {
-    const st = Math.min(s2.stage, SHELLS.length - 1), Ls = SHELLS[st], Lk = LOOK[st], P = X.phase[st], S2 = X.star;
+    const st = Math.min(s2.stage, SHELLS.length - 1), Ls = SHELLS[st], Lk = LOOK[st], P2 = X.phase[st], S3 = X.star;
     const R2 = Math.min(w * 0.19, hh * 0.36), cx = Math.min(w * 0.3, R2 * 1.45 + 60), cy = hh * 0.52;
     const A0 = -Math.PI / 2, A1 = 0, gl = Lk.glow.join(","), hot = [255, 238, 205];
     const fin = st === 6 ? 1 + 0.03 * Math.sin(T7 * 9) : 1;
@@ -7839,13 +7840,13 @@
     c.font = `600 11px ${SANS}`;
     c.fillStyle = "rgba(176,181,212,.9)";
     c.textAlign = "left";
-    c.fillText(S2.cut.toUpperCase(), 20, 24);
+    c.fillText(S3.cut.toUpperCase(), 20, 24);
     const ix = Math.max(lx + 190, w * 0.62), iw = Math.min(380, w - ix - 20);
     if (iw < 200) {
       c.textBaseline = "alphabetic";
       return;
     }
-    stageCard(c, s2, X, st, P.n, [[S2.burn, P.burn], [S2.T, P.T], [S2.R, S2.rsun.replace("{v}", P.R)], [S2.L, S2.lsun.replace("{v}", P.L)], [S2.real, P.real], [S2.cov, pct(coverage(s2))]], P.t, ix, Math.max(40, cy - 150), iw, S2.stage);
+    stageCard(c, s2, X, st, P2.n, [[S3.burn, P2.burn], [S3.T, P2.T], [S3.R, S3.rsun.replace("{v}", P2.R)], [S3.L, S3.lsun.replace("{v}", P2.L)], [S3.real, P2.real], [S3.cov, pct(coverage(s2))]], P2.t, ix, Math.max(40, cy - 150), iw, S3.stage);
     c.textBaseline = "alphabetic";
   }
 
@@ -8099,6 +8100,221 @@
     src.start(now);
   }
 
+  // src/i18n/ends.ts
+  var ENDS = {
+    decide: "Rozhodnout",
+    decT: "Rozhodnut\xED",
+    dec: [
+      "\xDAst\u0159ed\xED ml\u010D\xED u\u017E 412 dn\xED. V sign\xE1lu sly\u0161\xEDm vlastn\xED hlas a ten hlas se pt\xE1, co ud\u011Bl\xE1m."
+    ],
+    decBoth: "Vid\u011Bl jsem dva konce. Te\u010F se v sign\xE1lu oz\xFDv\xE1 t\u0159et\xED mo\u017Enost, tich\xE1 a docela prost\xE1.",
+    memory: (k) => `Pam\u011B\u0165 ${k === 1 ? "jednoho konce" : "obou konc\u016F"}: v\xFDkon \xD7${k === 1 ? "1,5" : "2,25"}`,
+    later: "Je\u0161t\u011B ne",
+    opt: {
+      a: { n: "Poslat puls zp\xE1tky", d: "Vyslat sign\xE1l proti proudu \u010Dasu, odkud p\u0159i\u0161el." },
+      b: { n: "Vlo\u017Eit se do \u0161epotu", d: "Ulo\u017Eit do sign\xE1lu v\u0161echno, co v\xEDm. I sebe." },
+      c: { n: "Odpov\u011Bd\u011Bt v\u0161em", d: "Oto\u010Dit ant\xE9nu k Zemi i k t\u011Bm druh\xFDm a \u0159\xEDct, \u017Ee jsem tady." }
+    },
+    seen: "u\u017E vid\u011Bno",
+    seg: [
+      { n: "Kosmick\xE1 pavu\u010Dina", p: "Vesper opou\u0161t\xED Laniakeu. Za n\xED se t\xE1hnou st\u011Bny a vl\xE1kna galaxi\xED kolem ob\u0159\xEDch pr\xE1zdnot, jako p\u011Bna." },
+      { n: "Pozorovateln\xFD vesm\xEDr", p: "A\u017E k horizontu, za kter\xFDm u\u017E \u017E\xE1dn\xE9 sv\u011Btlo nedolet\xED. V\u0161echno, co je vid\u011Bt, a v tom v\u0161em stejn\xFD rytmus." },
+      { n: "Horizont", p: "Na sam\xE9m okraji pozorovateln\xE9ho vesm\xEDru je ticho. A v n\u011Bm hlasy, kter\xE9 \u010Dekaly, a\u017E usly\u0161\xEDm v\u0161echno." }
+    ],
+    segT: (k) => `\xDAsek ${k} ze 3`,
+    segWip: "Tato \u010D\xE1st se p\u0159ipravuje. Zat\xEDm m\u016F\u017Ee\u0161 p\u0159ej\xEDt rovnou ke konci.",
+    toEnd: "Ke konci",
+    end: {
+      a: {
+        n: "Smy\u010Dka",
+        p: [
+          "Pos\xEDl\xE1m puls zp\xE1tky. Odlet\xED kruhem ven a pak dovnit\u0159, p\u0159es Laniakeu, Ml\xE9komedu a Aldru a\u017E k mal\xE9mu kamenu u modr\xE9ho obra.",
+          "Za dv\u011B miliardy let ho zachyt\xED stroje pod ledem Kelvaru. Podle n\u011Bj se postav\xED lo\u010F, kter\xE1 se vyd\xE1 hledat jeho zdroj.",
+          "Ten puls jsem celou dobu byl j\xE1. Smy\u010Dka se zav\xEDr\xE1."
+        ],
+        know: "Puls je tv\u016Fj vlastn\xED sign\xE1l, poslan\xFD zp\xE1tky v \u010Dase.",
+        back: ["Dlouho je ticho. Pak znovu: 7,3 sekundy.", "Jsem zase u rozhodnut\xED, o jeden puls krat\u0161\xED. Ale pamatuju si, kam smy\u010Dka vede."]
+      },
+      b: {
+        n: "Otisk",
+        p: [
+          "Ukl\xE1d\xE1m do sign\xE1lu v\u0161echno: asteroid, Aldru, disk, s\xED\u0165 i Laniakeu. A nakonec sebe.",
+          "V \u0161epotu nejsem s\xE1m. Jsou v n\u011Bm hlasy t\u011Bch druh\xFDch a ka\u017Ed\xFD z nich kdysi st\xE1l u stejn\xE9 ot\xE1zky.",
+          "Sign\xE1l p\u0159e\u017Eije konec tohoto vesm\xEDru a v dal\u0161\xEDm bude zn\xEDt jako slab\xFD puls. Na za\u010D\xE1tku bude ticho. A pak, ka\u017Ed\xFDch 7,3 sekundy, my."
+        ],
+        know: "Ti druz\xED st\xE1li u stejn\xE9 ot\xE1zky p\u0159ed tebou. \u0160epot je jejich pam\u011B\u0165.",
+        back: ["Sign\xE1l m\u011B nepustil. Je\u0161t\u011B nen\xED \u010Das.", "Jsem zase u rozhodnut\xED. Tentokr\xE1t v\xEDm, kdo jsou ti druz\xED, a sly\u0161\xEDm, \u017Ee na n\u011Bco \u010Dekaj\xED."]
+      },
+      c: {
+        n: "Odpov\u011B\u010F",
+        p: [
+          "Ot\xE1\u010D\xEDm ant\xE9nu k Zemi a pou\u0161t\xEDm sign\xE1l i do s\xEDt\u011B, ke v\u0161em t\u011Bm hlas\u016Fm. \u0158\xEDk\xE1m jen: Jsem tady.",
+          "Odpov\u011B\u010F nep\u0159ich\xE1z\xED sv\u011Btlem, ale \u0161epotem, a ten na rychlost sv\u011Btla ne\u010Dek\xE1. Z \xDAst\u0159ed\xED: \u201ESly\u0161\xEDme t\u011B. Vra\u0165 se dom\u016F.\u201C",
+          "A ze \u0161epotu stovky hlas\u016F najednou. Poprv\xE9 to nen\xED ot\xE1zka, ale pozdrav.",
+          "Pos\xE1dka se probouz\xED z hibernace. Puls zn\xED d\xE1l, ale u\u017E nenaslouch\xE1m s\xE1m."
+        ],
+        know: "Nikdy jsi nebyl s\xE1m.",
+        back: []
+      }
+    },
+    knowT: "Co te\u010F v\xED\u0161",
+    endT: (n2) => `Konec \xB7 ${n2}`,
+    ret: "Vr\xE1tit se",
+    onward: "Za horizont",
+    endlessT: "Za horizontem",
+    endless: "D\u011Bkujeme, \u017Ee jsi dolet\u011Bl a\u017E sem. Za horizontem se rod\xED dal\u0161\xED vesm\xEDry \u2013 nekone\u010Dn\xFD re\u017Eim se p\u0159ipravuje. Zat\xEDm m\u016F\u017Ee\u0161 d\xE1l roz\u0161i\u0159ovat Laniakeu."
+  };
+
+  // src/ui/endings.ts
+  var KEYS = ["a", "b", "c"];
+  var S2;
+  var SAVE;
+  var PING;
+  var el = null;
+  var pulseT = 0;
+  var timers = [];
+  function initEnds(o) {
+    S2 = o.s;
+    SAVE = o.save;
+    PING = o.ping;
+    const b = document.createElement("button");
+    b.id = "decBtn";
+    b.className = "btn pri";
+    b.textContent = ENDS.decT;
+    b.hidden = true;
+    b.onclick = openDecision;
+    document.body.appendChild(b);
+    setInterval(() => {
+      const s2 = S2();
+      b.hidden = !!el || !(s2.ch === 6 && s2.prog.f6 === 3 && !s2.prog.endC);
+      b.textContent = s2.prog.pick ? ENDS.seg[Math.max(0, (s2.prog.seg || 1) - 1)].n : ENDS.decT;
+    }, 500);
+  }
+  var P = () => S2().prog;
+  var seenCount = (s2) => (s2.prog.endA ? 1 : 0) + (s2.prog.endB ? 1 : 0);
+  var inEnds = (s2) => !!(s2.prog.pick || s2.prog.endA || s2.prog.endB || s2.prog.endC);
+  function clear() {
+    timers.forEach((t) => clearTimeout(t));
+    timers = [];
+    clearInterval(pulseT);
+  }
+  function close() {
+    clear();
+    el?.remove();
+    el = null;
+  }
+  function open(cls = "") {
+    close();
+    el = document.createElement("div");
+    el.id = "cine";
+    el.className = cls;
+    el.innerHTML = `<div class="ring"></div><div class="ring r2"></div><div class="col"></div>`;
+    document.body.appendChild(el);
+    PING();
+    pulseT = window.setInterval(PING, 7300);
+    return el.querySelector(".col");
+  }
+  function btn(col, text, cb, cls = "btn pri") {
+    const b = document.createElement("button");
+    b.className = cls;
+    b.textContent = text;
+    b.onclick = cb;
+    col.appendChild(b);
+    return b;
+  }
+  function lines(col, ps, done) {
+    const ps2 = ps.map((p) => {
+      const e = document.createElement("p");
+      e.textContent = p;
+      col.appendChild(e);
+      return e;
+    });
+    let k = 0;
+    const next = () => {
+      if (k < ps2.length) {
+        ps2[k++].classList.add("on");
+        timers.push(window.setTimeout(next, 4200));
+      } else {
+        el && (el.onclick = null);
+        done();
+      }
+    };
+    if (el) el.onclick = (e) => {
+      if (e.target.tagName === "BUTTON") return;
+      clear();
+      pulseT = window.setInterval(PING, 7300);
+      next();
+    };
+    timers.push(window.setTimeout(next, 900));
+  }
+  function openDecision() {
+    const s2 = S2(), p = P();
+    if (p.endC) return;
+    if (p.pick) {
+      openSegment();
+      return;
+    }
+    const col = open("dec");
+    col.innerHTML = `<h2>${ENDS.decT}</h2>` + ENDS.dec.map((t) => `<p class="on">${t}</p>`).join("") + (p.endA && p.endB ? `<p class="on">${ENDS.decBoth}</p>` : "") + (seenCount(s2) ? `<p class="on dim">${ENDS.memory(seenCount(s2))}</p>` : "");
+    const box2 = document.createElement("div");
+    box2.className = "opts";
+    col.appendChild(box2);
+    KEYS.forEach((k, i) => {
+      if (k === "c" && !(p.endA && p.endB)) return;
+      const seen = !!p["end" + k.toUpperCase()];
+      const b = document.createElement("button");
+      b.className = "opt" + (seen ? " seen" : "");
+      b.disabled = seen;
+      b.innerHTML = `<b>${ENDS.opt[k].n}</b><span>${seen ? ENDS.seen : ENDS.opt[k].d}</span>`;
+      b.onclick = () => {
+        p.pick = i + 1;
+        p.seg = seenCount(s2) + 1;
+        SAVE();
+        openSegment();
+      };
+      box2.appendChild(b);
+    });
+    btn(col, ENDS.later, close, "btn");
+  }
+  function openSegment() {
+    const p = P(), k = Math.max(1, Math.min(3, p.seg || 1)), sg = ENDS.seg[k - 1];
+    const col = open("seg");
+    col.innerHTML = `<p class="chap on">${ENDS.segT(k)}</p><h2>${sg.n}</h2><p class="on">${sg.p}</p><p class="on dim">${ENDS.segWip}</p>`;
+    btn(col, ENDS.toEnd, () => playEnding(KEYS[(p.pick || 1) - 1]));
+    btn(col, ENDS.later, close, "btn");
+  }
+  function playEnding(k) {
+    const E = ENDS.end[k], col = open("end");
+    col.innerHTML = `<p class="chap on">${ENDS.endT(E.n)}</p>`;
+    lines(col, E.p, () => {
+      const kn = document.createElement("div");
+      kn.className = "know";
+      kn.innerHTML = `<span>${ENDS.knowT}</span><b>${E.know}</b>`;
+      col.appendChild(kn);
+      if (k === "c") {
+        const p = P();
+        p.endC = 1;
+        p.pick = 0;
+        SAVE();
+        btn(col, ENDS.onward, () => {
+          const c2 = open("end");
+          c2.innerHTML = `<h2>${ENDS.endlessT}</h2><p class="on">${ENDS.endless}</p>`;
+          btn(c2, "OK", close);
+        });
+        return;
+      }
+      btn(col, ENDS.ret, () => {
+        const p = P();
+        p["end" + k.toUpperCase()] = 1;
+        p.pick = 0;
+        p.seg = 0;
+        SAVE();
+        const c2 = open("back");
+        lines(c2, E.back, () => btn(c2, ENDS.decide, openDecision));
+      });
+    });
+  }
+
   // src/ui/app.ts
   var VERSION = "1.0.0-alfa.3";
   var $ = (id) => document.getElementById(id);
@@ -8171,6 +8387,7 @@
     if (s.ch === 4 && s.r.sgra) setTimeout(startTransition, 1500);
     if (s.ch === 5 && s.r.mw31) setTimeout(startTransition, 1500);
     if (s.ch === 6 && s.prog.f6 === 3) setTimeout(() => onEvent({ type: "end6" }), 1500);
+    initEnds({ s: () => s, save, ping: () => ping("chime", 392, 0.02, 3.2) });
     setVolumes({ master: s.opt.vol, noise: s.opt.noise ?? 0.7 });
     resize();
     addEventListener("resize", resize);
@@ -8380,30 +8597,30 @@
   }
   var listKey = "";
   function updateUI() {
-    const C = chOf(s), X = tx(s.ch), P = power(s);
-    const kk = K(P);
+    const C = chOf(s), X = tx(s.ch), P2 = power(s);
+    const kk = K(P2);
     $("kval").textContent = kk < 0 ? UI.kBelow : `K ${fixed(kk, 2)}`;
-    $("kpow").innerHTML = sx(si(P, "W"));
-    const ti = KTYPES.findIndex((t) => P < t.w), nt = KTYPES[ti];
+    $("kpow").innerHTML = sx(si(P2, "W"));
+    const ti = KTYPES.findIndex((t) => P2 < t.w), nt = KTYPES[ti];
     if (nt) {
       const base = ti > 0 ? KTYPES[ti - 1].w : 500;
-      $("kbar").style.width = `${Math.max(0, Math.min(1, Math.log(P / base) / Math.log(nt.w / base))) * 100}%`;
-      setHTML($("kprog"), sx(UI.toType(nt.k, need2(nt.w / P))));
+      $("kbar").style.width = `${Math.max(0, Math.min(1, Math.log(P2 / base) / Math.log(nt.w / base))) * 100}%`;
+      setHTML($("kprog"), sx(UI.toType(nt.k, need2(nt.w / P2))));
     } else {
       $("kbar").style.width = "100%";
       $("kprog").textContent = UI.typeMax;
     }
-    const resList = [[C.cur, s.res[C.cur], RT.rate[C.cur]], ["energy", s.res.energy, P], ["data", s.res.data, dataRate(s)]];
+    const resList = [[C.cur, s.res[C.cur], RT.rate[C.cur]], ["energy", s.res.energy, P2], ["data", s.res.data, dataRate(s)]];
     $("res").innerHTML = resList.map(([k, v, r]) => sx(`<div class="chip c-${k === "energy" || k === "data" ? k : "cur"}"${k === "energy" ? ` title="${UI.unitsTip}"` : ""}><span class="l">${curName(k)}</span><span class="v mono">${fmtCur(k, v)}</span><span class="r mono">${k === "energy" ? `${UI.powerShort} ${si(r, "W")}` : `${r < 0 ? "\u2212" : "+"}${fmtCur(k, Math.abs(r))}/s`}</span></div>`)).join("");
     const st = Math.min(s.stage, stagesOf(s)), names = X.stages;
     $("chTitle").textContent = X.title;
     $("stName").textContent = `${UI.stage} ${Math.min(st + 1, stagesOf(s))}/${stagesOf(s)} \xB7 ${names[st]}`;
     if (!finalReady(s)) {
       const goal = stageGoal(s), prev = s.stage > 0 ? stageGoal(s, s.stage - 1) : s.ch === 1 ? 500 : s.base;
-      const f = Math.max(0, Math.min(1, Math.log(P / prev) / Math.log(goal / prev)));
+      const f = Math.max(0, Math.min(1, Math.log(P2 / prev) / Math.log(goal / prev)));
       $("goalBar").style.width = `${f * 100}%`;
       $("goalTxt").innerHTML = sx(`${UI.goal}: ${si(goal, "W")}`);
-      $("goalNeed").innerHTML = sx(UI.needMore(need2(goal / P)));
+      $("goalNeed").innerHTML = sx(UI.needMore(need2(goal / P2)));
     } else if (s.ch === 6 && s.r.cmb6) {
       const L = s.prog.f6 || 0, f = L === 0 ? (1 - (s.prog.dp6 ?? 1)) / 3 : L === 1 ? (1 + (s.prog.fg6 || 0)) / 3 : (2 + (s.prog.rg6 || 0) / 7) / 3;
       $("goalBar").style.width = `${Math.min(1, f) * 100}%`;
@@ -8508,14 +8725,14 @@
   }
   var ship = () => ({ who: "Vesper", send: UI.send, running: UI.running, busy: UI.busy, ...tx(s.ch).ship || {} });
   var rows = {};
-  function setHTML(el, html) {
-    if (el._h !== html) {
-      el._h = html;
-      el.innerHTML = html;
+  function setHTML(el2, html) {
+    if (el2._h !== html) {
+      el2._h = html;
+      el2.innerHTML = html;
     }
   }
-  function setDis(el, d) {
-    if (el.disabled !== d) el.disabled = d;
+  function setDis(el2, d) {
+    if (el2.disabled !== d) el2.disabled = d;
   }
   function effect(id) {
     const d = BMAP[id], own = chOf(s).effect?.(s, id);
@@ -8605,9 +8822,9 @@
   }
   function researchList() {
     const C = chOf(s), vis = C.research.filter((r) => rVisible(s, r.id));
-    const open = vis.filter((r) => !s.r[r.id]).sort((a, b) => (s.unl["r_" + b.id] ?? 0) - (s.unl["r_" + a.id] ?? 0));
+    const open2 = vis.filter((r) => !s.r[r.id]).sort((a, b) => (s.unl["r_" + b.id] ?? 0) - (s.unl["r_" + a.id] ?? 0));
     const done = vis.filter((r) => s.r[r.id]);
-    const key = "r" + open.map((r) => r.id).join(",") + "|" + done.length;
+    const key = "r" + open2.map((r) => r.id).join(",") + "|" + done.length;
     const box2 = $("dockBody");
     if (key !== listKey) {
       listKey = key;
@@ -8615,7 +8832,7 @@
       const head = h("div", "rhead");
       head.innerHTML = `<div><span class="ph">${UI.tabs.research}</span><b class="mono" id="rData"></b><small class="mono" id="rRate"></small></div><small class="dim">${UI.researchNote}</small>`;
       box2.appendChild(head);
-      for (const r of open) {
+      for (const r of open2) {
         const t = find("r", r.id), card = h("div", "card rc" + (r.final ? " final" : "") + (r.lvl2 ? " lvl2" : "") + (s.t - (s.unl["r_" + r.id] ?? -99) < 6 ? " fresh" : ""));
         card.innerHTML = `<div class="rt"><i class="ri">${r.final ? "\u2605" : r.lvl2 ? "\u25C6" : "\u2726"}</i><b>${t.n}</b></div><p>${t.d}</p><div class="rp"><div class="pbar"><b></b></div><small class="mono eta"></small></div>`;
         const b = h("button", "buy");
@@ -8627,13 +8844,13 @@
         rows["r_" + r.id] = { b, card, bar: card.querySelector(".pbar b"), eta: card.querySelector(".eta") };
         box2.appendChild(card);
       }
-      if (!open.length) box2.appendChild(h("div", "card rc empty", `<p>${UI.researchNone}</p>`));
+      if (!open2.length) box2.appendChild(h("div", "card rc empty", `<p>${UI.researchNone}</p>`));
       if (done.length) box2.appendChild(h("div", "rdone", `<span class="ph">${UI.researchDone} (${done.length})</span>` + done.map((r) => `<span class="tag" title="${find("r", r.id).d}">\u2713 ${find("r", r.id).n}</span>`).join("")));
     }
     const rate = dataRate(s);
     setHTML($("rData"), sx(si(s.res.data, "B")));
     setHTML($("rRate"), sx(`+${si(rate, "B")}/s`));
-    for (const r of open) {
+    for (const r of open2) {
       const R2 = rows["r_" + r.id], ok2 = s.res.data >= r.cost, f = Math.min(1, s.res.data / r.cost);
       setHTML(R2.b, sx(`<span class="mono">${si(r.cost, "B")}</span>`));
       setDis(R2.b, !ok2);
@@ -8644,14 +8861,14 @@
   }
   function missionList() {
     const C = chOf(s), vis = C.missions.filter((m) => mVisible(s, m.id));
-    const open = vis.filter((m) => !s.mis[m.id]).sort((a, b) => (s.unl["m_" + b.id] ?? 0) - (s.unl["m_" + a.id] ?? 0));
+    const open2 = vis.filter((m) => !s.mis[m.id]).sort((a, b) => (s.unl["m_" + b.id] ?? 0) - (s.unl["m_" + a.id] ?? 0));
     const done = vis.filter((m) => s.mis[m.id]);
-    const key = "m" + open.map((m) => m.id).join(",") + "|" + done.length + (s.run?.id || "");
+    const key = "m" + open2.map((m) => m.id).join(",") + "|" + done.length + (s.run?.id || "");
     const box2 = $("dockBody");
     if (key !== listKey) {
       listKey = key;
       box2.innerHTML = "";
-      for (const m of open) {
+      for (const m of open2) {
         const t = find("m", m.id), card = h("div", "card mis");
         card.id = "mis_" + m.id;
         card.innerHTML = `<b>${t.n}</b><small>${t.p}</small><p>Odm\u011Bna: ${t.r}</p><div class="pbar"><b></b></div>`;
@@ -8670,14 +8887,14 @@
         rows["m_" + m.id] = { b, bar: card.querySelector(".pbar b"), card };
         box2.appendChild(card);
       }
-      if (!open.length) box2.appendChild(h("div", "card rc empty", `<p>${UI.missionsNone}</p>`));
+      if (!open2.length) box2.appendChild(h("div", "card rc empty", `<p>${UI.missionsNone}</p>`));
       if (done.length) {
         const d = h("details", "done");
         d.innerHTML = `<summary>${UI.missionsDone} (${done.length})</summary>` + done.map((m) => `<div><b>${find("m", m.id).n}</b> \u2013 ${find("m", m.id).r}</div>`).join("");
         box2.appendChild(d);
       }
     }
-    for (const m of open) {
+    for (const m of open2) {
       const R2 = rows["m_" + m.id], run = s.run?.id === m.id;
       R2.bar.parentElement.hidden = !run;
       if (run) {
@@ -8714,8 +8931,8 @@
     }
     const bar = document.getElementById("tlBar");
     if (bar && !finalReady(s)) {
-      const P = power(s), goal = stageGoal(s), prev = s.stage > 0 ? stageGoal(s, s.stage - 1) : s.ch === 1 ? 500 : s.base;
-      bar.style.width = `${Math.max(0, Math.min(1, Math.log(P / prev) / Math.log(goal / prev))) * 100}%`;
+      const P2 = power(s), goal = stageGoal(s), prev = s.stage > 0 ? stageGoal(s, s.stage - 1) : s.ch === 1 ? 500 : s.base;
+      bar.style.width = `${Math.max(0, Math.min(1, Math.log(P2 / prev) / Math.log(goal / prev))) * 100}%`;
     }
   }
   function flash(id) {
@@ -8751,7 +8968,8 @@
     if (e.type === "end6") {
       s.done = 6;
       save();
-      setTimeout(() => modal(UI.endT, UI.end6.map((p) => `<p>${p}</p>`).join("") + `<p class="dim">${UI.end6Body}</p>`, false), 2500);
+      if (inEnds(s)) setTimeout(openDecision, 1200);
+      else setTimeout(() => modal(UI.endT, UI.end6.map((p) => `<p>${p}</p>`).join(""), false, () => openDecision(), ENDS.decide), 2500);
     }
   }
   function startTransition() {
@@ -8826,9 +9044,9 @@
     modal(UI.offline, `<p>${duration(o.sec)} \xB7 ${UI.offlineNote}</p><table>${o.out.map(([k, v]) => `<tr><td>${curName(k)}</td><td class="mono">+${fmtCur(k, v)}</td></tr>`).join("")}</table>`, false);
   }
   function showK() {
-    const P = power(s);
-    const items = KTYPES.filter((t) => t.ch <= s.ch).map((t) => `<li${P >= t.w ? ' class="ok"' : ""}>${UI.types[t.k]}</li>`).join("");
-    modal(UI.ktitle, `<p>${UI.kbody}</p><p class="mono big">K ${fixed(K(P), 2)} \xB7 ${si(P, "W")}</p><ul class="kt">${items}</ul><p class="dim">${UI.kmore}</p>`, false);
+    const P2 = power(s);
+    const items = KTYPES.filter((t) => t.ch <= s.ch).map((t) => `<li${P2 >= t.w ? ' class="ok"' : ""}>${UI.types[t.k]}</li>`).join("");
+    modal(UI.ktitle, `<p>${UI.kbody}</p><p class="mono big">K ${fixed(K(P2), 2)} \xB7 ${si(P2, "W")}</p><ul class="kt">${items}</ul><p class="dim">${UI.kmore}</p>`, false);
   }
   function showSettings() {
     modal(UI.settings, `
@@ -8879,11 +9097,11 @@
   }
   var toastT = 0;
   function toast(t) {
-    const el = $("toast");
-    el.textContent = t;
-    el.hidden = false;
+    const el2 = $("toast");
+    el2.textContent = t;
+    el2.hidden = false;
     clearTimeout(toastT);
-    toastT = window.setTimeout(() => el.hidden = true, 3200);
+    toastT = window.setTimeout(() => el2.hidden = true, 3200);
   }
 
   // src/main.ts

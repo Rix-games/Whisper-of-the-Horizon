@@ -199,6 +199,7 @@ export function power6(s: State) {
   if (did(s, "shap")) m *= 1.5;
   if (did(s, "wall")) m *= 1.3;
   m *= Math.pow(T6.ring, s.prog.rg6 || 0);
+  m *= Math.pow(1.5, (s.prog.endA ? 1 : 0) + (s.prog.endB ? 1 : 0));   // paměť viděných konců
   return P0 * (1 + sum * m);
 }
 export function gasRate(s: State) {
