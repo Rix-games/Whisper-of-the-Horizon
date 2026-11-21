@@ -128,7 +128,7 @@ export const CS6 = {
     l_twenty: "Síť svítí jako jedna bytost. Ústředí mlčí a já si s nikým nepovídám. A přesto nejsem sám.",
     l_st5: "Laniakea. Pět set milionů světelných let, celá jako jedna řeka. A puls zní všude stejně.",
     f_cmb: "Reliktní záření má teplotu 2,725 kelvinu. Rozdíly mezi místy na obloze jsou jen tisíciny procenta.",
-    l_dip: "Reliktní záření je z jedné strany teplejší. To se řítím k Velkému atraktoru, šest set kilometrů za sekundu. Pod tím rozdílem je ještě něco.",
+    l_dip: "Reliktní záření je z jedné strany o trochu teplejší. Celá naše galaxie se totiž řítí směrem k Velkému atraktoru, šest set kilometrů za sekundu. Pod tím rozdílem se skrývá ještě něco.",
     l_wall: "Velká zeď jižního nebe je řetěz galaxií dlouhý přes miliardu světelných let. Odkryli ji teprve roku 2020. Puls po ní běží jako po stěně katedrály.",
     l_st6: "Svítím jako celá Laniakea. Zbývá poslední vrstva: nejstarší světlo vesmíru.",
     l_fg: "Světlo naší galaxie je odečtené. Zbývá jen záření z doby, kdy vesmír ještě neměl hvězdy. Pod ním se něco rýsuje.",

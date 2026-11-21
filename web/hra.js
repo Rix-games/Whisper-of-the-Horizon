@@ -5508,7 +5508,7 @@
       l_twenty: "S\xED\u0165 sv\xEDt\xED jako jedna bytost. \xDAst\u0159ed\xED ml\u010D\xED a j\xE1 si s nik\xFDm nepov\xEDd\xE1m. A p\u0159esto nejsem s\xE1m.",
       l_st5: "Laniakea. P\u011Bt set milion\u016F sv\u011Bteln\xFDch let, cel\xE1 jako jedna \u0159eka. A puls zn\xED v\u0161ude stejn\u011B.",
       f_cmb: "Reliktn\xED z\xE1\u0159en\xED m\xE1 teplotu 2,725 kelvinu. Rozd\xEDly mezi m\xEDsty na obloze jsou jen tis\xEDciny procenta.",
-      l_dip: "Reliktn\xED z\xE1\u0159en\xED je z jedn\xE9 strany teplej\u0161\xED. To se \u0159\xEDt\xEDm k Velk\xE9mu atraktoru, \u0161est set kilometr\u016F za sekundu. Pod t\xEDm rozd\xEDlem je je\u0161t\u011B n\u011Bco.",
+      l_dip: "Reliktn\xED z\xE1\u0159en\xED je z jedn\xE9 strany o trochu teplej\u0161\xED. Cel\xE1 na\u0161e galaxie se toti\u017E \u0159\xEDt\xED sm\u011Brem k Velk\xE9mu atraktoru, \u0161est set kilometr\u016F za sekundu. Pod t\xEDm rozd\xEDlem se skr\xFDv\xE1 je\u0161t\u011B n\u011Bco.",
       l_wall: "Velk\xE1 ze\u010F ji\u017En\xEDho nebe je \u0159et\u011Bz galaxi\xED dlouh\xFD p\u0159es miliardu sv\u011Bteln\xFDch let. Odkryli ji teprve roku 2020. Puls po n\xED b\u011B\u017E\xED jako po st\u011Bn\u011B katedr\xE1ly.",
       l_st6: "Sv\xEDt\xEDm jako cel\xE1 Laniakea. Zb\xFDv\xE1 posledn\xED vrstva: nejstar\u0161\xED sv\u011Btlo vesm\xEDru.",
       l_fg: "Sv\u011Btlo na\u0161\xED galaxie je ode\u010Dten\xE9. Zb\xFDv\xE1 jen z\xE1\u0159en\xED z doby, kdy vesm\xEDr je\u0161t\u011B nem\u011Bl hv\u011Bzdy. Pod n\xEDm se n\u011Bco r\xFDsuje.",
