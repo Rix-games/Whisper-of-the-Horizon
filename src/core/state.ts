@@ -3,7 +3,7 @@ import { GV, remapColonies } from "./galaxy";
 export const SAVE_KEY = "sepot-horizontu-1";
 export const SAVE_VERSION = 2;
 
-export type Cur = "ore" | "plasma" | "mass" | "sails" | "streams" | "fil";
+export type Cur = "ore" | "plasma" | "mass" | "sails" | "streams" | "fil" | "spec";
 
 export interface LogEntry { t: number; k: string; kind: "story" | "fact" | "report"; }
 
@@ -14,8 +14,8 @@ export interface State {
   t: number;             // celkový herní čas (s)
   chT: number;           // čas v kapitole (s)
   stT: number;           // čas ve stadiu (s)
-  res: { ore: number; plasma: number; mass: number; sails: number; streams: number; fil: number; energy: number; data: number };
-  tot: { ore: number; plasma: number; mass: number; sails: number; streams: number; fil: number };
+  res: { ore: number; plasma: number; mass: number; sails: number; streams: number; fil: number; spec: number; energy: number; data: number };
+  tot: { ore: number; plasma: number; mass: number; sails: number; streams: number; fil: number; spec: number };
   b: Record<string, number>;        // stavby a vylepšení (počty / úrovně)
   r: Record<string, number>;        // hotový výzkum (1)
   mis: Record<string, number>;      // hotové mise (1)
@@ -38,6 +38,8 @@ export interface State {
   prog: Record<string, number>;
   // Kap. 6: síť Laniakey – připojené uzly a vlákna ("0/1"), smyčky, zachycené ustupující kupy, letící výpravy, okno předělu
   web: { n: string; e: string; loops: number; win: number; ex: { p: number[]; t: number; d: number; a?: number }[]; wo: { i: number; t: number } | null; wt: number; wv: number };
+  // Kap. 7: kosmická pavučina – odkryté galaxie a rozsvícené stěny ("0/1"), zmapované prázdnoty, úhel výseče
+  foam: { fv: number; g: string; w: string; v: string; a: number };
   best: { chainHand: number; reson: number };
   stats: { cuts: number; full: number; flares: number; perfect: number; cme: number; sweeps: number };
   done: number;                     // nejvyšší dokončená kapitola
@@ -49,13 +51,14 @@ export interface State {
 export function newState(): State {
   return {
     v: SAVE_VERSION, ch: 1, stage: 0, t: 0, chT: 0, stT: 0,
-    res: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, energy: 0, data: 0 },
-    tot: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0 },
+    res: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0, energy: 0, data: 0 },
+    tot: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0 },
     hole: { D: 0, combo: 0, flares: 0, hits: 0, perfect: 0, booms: 0 },
     b: {}, r: {}, mis: {}, run: null, unl: {}, seen: {}, log: [],
     base: 0, auto: {}, bank: {}, n: 0, col: "", gv: GV, sat: {}, prog: {}, web: { n: "", e: "", loops: 0, win: 0, ex: [], wo: null, wt: 90, wv: 1 },
     best: { chainHand: 0, reson: 0 },
     stats: { cuts: 0, full: 0, flares: 0, perfect: 0, cme: 0, sweeps: 0 },
+    foam: { fv: 0, g: "", w: "", v: "", a: -Math.PI / 2 },
     done: 0, last: Date.now(),
     opt: { sound: false, vol: 0.8, noise: 0.7, fx: 1 },
     story: {},

@@ -5,17 +5,24 @@ import type { State } from "../core/state";
 import { ENDS as X } from "../i18n/ends";
 
 const KEYS = ["a", "b", "c"];
-let S: () => State, SAVE: () => void, PING: () => void;
+let S: () => State, SAVE: () => void, PING: () => void, START: (k: number) => boolean = () => false;
 let el: HTMLDivElement | null = null, pulseT = 0, timers: number[] = [];
 
-export function initEnds(o: { s: () => State; save: () => void; ping: () => void }) {
-  S = o.s; SAVE = o.save; PING = o.ping;
+export function initEnds(o: { s: () => State; save: () => void; ping: () => void; startSeg?: (k: number) => boolean }) {
+  S = o.s; SAVE = o.save; PING = o.ping; if (o.startSeg) START = o.startSeg;
   // tlačítko pro návrat k Rozhodnutí, když hráč okno odložil („Ještě ne“)
   const b = document.createElement("button"); b.id = "decBtn"; b.className = "btn pri"; b.textContent = X.decT; b.hidden = true; b.onclick = openDecision;
   document.body.appendChild(b);
-  setInterval(() => { const s = S(); b.hidden = !!el || !(s.ch === 6 && s.prog.f6 === 3 && !s.prog.endC); b.textContent = s.prog.pick ? X.seg[Math.max(0, (s.prog.seg || 1) - 1)].n : X.decT; }, 500);
+  setInterval(() => { const s = S(); b.hidden = !!el || !waiting(s); b.textContent = s.prog.pick ? X.seg[Math.max(0, (s.prog.seg || 1) - 1)].n : X.decT; }, 500);
 }
 const P = () => S().prog;
+/** Čeká hráč na Rozhodnutí (nebo na úsek, který se zatím nehraje)? Během hraného úseku ne. */
+function waiting(s: State) {
+  if (s.prog.endC) return false;
+  if (s.ch === 6) return s.prog.f6 === 3;
+  if (s.ch === 7) return !!s.r.edge7 && !(s.prog.pick && s.prog.seg === 1);
+  return false;
+}
 export const seenCount = (s: State) => (s.prog.endA ? 1 : 0) + (s.prog.endB ? 1 : 0);
 /** Je hráč v rozhodovací části (po finále Kap. 6)? */
 export const inEnds = (s: State) => !!(s.prog.pick || s.prog.endA || s.prog.endB || s.prog.endC);
@@ -66,13 +73,15 @@ export function openDecision() {
 
 function openSegment() {
   const p = P(), k = Math.max(1, Math.min(3, p.seg || 1)), sg = X.seg[k - 1];
+  if (START(k)) { close(); return; }   // úsek se hraje jako kapitola
   const col = open("seg");
   col.innerHTML = `<h2>${sg.n}</h2><p class="on">${sg.p}</p><p class="on dim">${X.segWip}</p>`;
   btn(col, X.toEnd, () => playEnding(KEYS[(p.pick || 1) - 1]));
   btn(col, X.later, close, "btn");
 }
 
-function playEnding(k: string) {
+/** Konec podle rozehrané volby (volá se i z app.ts po dohrání úseku). */
+export function playEnding(k = KEYS[(P().pick || 1) - 1]) {
   const E = X.end[k], col = open("end");
   col.innerHTML = `<p class="chap on">${X.endT(E.n)}</p>`;
   lines(col, E.p, () => {

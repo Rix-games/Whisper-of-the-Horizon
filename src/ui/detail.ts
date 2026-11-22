@@ -17,6 +17,8 @@ import { LOOK, PIC, starSprite } from "../mech/ch2";
 import { stagesOf } from "../core/defs";
 import { joined, tapped, cap5, SATS, live } from "../chapters/ch5";
 import { linked, MAIN, cap6, web, gasRate } from "../chapters/ch6";
+import { litWalls, mappedVoids, galCount, specRate, RT7, wallOn } from "../chapters/ch7";
+import { GALS as G7, LIVE as L7, VOIDS as V7, OX as OX7, OY as OY7, FR as FR7 } from "../core/foam7";
 
 const COLS = ["#6d655c", "#5c4a3e", "#8a7a55", "#9aa3ad", "#8a6fd0"];
 
@@ -32,6 +34,7 @@ export function drawDetail(cv: HTMLCanvasElement, s: State, T: number) {
   else if (s.ch === 3) holeCut(c, s, T, w, hh, X);
   else if (s.ch === 5) groupCut(c, s, T, w, hh, X);
   else if (s.ch === 6) webCut(c, s, T, w, hh, X);
+  else if (s.ch === 7) foamCut(c, s, T, w, hh, X);
   else galaxyCut(c, s, T, w, hh, X);
 }
 
@@ -124,6 +127,26 @@ function webCut(c: CanvasRenderingContext2D, s: State, T: number, w: number, hh:
   const ix = x0 + sz + 40, cw = Math.min(380, w - ix - 20);
   if (cw < 200) return;
   stageCard(c, s, X, st, P.n, [[S.where, P.where], [S.linked, `${linked(s)} z ${MAIN}`], [S.loops, String(web(s).loops)], [S.cap, pct(cap6(s))], [S.fil, `${num(gasRate(s))} M☉/s`], [S.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cw, S.stage);
+  c.textBaseline = "alphabetic";
+}
+
+// ---------- Kap. 7: výseč přehlídky (zmenšený vějíř s odkrytými galaxiemi) ----------
+function foamCut(c: CanvasRenderingContext2D, s: State, T: number, w: number, hh: number, X: any) {
+  const st = Math.min(s.stage, X.phase.length - 1), P = X.phase[st], S = X.card;
+  const sz = Math.min(w * 0.55, (hh - 40) * 1.9), k = sz / (2 * FR7), x0 = 20 + sz / 2, y0 = hh / 2 + sz * 0.26;
+  c.save(); c.globalCompositeOperation = "lighter";
+  for (const g of G7) {
+    const e = RT7.e[g.i]; if (e < 1) continue;
+    const lit = g.w >= 0 && wallOn(s, g.w), f = g.r / FR7;
+    c.fillStyle = lit ? (f < 0.4 ? "rgba(210,225,255,.9)" : f < 0.7 ? "rgba(255,226,180,.9)" : "rgba(255,170,120,.9)") : "rgba(150,165,200,.45)";
+    c.fillRect(x0 + (g.x - OX7) * k, y0 + (g.y - OY7) * k, lit ? 2 : 1.4, lit ? 2 : 1.4);
+  }
+  c.restore();
+  c.fillStyle = "#f2a65a"; c.beginPath(); c.arc(x0, y0, 3, 0, 7); c.fill();
+  c.textAlign = "left"; c.font = `600 11px ${SANS}`; c.fillStyle = "rgba(176,181,212,.9)"; c.fillText(S.cut.toUpperCase(), 20, 24);
+  const ix = 20 + sz + 30, cw = Math.min(380, w - ix - 20);
+  if (cw < 200) return;
+  stageCard(c, s, X, st, P.n, [[S.where, P.where], [S.gals, num(galCount(s))], [S.walls, `${litWalls(s)} z ${L7.length}`], [S.voids, `${mappedVoids(s)} z ${V7.length}`], [S.spec, `${num(specRate(s))}/s`], [S.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cw, S.stage);
   c.textBaseline = "alphabetic";
 }
 

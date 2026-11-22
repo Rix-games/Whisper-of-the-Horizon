@@ -7,8 +7,9 @@ import { CH3 } from "../chapters/ch3";
 import { CH4 } from "../chapters/ch4";
 import { CH5 } from "../chapters/ch5";
 import { CH6 } from "../chapters/ch6";
+import { CH7 } from "../chapters/ch7";
 
-export const CHAPTERS: ChapterDef[] = [CH1, CH2, CH3, CH4, CH5, CH6];
+export const CHAPTERS: ChapterDef[] = [CH1, CH2, CH3, CH4, CH5, CH6, CH7];
 export const LAST_CH = CHAPTERS.length;
 /** Počet stadií kapitoly = počet cílů; po posledním následuje závěrečný výzkum. */
 export const stagesOf = (s: State) => chOf(s).goals(s).length;

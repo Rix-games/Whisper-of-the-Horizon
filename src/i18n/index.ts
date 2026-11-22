@@ -5,21 +5,22 @@ import { CS3 } from "./cs3";
 import { CS4 } from "./cs4";
 import { CS5 } from "./cs5";
 import { CS6 } from "./cs6";
+import { CS7 } from "./cs7";
 
-export const TX: Record<number, typeof CS1 & { layer?: string[] }> = { 1: CS1, 2: CS2 as any, 3: CS3 as any, 4: CS4 as any, 5: CS5 as any, 6: CS6 as any };
+export const TX: Record<number, typeof CS1 & { layer?: string[] }> = { 1: CS1, 2: CS2 as any, 3: CS3 as any, 4: CS4 as any, 5: CS5 as any, 6: CS6 as any, 7: CS7 as any };
 export const tx = (ch: number) => TX[ch];
 /** Najde text stavby/výzkumu/mise/útržku v libovolné kapitole. */
 export function find(kind: "b" | "r" | "m" | "jour" | "sat", id: string): any {
-  for (const k of [1, 2, 3, 4, 5, 6]) { const v = (TX[k] as any)[kind]?.[id]; if (v) return v; }
+  for (const k of [1, 2, 3, 4, 5, 6, 7]) { const v = (TX[k] as any)[kind]?.[id]; if (v) return v; }
   return null;
 }
 
 export const UI = {
   game: "Šepot Horizontu",
-  res: { ore: "Ruda", plasma: "Plazma", mass: "Hmota", sails: "Zárodky", streams: "Hvězdné proudy", fil: "Vlákna", energy: "Energie", data: "Data" } as Record<string, string>,
+  res: { ore: "Ruda", plasma: "Plazma", mass: "Hmota", sails: "Zárodky", streams: "Hvězdné proudy", fil: "Vlákna", spec: "Spektra", energy: "Energie", data: "Data" } as Record<string, string>,
   tabs: { build: "Stavby", research: "Výzkum", map: "Mapa", detail: "Detail" } as Record<string, string>,
   ladderHole: "Díra",
-  ladderCh: ["Asteroid", "Hvězda", "Díra", "Galaxie", "Místní skupina", "Laniakea"],   // žebřík = kapitoly
+  ladderCh: ["Asteroid", "Hvězda", "Díra", "Galaxie", "Místní skupina", "Laniakea", "Pavučina"],   // žebřík = kapitoly
   awakeT: "Sagittarius A* se probudila",
   awake: ["Výtrysky ze středu galaxie zasáhly všechna ramena. Každá kolonie je zachytila ve stejnou chvíli.", "Pak se puls vrátil. Tentokrát nepřichází z díry po Aldře, ale přímo ze středu galaxie."],
   ladder: ["Asteroid", "Hvězda", "Soustava", "Okolí", "Galaxie", "Místní skupina", "Laniakea"],
@@ -46,7 +47,7 @@ export const UI = {
   researchNone: "Teď není co zkoumat. Další směr se objeví s postupem.",
   researchReady: "Připraveno",
   researchIn: (t: string) => `za ~${t}`,
-  detailNote: { 1: "Čím hlouběji laser řeže, tím bohatší ruda.", 2: "Řez Aldrou ukazuje, co právě hoří v jádře. S každým stadiem se mění světlo i velikost hvězdy.", 3: "Disk díry z boku. Čím rychleji se díra točí, tím blíž k ní sahá vnitřní prstenec.", 4: "Mléčná dráha z boku. Světla jsou tvoje kolonie, zelený pás ukazuje, kam zárodky zatím doletí.", 5: "Slapy velké galaxie roztahují trpasličí galaxii do dlouhého proudu hvězd. Tak vypadá každá sklizeň.", 6: "Mapa toků galaxií v Laniakee. Všechny proudy se sbíhají k Velkému atraktoru – a s nimi i tvoje výpravy." } as Record<number, string>,
+  detailNote: { 1: "Čím hlouběji laser řeže, tím bohatší ruda.", 2: "Řez Aldrou ukazuje, co právě hoří v jádře. S každým stadiem se mění světlo i velikost hvězdy.", 3: "Disk díry z boku. Čím rychleji se díra točí, tím blíž k ní sahá vnitřní prstenec.", 4: "Mléčná dráha z boku. Světla jsou tvoje kolonie, zelený pás ukazuje, kam zárodky zatím doletí.", 5: "Slapy velké galaxie roztahují trpasličí galaxii do dlouhého proudu hvězd. Tak vypadá každá sklizeň.", 6: "Mapa toků galaxií v Laniakee. Všechny proudy se sbíhají k Velkému atraktoru – a s nimi i tvoje výpravy.", 7: "Celá přehlídka zmenšená do jedné výseče. Barva ukazuje rudý posuv: čím dál, tím teplejší světlo." } as Record<number, string>,
   missionsDone: "Splněné mise",
   missionsNone: "Teď není kam letět. Nové cíle se objeví s postupem.",
   send: "Vyslat Vesper", running: "Vesper letí", busy: "Vesper je na cestě",
@@ -75,6 +76,7 @@ export const UI = {
   theEnd: "Konec dostupného obsahu",
   theEndBody: "Další část se připravuje.",
   exped: "Výpravy na cestě",
+  auto7: { tele7: "Automatické dalekohledy přehlížejí oblohu" },
   auto6: { weave6: "Tkalci sítě posílají výpravy", loop6: "Uzávěry smyček připojují vlákna", save6: "Záchranné výpravy chytají ustupující kupy" },
   win6: "Ustupující kupa za předělem – okno je otevřené",
   fin6: "Reliktní záření: vrstva 1 ze 3",
@@ -95,5 +97,5 @@ export const UI = {
     4: "Typ IV – 10⁴⁶ W, světlo zhruba dvou miliard galaxií jako Mléčná dráha. Na této úrovni už se počítá celý vesmír.",
   } as Record<number, string>,
   kmore: "Další typy se ukážou, až se k nim přiblížíš.",
-  detail: { 1: "Řez asteroidem", 2: "Život Aldry", 3: "Řez diskem", 4: "Řez galaxií", 5: "Slapový proud", 6: "Tok galaxií" } as Record<number, string>,
+  detail: { 1: "Řez asteroidem", 2: "Život Aldry", 3: "Řez diskem", 4: "Řez galaxií", 5: "Slapový proud", 6: "Tok galaxií", 7: "Přehlídka rudého posuvu" } as Record<number, string>,
 };

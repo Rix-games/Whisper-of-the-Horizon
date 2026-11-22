@@ -11,6 +11,9 @@ import { galaxie } from "../mech/ch4";
 import { skupina, spos } from "../mech/ch5";
 import { joined, tapped, cap5, SATS, inPeri, live } from "../chapters/ch5";
 import { sit } from "../mech/ch6";
+import { pena } from "../mech/ch7";
+import { litWalls, mappedVoids, galCount } from "../chapters/ch7";
+import { LIVE as LIVE7, VOIDS as VOIDS7 } from "../core/foam7";
 import { linked, MAIN, cap6, web, flying, slots, NODES } from "../chapters/ch6";
 import { VW, VH, Input, fxUpdate, fxDraw, fxClear, setFx } from "../mech/fx";
 import { genW, layerIdx, oreMult, GEN1, T1 } from "../chapters/ch1";
@@ -21,7 +24,7 @@ import { setLabelScale, background, drawSystem, drawNear, drawRemnant, drawMissi
 import { drawDetail } from "./detail";
 import { tx, find, UI } from "../i18n";
 import * as Audio from "./audio";
-import { initEnds, openDecision, inEnds } from "./endings";
+import { initEnds, openDecision, inEnds, playEnding } from "./endings";
 import { ENDS } from "../i18n/ends";
 import { img, imgSrc, preload, ImgKey } from "./img";
 
@@ -34,8 +37,8 @@ const sx = (t: string) => t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (m) =>
 const h = (tag: string, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 
 let s: State;
-const MECH: any = { 1: kamen, 2: hvezda, 3: diera, 4: galaxie, 5: skupina, 6: sit };
-const VIEWS = ["body", "star", "system", "near", "galaxy", "group", "laniakea"];
+const MECH: any = { 1: kamen, 2: hvezda, 3: diera, 4: galaxie, 5: skupina, 6: sit, 7: pena };
+const VIEWS = ["body", "star", "system", "near", "galaxy", "group", "laniakea", "foam"];
 let lastCuts = 0, lastCrack = 0;
 let view = "body", tab = "build", buyN = 1, dockOpen = true, T = 0;
 const inp: Input = { x: -999, y: -999, px: -999, py: -999, down: false, inside: false };
@@ -48,6 +51,7 @@ export function fmtCur(cur: string, v: number) {
   if (cur === "energy") return si(v, "J");
   if (cur === "data") return si(v, "B");
   if (cur === "streams" || cur === "fil") return `${num(v)} M☉`;
+  if (cur === "spec") return num(v);
   return count(v);
 }
 const curName = (cur: string) => UI.res[cur];
@@ -76,8 +80,9 @@ export function start() {
   else if (off) showOffline(off);
   if (s.ch === 4 && s.r.sgra) setTimeout(startTransition, 1500);
   if (s.ch === 5 && s.r.mw31) setTimeout(startTransition, 1500);   // Kap. 5 dohraná ve starší verzi – pokračovat do Kap. 6
-  if (s.ch === 6 && s.prog.f6 === 3) setTimeout(() => onEvent({ type: "end6" }), 1500);   // Kap. 4 dohraná ve starší verzi – pokračovat do Kap. 5
-  initEnds({ s: () => s, save, ping: () => Audio.ping("chime", 392, 0.02, 3.2) });
+  if (s.ch === 6 && s.prog.f6 === 3) setTimeout(() => onEvent({ type: "end6" }), 1500);
+  if (s.ch === 7 && s.r.edge7 && s.prog.pick && s.prog.seg === 1) setTimeout(() => playEnding(), 1500);   // úsek dohraný, konec nedokoukaný   // Kap. 4 dohraná ve starší verzi – pokračovat do Kap. 5
+  initEnds({ s: () => s, save, ping: () => Audio.ping("chime", 392, 0.02, 3.2), startSeg: (k) => { if (k === 1 && s.ch === 6) { trans = 3.2; Audio.boom(); return true; } return false; } });
   Audio.setVolumes({ master: s.opt.vol, noise: s.opt.noise ?? 0.7 });
   resize(); addEventListener("resize", resize);
   setInterval(save, 10000); addEventListener("beforeunload", save);
@@ -132,7 +137,7 @@ function buildShell() {
   // žebřík
   // žebřík = kapitoly hry (pohled, popisek, kapitola); Soustava a Okolí jen přes záložku Mapa
   UI.ladderCh.forEach((lab: string, i: number) => {
-    const v = ["body", "star", "star", "galaxy", "group", "laniakea"][i];
+    const v = ["body", "star", "star", "galaxy", "group", "laniakea", "foam"][i];
     const b = h("button", "", lab); b.dataset.v = v; b.dataset.ch = String(i + 1); b.onclick = () => setView(v); $("ladder").appendChild(b); });
   $("kblock").onclick = showK;
   $("setBtn").onclick = showSettings;
@@ -154,7 +159,7 @@ function resize() {
   const aw = W - left - right, ah = H - top - bottom;
   // Kap. 6: síť sahá až k okrajům (ustupující kupy) – oddálit, aby ji nepřekrývaly boční panely
   fitView = view;
-  const sx = Math.min(aw / VW, ah / VH) * (view === "laniakea" ? 0.92 : 1.08);
+  const sx = Math.min(aw / VW, ah / VH) * (view === "laniakea" ? 0.92 : view === "foam" ? 0.86 : 1.08);
   geo = { sx, ox: left + (aw - VW * sx) / 2, oy: top + (ah - VH * sx) / 2 };
 }
 
@@ -177,7 +182,8 @@ function render() {
   else if (view === "galaxy") galaxie.draw(c, s, { ...V, passive: s.ch !== 4 || passive }, inp);
   else if (view === "group") skupina.draw(c, s, { ...V, passive: s.ch !== 5 || passive }, inp);
   else if (view === "laniakea") sit.draw(c, s, { ...V, passive: s.ch !== 6 || passive }, inp);
-  if (["system", "near", "galaxy", "group", "laniakea"].includes(view) && !(view === "laniakea" && s.r.cmb6)) {
+  else if (view === "foam") pena.draw(c, s, { ...V, passive: s.ch !== 7 || passive }, inp);
+  if (["system", "near", "galaxy", "group", "laniakea", "foam"].includes(view) && !(view === "laniakea" && s.r.cmb6)) {
     hoverMis = missionAt(s, view, inp.x, inp.y);
     drawMissions(c, s, view, T, geo.sx, hoverMis, tab === "map" || s.ch < 5);   // v Kap. 5 je mapa zároveň hrací plocha – jména misí jen na záložce Mapa
   }
@@ -200,7 +206,8 @@ function viewOpen(v: string) {
   if (v === "near") return false;     // okolí jen na záložce Mapa (mise Kap. 2)
   if (v === "galaxy") return s.ch >= 4;
   if (v === "group") return s.ch === 5;   // Místní skupina splynula – v Kap. 6 už se na ni nevrací
-  if (v === "laniakea") return s.ch >= 6;
+  if (v === "laniakea") return s.ch === 6;
+  if (v === "foam") return s.ch >= 7;
   return false;
 }
 function setView(v: string) {
@@ -302,6 +309,10 @@ function indicator() {
     const j = linked(s), w = web(s);
     return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${MAIN}</b><div class="bar"><b style="width:${Math.max(0.5, (j / MAIN) * 100)}%"></b></div><small>Smyčky ${w.loops} · ustupující kupy ${w.win} · zachycené světlo ${pct(cap6(s))}</small></div>`;
   }
+  if (s.ch === 7) {
+    const j = litWalls(s), all = LIVE7.length;
+    return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, (j / all) * 100)}%"></b></div><small>Změřené galaxie ${num(galCount(s))} · zmapované prázdnoty ${mappedVoids(s)} z ${VOIDS7.length}</small></div>`;
+  }
   if (s.ch === 5) {
     const j = tapped(s), all = SATS.length;
     return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, (j / all) * 100)}%"></b></div><small>Pohlcené ${joined(s)} · v proudech ${num(s.prog.S5 || 0)} M☉ · zachycené světlo ${pct(cap5(s))}</small></div>`;
@@ -373,6 +384,7 @@ function buildList() {
   if (s.ch === 1 && s.r.assembly) autos.push(["assembly", UI.autoAsm(GEN1.filter((g) => s.unl["b_" + g] != null).map((g) => find("b", g).n.toLowerCase()))]);
   if (s.ch === 2 && cnt(s, "fact")) autos.push(["fact", UI.autoFact]);
   if (s.ch === 6) for (const id of ["weave6", "loop6", "save6"]) if (cnt(s, id)) autos.push([id, (UI.auto6 as any)[id]]);
+  if (s.ch === 7 && cnt(s, "tele7")) autos.push(["tele7", UI.auto7.tele7]);
   const key = "b" + s.ch + ids.join(",") + "|" + autos.map((a) => a[1]).join(",") + buyN;
   const box = $("dockBody");
   if (key !== listKey) {
@@ -512,6 +524,11 @@ function startTransition() {
   if (s.ch === 5) {   // Milkomeda: nejdřív splynutí na scéně, pak okno a oddálení do Laniakey
     view = chOf(s).view; setTab("build"); Audio.boom();
     setTimeout(() => modal(UI.mergeT, UI.merge.map((p) => `<p>${p}</p>`).join(""), false, () => { trans = 3.2; Audio.boom(); }, UI.awakeNext), s.sat.m31?.g === 2 ? 1500 : 6500);
+    return;
+  }
+  if (s.ch === 7) {   // konec úseku: konec podle volby v Rozhodnutí
+    view = chOf(s).view; setTab("build"); Audio.boom();
+    setTimeout(() => playEnding(), 2500);
     return;
   }
   if (s.ch >= 6) {   // Reliktní záření: finále se hraje přímo na scéně (vrstvy), konec ohlásí událost end6
