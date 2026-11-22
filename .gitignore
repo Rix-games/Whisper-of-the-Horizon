@@ -2,3 +2,7 @@ node_modules/
 web/js/
 .DS_Store
 sim/.out.mjs
+docs-interni/
+CLAUDE.md
+CLAUDE.local.md
+.claude/settings.local.json
