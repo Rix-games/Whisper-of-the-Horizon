@@ -67,7 +67,7 @@ export function openDecision() {
 function openSegment() {
   const p = P(), k = Math.max(1, Math.min(3, p.seg || 1)), sg = X.seg[k - 1];
   const col = open("seg");
-  col.innerHTML = `<p class="chap on">${X.segT(k)}</p><h2>${sg.n}</h2><p class="on">${sg.p}</p><p class="on dim">${X.segWip}</p>`;
+  col.innerHTML = `<h2>${sg.n}</h2><p class="on">${sg.p}</p><p class="on dim">${X.segWip}</p>`;
   btn(col, X.toEnd, () => playEnding(KEYS[(p.pick || 1) - 1]));
   btn(col, X.later, close, "btn");
 }

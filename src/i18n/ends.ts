@@ -21,7 +21,6 @@ export const ENDS = {
     { n: "Pozorovatelný vesmír", p: "Až k horizontu, za kterým už žádné světlo nedoletí. Všechno, co je vidět, a v tom všem stejný rytmus." },
     { n: "Horizont", p: "Na samém okraji pozorovatelného vesmíru je ticho. A v něm hlasy, které čekaly, až uslyším všechno." },
   ],
-  segT: (k: number) => `Úsek ${k} ze 3`,
   segWip: "Tato část se připravuje. Zatím můžeš přejít rovnou ke konci.",
   toEnd: "Ke konci",
   end: {

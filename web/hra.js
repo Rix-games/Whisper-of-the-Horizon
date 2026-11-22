@@ -8121,7 +8121,6 @@
       { n: "Pozorovateln\xFD vesm\xEDr", p: "A\u017E k horizontu, za kter\xFDm u\u017E \u017E\xE1dn\xE9 sv\u011Btlo nedolet\xED. V\u0161echno, co je vid\u011Bt, a v tom v\u0161em stejn\xFD rytmus." },
       { n: "Horizont", p: "Na sam\xE9m okraji pozorovateln\xE9ho vesm\xEDru je ticho. A v n\u011Bm hlasy, kter\xE9 \u010Dekaly, a\u017E usly\u0161\xEDm v\u0161echno." }
     ],
-    segT: (k) => `\xDAsek ${k} ze 3`,
     segWip: "Tato \u010D\xE1st se p\u0159ipravuje. Zat\xEDm m\u016F\u017Ee\u0161 p\u0159ej\xEDt rovnou ke konci.",
     toEnd: "Ke konci",
     end: {
@@ -8279,7 +8278,7 @@
   function openSegment() {
     const p = P(), k = Math.max(1, Math.min(3, p.seg || 1)), sg = ENDS.seg[k - 1];
     const col = open("seg");
-    col.innerHTML = `<p class="chap on">${ENDS.segT(k)}</p><h2>${sg.n}</h2><p class="on">${sg.p}</p><p class="on dim">${ENDS.segWip}</p>`;
+    col.innerHTML = `<h2>${sg.n}</h2><p class="on">${sg.p}</p><p class="on dim">${ENDS.segWip}</p>`;
     btn(col, ENDS.toEnd, () => playEnding(KEYS[(p.pick || 1) - 1]));
     btn(col, ENDS.later, close, "btn");
   }
