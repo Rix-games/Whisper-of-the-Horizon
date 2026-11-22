@@ -509,7 +509,7 @@ function startTransition() {
     setTimeout(() => modal(UI.awakeT, (img("sgra") ? `<img class="intro" src="${imgSrc("sgra")}" alt="">` : "") + UI.awake.map((p) => `<p>${p}</p>`).join(""), false, () => { trans = 3.2; Audio.boom(); }, UI.awakeNext), 4500);
     return;
   }
-  if (s.ch === 5) {   // Mlékomeda: nejdřív splynutí na scéně, pak okno a oddálení do Laniakey
+  if (s.ch === 5) {   // Milkomeda: nejdřív splynutí na scéně, pak okno a oddálení do Laniakey
     view = chOf(s).view; setTab("build"); Audio.boom();
     setTimeout(() => modal(UI.mergeT, UI.merge.map((p) => `<p>${p}</p>`).join(""), false, () => { trans = 3.2; Audio.boom(); }, UI.awakeNext), s.sat.m31?.g === 2 ? 1500 : 6500);
     return;

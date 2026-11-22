@@ -5244,7 +5244,7 @@
         "Galaxie se zelen\xFDm krou\u017Ekem je v pericentru: dr\u017E na n\xED my\u0161 a skl\xEDzej. Jindy ji m\u016F\u017Ee\u0161 t\xE1hnout a zm\u011Bnit jej\xED dr\xE1hu. Bl\xED\u017E ke st\u0159edu d\xE1 v\xEDc hv\u011Bzd, ale p\u0159\xEDli\u0161 bl\xEDzko splyne s Ml\xE9\u010Dnou dr\xE1hou."
       ]
     },
-    stages: ["Satelity", "Trpasli\u010D\xED galaxie", "Magellanova mra\u010Dna", "Okraj skupiny", "Galaxie v Troj\xFAheln\xEDku", "Andromeda", "Ml\xE9komeda"],
+    stages: ["Satelity", "Trpasli\u010D\xED galaxie", "Magellanova mra\u010Dna", "Okraj skupiny", "Galaxie v Troj\xFAheln\xEDku", "Andromeda", "Milkomeda"],
     indicator: "Galaxie v proudech",
     ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
     card: { stage: "Stadium {n} z {of}", where: "Kde", joined: "Galaxie v proudech", orbit: "Pohlcen\xE9 galaxie", stars: "Hv\u011Bzdy v proudech", cap: "Zachycen\xE9 sv\u011Btlo", real: "Ve skute\u010Dnosti trv\xE1", cut: "Slapov\xFD proud" },
@@ -5303,7 +5303,7 @@
       young5: { n: "Hv\u011Bzdotvorba v proudech", d: "Plyn z proud\u016F zapaluje nov\xE9 hv\u011Bzdy. Hv\u011Bzdy v proudech sv\xEDt\xED 3\xD7 v\xEDc." },
       relay2: { n: "Siln\u011Bj\u0161\xED rel\xE9", d: "Rel\xE9 skl\xEDzej\xED 2\xD7 rychleji." },
       bridge5: { n: "Slapov\xFD most", d: "Mezi galaxiemi se nat\xE1hne most z hv\u011Bzd. Sklize\u0148 d\xE1 2\xD7 v\xEDc hv\u011Bzd." },
-      mw31: { n: "Ml\xE9komeda", d: "Spoj\xED Andromedu s Ml\xE9\u010Dnou dr\xE1hou. Dokon\u010D\xED kapitolu." }
+      mw31: { n: "Milkomeda", d: "Spoj\xED Andromedu s Ml\xE9\u010Dnou dr\xE1hou. Dokon\u010D\xED kapitolu." }
     },
     m: {
       sgrs: { n: "Proud St\u0159elce", p: "Halo Ml\xE9\u010Dn\xE9 dr\xE1hy", r: "Sklize\u0148 d\xE1 1,5\xD7 v\xEDc hv\u011Bzd" },
@@ -5646,7 +5646,7 @@
     endT: "Ot\xE1zka",
     end6: ["Sedm kruh\u016F v nejstar\u0161\xEDm sv\u011Btle vesm\xEDru pulzuje v rytmu 7,3 sekundy. Puls je star\u0161\xED ne\u017E vesm\xEDr s\xE1m.", "Sign\xE1l se poskl\xE1dal a zn\xED tv\xFDm hlasem. Je to ot\xE1zka \u2013 a odpov\u011B\u010F je na tob\u011B."],
     end6Body: "Rozhodnut\xED a konce se p\u0159ipravuj\xED. Laniakea d\xE1l sv\xEDt\xED a s\xED\u0165 m\u016F\u017Ee\u0161 roz\u0161i\u0159ovat.",
-    mergeT: "Ml\xE9komeda",
+    mergeT: "Milkomeda",
     merge: ["Andromeda a Ml\xE9\u010Dn\xE1 dr\xE1ha splynuly v jednu velkou eliptickou galaxii. Ob\u011B \u010Dern\xE9 d\xEDry se k sob\u011B pomalu st\xE1\u010Dej\xED.", "Pak se puls ozval znovu. Siln\u011Bj\u0161\xED a z d\xE1lky, ze sm\u011Bru souhv\u011Bzd\xED Panny."],
     awakeNext: "Pokra\u010Dovat",
     ktitle: "Karda\u0161evova \u0161k\xE1la",
@@ -8127,7 +8127,7 @@
       a: {
         n: "Smy\u010Dka",
         p: [
-          "Pos\xEDl\xE1m puls zp\xE1tky. Odlet\xED kruhem ven a pak dovnit\u0159, p\u0159es Laniakeu, Ml\xE9komedu a Aldru a\u017E k mal\xE9mu kamenu u modr\xE9ho obra.",
+          "Pos\xEDl\xE1m puls zp\xE1tky. Odlet\xED kruhem ven a pak dovnit\u0159, p\u0159es Laniakeu, Milkomedu a Aldru a\u017E k mal\xE9mu kamenu u modr\xE9ho obra.",
           "Za dv\u011B miliardy let ho zachyt\xED stroje pod ledem Kelvaru. Podle n\u011Bj se postav\xED lo\u010F, kter\xE1 se vyd\xE1 hledat jeho zdroj.",
           "Ten puls jsem celou dobu byl j\xE1. Smy\u010Dka se zav\xEDr\xE1."
         ],

@@ -83,7 +83,7 @@ export const UI = {
   endT: "Otázka",
   end6: ["Sedm kruhů v nejstarším světle vesmíru pulzuje v rytmu 7,3 sekundy. Puls je starší než vesmír sám.", "Signál se poskládal a zní tvým hlasem. Je to otázka – a odpověď je na tobě."],
   end6Body: "Rozhodnutí a konce se připravují. Laniakea dál svítí a síť můžeš rozšiřovat.",
-  mergeT: "Mlékomeda",
+  mergeT: "Milkomeda",
   merge: ["Andromeda a Mléčná dráha splynuly v jednu velkou eliptickou galaxii. Obě černé díry se k sobě pomalu stáčejí.", "Pak se puls ozval znovu. Silnější a z dálky, ze směru souhvězdí Panny."],
   awakeNext: "Pokračovat",
   ktitle: "Kardaševova škála",

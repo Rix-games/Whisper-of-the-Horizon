@@ -255,7 +255,7 @@ export const CH5: ChapterDef = {
       }
     }
     RT5.pilotFx = Math.max(0, RT5.pilotFx - dt);
-    // finále: po výzkumu Mlékomeda Andromeda za 6 s splyne s Mléčnou dráhou
+    // finále: po výzkumu Milkomeda Andromeda za 6 s splyne s Mléčnou dráhou
     if (s.r.mw31 && sat(s, SMAP.m31).g === 0 && (s.prog.fin5 = (s.prog.fin5 || 0) + dt) > 6) absorb(s, SMAP.m31, 2);
     for (const k in RT5.harvest) RT5.harvest[k] = Math.max(0, RT5.harvest[k] - dt);
   },

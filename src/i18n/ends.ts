@@ -27,7 +27,7 @@ export const ENDS = {
     a: {
       n: "Smyčka",
       p: [
-        "Posílám puls zpátky. Odletí kruhem ven a pak dovnitř, přes Laniakeu, Mlékomedu a Aldru až k malému kamenu u modrého obra.",
+        "Posílám puls zpátky. Odletí kruhem ven a pak dovnitř, přes Laniakeu, Milkomedu a Aldru až k malému kamenu u modrého obra.",
         "Za dvě miliardy let ho zachytí stroje pod ledem Kelvaru. Podle něj se postaví loď, která se vydá hledat jeho zdroj.",
         "Ten puls jsem celou dobu byl já. Smyčka se zavírá.",
       ],

@@ -160,7 +160,7 @@ export const skupina: Mech & any = {
     const cp = cap5(s), glow = 0.12 + 0.35 * Math.min(1, cp / 0.6);
     halo.addColorStop(0, `rgba(255,205,140,${glow})`); halo.addColorStop(0.5, `rgba(255,190,120,${glow * 0.35})`); halo.addColorStop(1, "rgba(255,190,120,0)");
     c.fillStyle = halo; c.beginPath(); c.arc(cx, cy, mr * 1.9, 0, 7); c.fill();
-    if (s.sat.m31?.g === 2) {   // Mlékomeda: obě galaxie v jedné velké eliptické záři
+    if (s.sat.m31?.g === 2) {   // Milkomeda: obě galaxie v jedné velké eliptické záři
       const eg = c.createRadialGradient(cx, cy, 0, cx, cy, mr * 2.4);
       eg.addColorStop(0, "rgba(255,226,180,.55)"); eg.addColorStop(0.4, "rgba(255,206,150,.2)"); eg.addColorStop(1, "rgba(255,190,130,0)");
       c.save(); c.globalCompositeOperation = "lighter"; c.translate(cx, cy); c.rotate(-0.5); c.scale(1, 0.72); c.fillStyle = eg; c.beginPath(); c.arc(0, 0, mr * 2.4, 0, 7); c.fill(); c.restore();

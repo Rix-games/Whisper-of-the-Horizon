@@ -11,7 +11,7 @@ export const CS5 = {
       "Galaxie se zeleným kroužkem je v pericentru: drž na ní myš a sklízej. Jindy ji můžeš táhnout a změnit její dráhu. Blíž ke středu dá víc hvězd, ale příliš blízko splyne s Mléčnou dráhou.",
     ],
   },
-  stages: ["Satelity", "Trpasličí galaxie", "Magellanova mračna", "Okraj skupiny", "Galaxie v Trojúhelníku", "Andromeda", "Mlékomeda"],
+  stages: ["Satelity", "Trpasličí galaxie", "Magellanova mračna", "Okraj skupiny", "Galaxie v Trojúhelníku", "Andromeda", "Milkomeda"],
   indicator: "Galaxie v proudech",
   ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper letí", busy: "Vesper je na cestě" },
   card: { stage: "Stadium {n} z {of}", where: "Kde", joined: "Galaxie v proudech", orbit: "Pohlcené galaxie", stars: "Hvězdy v proudech", cap: "Zachycené světlo", real: "Ve skutečnosti trvá", cut: "Slapový proud" },
@@ -54,7 +54,7 @@ export const CS5 = {
     young5: { n: "Hvězdotvorba v proudech", d: "Plyn z proudů zapaluje nové hvězdy. Hvězdy v proudech svítí 3× víc." },
     relay2: { n: "Silnější relé", d: "Relé sklízejí 2× rychleji." },
     bridge5: { n: "Slapový most", d: "Mezi galaxiemi se natáhne most z hvězd. Sklizeň dá 2× víc hvězd." },
-    mw31: { n: "Mlékomeda", d: "Spojí Andromedu s Mléčnou dráhou. Dokončí kapitolu." },
+    mw31: { n: "Milkomeda", d: "Spojí Andromedu s Mléčnou dráhou. Dokončí kapitolu." },
   } as Record<string, { n: string; d: string }>,
   m: {
     sgrs: { n: "Proud Střelce", p: "Halo Mléčné dráhy", r: "Sklizeň dá 1,5× víc hvězd" },
