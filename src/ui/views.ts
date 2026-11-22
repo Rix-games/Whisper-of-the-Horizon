@@ -232,7 +232,7 @@ export function missionPos(id: string): [number, number] {
   if (m.view === "galaxy") { const p = GAL_SITES[id]; const q = gsp({ x: p[0], y: p[1] }); return [q[0], q[1]]; }
   return m.at;
 }
-const ORIGIN: Record<string, [number, number]> = { system: SYS.platform, near: NEAR.aldra, galaxy: [0, 0], group: [GX, GY], laniakea: [NODES[HOME].x, NODES[HOME].y], foam: [OX7, OY7] };
+const ORIGIN: Record<string, [number, number]> = { system: SYS.platform, near: NEAR.aldra, galaxy: [0, 0], group: [GX, GY], laniakea: [NODES[HOME].x, NODES[HOME].y], foam: [OX7, OY7], dawn: [60, 500], echo: [800, 500] };
 export function drawMissions(c: CanvasRenderingContext2D, s: State, view: string, T: number, sx: number, hover: string | null, names = true) {
   const fs = 13 / Math.max(sx, 0.3);
   for (const m of MISSIONS) {

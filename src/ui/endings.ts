@@ -20,7 +20,8 @@ const P = () => S().prog;
 function waiting(s: State) {
   if (s.prog.endC) return false;
   if (s.ch === 6) return s.prog.f6 === 3;
-  if (s.ch === 7) return !!s.r.edge7 && !(s.prog.pick && s.prog.seg === 1);
+  const fin = ({ 7: "edge7", 8: "type4", 9: "ans9" } as Record<number, string>)[s.ch];
+  if (fin) return !!s.r[fin] && !(s.prog.pick && s.prog.seg === s.ch - 6);
   return false;
 }
 export const seenCount = (s: State) => (s.prog.endA ? 1 : 0) + (s.prog.endB ? 1 : 0);

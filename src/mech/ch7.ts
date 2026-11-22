@@ -2,8 +2,8 @@
 // z teček vystupují stěny a prázdnoty pěny. Odkrytá stěna se rozsvítí (světlo = výkon), rychle za sebou = řetěz.
 import { Mech, Input, View, ftxt, sparks, MONO, SANS } from "./fx";
 import { on } from "../core/bus";
-import { GALS, WALLS, LIVE, VOIDS, OX, OY, FR, A0, A1, SHAP, SLOAN, BOOTV } from "../core/foam7";
-import { RT7, survey, clampA, halfW, reach, wallOn, voidOn, galOn, lyOf, syncSeen, T7 } from "../chapters/ch7";
+import { GALS, WALLS, LIVE, VOIDS, OX, OY, FR, A0, A1, SHAP, SLOAN, BOOTV, RARE } from "../core/foam7";
+import { RT7, survey, clampA, halfW, reach, wallOn, voidOn, galOn, lyOf, syncSeen, T7, aperture, streakK } from "../chapters/ch7";
 import { tx } from "../i18n";
 import type { State } from "../core/state";
 
@@ -33,6 +33,7 @@ on((e) => {
     const i = +e.id!, [x, y] = WC[i], k = e.v || 1; glow[i] = 1;
     ftxt(x, y - 14, k > 1 ? X7().chain(k) : X7().wallLit, k > 1 ? "#ffd27a" : "#8ef0c8"); sparks(x, y, 18 + 6 * Math.min(k, 6), "#ffd9a0", 160);
   }
+  if (e.type === "rare7") { const g = GALS[RARE[+e.id!]], r = X7().rare[+e.id!]; ftxt(g.x, g.y - 16, `${X7().rareFound}: ${r.n}`, "#ffd27a"); sparks(g.x, g.y, 40, "#ffd27a", 200); }
   if (e.type === "void7") { const v = VOIDS[+e.id!]; ftxt(v.x, v.y, X7().voidMapped, "#bcd4ff"); sparks(v.x, v.y, 30, "#bcd4ff", 140); }
 });
 
@@ -40,8 +41,8 @@ export const pena: Mech & { tip(c: CanvasRenderingContext2D, s: State, v: View):
   reset() { RT7.ready = false; RT7.auto.length = 0; },
   update(s: State, dt: number, inp: Input) {
     lastS = s;
-    if (inp.down && inp.inside) s.foam.a = clampA(Math.atan2(inp.y - OY, inp.x - OX));
-    survey(s, dt, s.foam.a, inp.down && inp.inside);
+    if (inp.inside) { s.foam.a = clampA(Math.atan2(inp.y - OY, inp.x - OX)); RT7.botR = Math.hypot(inp.x - OX, inp.y - OY); }
+    survey(s, dt, s.foam.a, RT7.botR, inp.down && inp.inside);
     for (const k in glow) { glow[k] -= dt * 0.6; if (glow[k] <= 0) delete glow[k]; }
   },
   down(s: State, inp: Input) { s.foam.a = clampA(Math.atan2(inp.y - OY, inp.x - OX)); },
@@ -61,10 +62,17 @@ export const pena: Mech & { tip(c: CanvasRenderingContext2D, s: State, v: View):
     // dosah přehlídky
     const Rr = reach(s), hw = halfW(s);
     c.setLineDash([4, 6]); c.strokeStyle = "rgba(242,166,90,.25)"; c.beginPath(); c.arc(OX, OY, Rr, A0, A1); c.stroke(); c.setLineDash([]);
-    // výseče: automatické (tyrkysové) a ruční (oranžová)
+    // výseče automatických dalekohledů (tyrkysové) a clona spektrografu na kurzoru (oranžová)
     const wedge = (a: number, col: string) => { c.fillStyle = col; c.beginPath(); c.moveTo(OX, OY); c.arc(OX, OY, Rr, a - hw, a + hw); c.closePath(); c.fill(); };
     for (const w of RT7.auto) wedge(w.a, "rgba(142,240,200,.07)");
-    if (!v.passive) wedge(s.foam.a, inp.down ? "rgba(242,166,90,.16)" : "rgba(242,166,90,.09)");
+    if (RT7.pr > 0) { c.strokeStyle = `rgba(242,166,90,${0.5 * (1 - RT7.pr / Rr)})`; c.lineWidth = 3 / Math.max(v.sx, 0.5); c.beginPath(); c.arc(OX, OY, RT7.pr, A0, A1); c.stroke(); }
+    if (!v.passive) {
+      const hold = inp.down && inp.inside, ap = aperture(s, RT7.botR, hold), a = s.foam.a;
+      c.fillStyle = "rgba(242,166,90,.035)"; c.beginPath(); c.moveTo(OX, OY); c.arc(OX, OY, Rr, a - ap.hw, a + ap.hw); c.closePath(); c.fill();
+      c.fillStyle = hold ? "rgba(242,166,90,.30)" : "rgba(242,166,90,.16)"; c.strokeStyle = "rgba(242,166,90,.75)"; c.lineWidth = 1.2 / Math.max(v.sx, 0.5);
+      c.beginPath(); c.arc(OX, OY, Math.max(4, ap.cr - ap.dw), a - ap.hw, a + ap.hw); c.arc(OX, OY, ap.cr + ap.dw, a + ap.hw, a - ap.hw, true); c.closePath(); c.fill(); c.stroke();
+      const sk = streakK(); if (RT7.streak > 3 && s.t - RT7.swT < 1.5) { c.font = `600 ${12 / Math.max(v.sx, 0.5)}px ${SANS}`; c.textAlign = "center"; c.fillStyle = "#8ef0c8"; c.fillText(`${X7().streak} ×${sk.toFixed(2).replace(".", ",")}`, OX + Math.cos(a) * (ap.cr + ap.dw + 16), OY + Math.sin(a) * (ap.cr + ap.dw + 16)); }
+    }
     // rozsvícené stěny (záře)
     c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineJoin = "round";
     for (const w of LIVE) {
@@ -83,6 +91,8 @@ export const pena: Mech & { tip(c: CanvasRenderingContext2D, s: State, v: View):
       c.fillStyle = `rgba(${r},${gg},${b},${e >= 1 ? (lit ? 0.95 : 0.75) : e * 0.6})`;
       const z = (lit ? 2.4 : 1.8) / Math.max(v.sx, 0.6); c.fillRect(g.x - z / 2, g.y - z / 2, z, z);
     }
+    // vzácné objekty (nalezené)
+    for (const gi of RARE) if (RT7.e[gi] >= 1) { const g = GALS[gi]; c.strokeStyle = "rgba(255,210,122,.85)"; c.lineWidth = 1.2 / Math.max(v.sx, 0.5); c.beginPath(); c.arc(g.x, g.y, (6 + Math.sin(T * 3) * 1.5) / Math.max(v.sx, 0.6), 0, 7); c.stroke(); }
     // zmapované prázdnoty
     for (const vd of VOIDS) if (voidOn(s, vd.i)) { c.strokeStyle = "rgba(188,212,255,.16)"; c.lineWidth = 1 / Math.max(v.sx, 0.5); c.beginPath(); c.arc(vd.x, vd.y, vd.r * 0.8, 0, 7); c.stroke(); }
     // popisky pojmenovaných struktur (až když jsou odkryté)
@@ -100,16 +110,16 @@ export const pena: Mech & { tip(c: CanvasRenderingContext2D, s: State, v: View):
   bot(s: State, dt: number, inp: Input) {
     RT7.botT -= dt;
     if (RT7.botT <= 0) {
-      RT7.botT = 2.5;
-      const Rr = reach(s), hw = halfW(s); let best = s.foam.a, bv = -1;
-      for (let k = 0; k <= 40; k++) {
-        const a = A0 + 0.05 + (A1 - A0 - 0.1) * k / 40; let vv = 0;
-        for (const g of GALS) { if (RT7.e[g.i] >= 1 || g.r > Rr) continue; let d = g.a - a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < hw) vv += 1 + 3 * g.r / FR; }
-        if (vv > bv) { bv = vv; best = a; }
+      RT7.botT = 2;
+      const Rr = reach(s), ap = aperture(s, 100, true); let best = s.foam.a, br = RT7.botR, bv = -1;
+      for (let k = 0; k <= 30; k++) for (let j = 1; j <= 12; j++) {
+        const a = A0 + 0.05 + (A1 - A0 - 0.1) * k / 30, r = Rr * j / 12; let vv = 0;
+        for (const g of GALS) { if (RT7.e[g.i] >= 1 || Math.abs(g.r - r) > ap.dw) continue; let d = g.a - a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < ap.hw) vv += 1 + 3 * g.r / FR; }
+        if (vv > bv) { bv = vv; best = a; br = r; }
       }
-      s.foam.a = best;
+      s.foam.a = best; RT7.botR = br;
     }
-    inp.x = OX + Math.cos(s.foam.a) * 300; inp.y = OY + Math.sin(s.foam.a) * 300; inp.down = true; inp.inside = true;
+    inp.x = OX + Math.cos(s.foam.a) * RT7.botR; inp.y = OY + Math.sin(s.foam.a) * RT7.botR; inp.down = true; inp.inside = true;
   },
 };
 export { galOn, T7 };

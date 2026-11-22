@@ -18,6 +18,8 @@ import { stagesOf } from "../core/defs";
 import { joined, tapped, cap5, SATS, live } from "../chapters/ch5";
 import { linked, MAIN, cap6, web, gasRate } from "../chapters/ch6";
 import { litWalls, mappedVoids, galCount, specRate, RT7, wallOn } from "../chapters/ch7";
+import { RT8, GW as GW8, GH as GH8, photRate } from "../chapters/ch8";
+import { NODES9, CX9, CY9, HR9, isAns, answered, chordsDone, echoRate } from "../chapters/ch9";
 import { GALS as G7, LIVE as L7, VOIDS as V7, OX as OX7, OY as OY7, FR as FR7 } from "../core/foam7";
 
 const COLS = ["#6d655c", "#5c4a3e", "#8a7a55", "#9aa3ad", "#8a6fd0"];
@@ -35,6 +37,8 @@ export function drawDetail(cv: HTMLCanvasElement, s: State, T: number) {
   else if (s.ch === 5) groupCut(c, s, T, w, hh, X);
   else if (s.ch === 6) webCut(c, s, T, w, hh, X);
   else if (s.ch === 7) foamCut(c, s, T, w, hh, X);
+  else if (s.ch === 8) dawnCut(c, s, T, w, hh, X);
+  else if (s.ch === 9) echoCut(c, s, T, w, hh, X);
   else galaxyCut(c, s, T, w, hh, X);
 }
 
@@ -130,6 +134,29 @@ function webCut(c: CanvasRenderingContext2D, s: State, T: number, w: number, hh:
   c.textBaseline = "alphabetic";
 }
 
+// ---------- Kap. 8: mapa průhlednosti (zmenšená) ----------
+function dawnCut(c: CanvasRenderingContext2D, s: State, T: number, w: number, hh: number, X: any) {
+  const st = Math.min(s.stage, X.phase.length - 1), P = X.phase[st], S = X.card;
+  const cw = Math.min(w * 0.5, (hh - 60) * 1.6), cs = cw / GW8, x0 = 20, y0 = Math.max(40, hh / 2 - cs * GH8 / 2);
+  for (let j = 0; j < GH8; j++) for (let i = 0; i < GW8; i++) { c.fillStyle = RT8.cl[j * GW8 + i] ? "rgba(140,180,255,.55)" : "rgba(60,30,40,.8)"; c.fillRect(x0 + i * cs, y0 + j * cs, cs + 0.4, cs + 0.4); }
+  c.textAlign = "left"; c.font = `600 11px ${SANS}`; c.fillStyle = "rgba(176,181,212,.9)"; c.fillText(S.cut.toUpperCase(), 20, 24);
+  const ix = x0 + cw + 30, cww = Math.min(380, w - ix - 20); if (cww < 200) return;
+  const f = Math.round((s.prog.fr8 || 0) / 10);
+  stageCard(c, s, X, st, P.n, [[S.where, P.where], [S.frac, `${f} %`], [S.z, `≈ ${(20 - 14 * f / 100).toFixed(1).replace(".", ",")}`], [S.ign, String(s.prog.ig8 || 0)], [S.phot, `${num(photRate(s))}/s`], [S.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cww, S.stage);
+  c.textBaseline = "alphabetic";
+}
+// ---------- Kap. 9: síť odpovědí (zmenšená) ----------
+function echoCut(c: CanvasRenderingContext2D, s: State, T: number, w: number, hh: number, X: any) {
+  const st = Math.min(s.stage, X.phase.length - 1), P = X.phase[st], S = X.card;
+  const R = Math.min(w * 0.25, hh / 2 - 40), k = R / HR9, x0 = 20 + R, y0 = hh / 2;
+  c.strokeStyle = "rgba(255,210,122,.3)"; c.beginPath(); c.arc(x0, y0, R, 0, 7); c.stroke();
+  for (const nd of NODES9) { c.fillStyle = isAns(s, nd.i) ? (nd.type === "voice" ? "#8ef0c8" : nd.type === "hz" ? "#ffd27a" : "#e6ecff") : "rgba(140,150,180,.25)"; c.fillRect(x0 + (nd.x - CX9) * k - 1, y0 + (nd.y - CY9) * k - 1, 2.4, 2.4); }
+  c.fillStyle = "#f2a65a"; c.beginPath(); c.arc(x0, y0, 3, 0, 7); c.fill();
+  c.textAlign = "left"; c.font = `600 11px ${SANS}`; c.fillStyle = "rgba(176,181,212,.9)"; c.fillText(S.cut.toUpperCase(), 20, 24);
+  const ix = x0 + R + 30, cww = Math.min(380, w - ix - 20); if (cww < 200) return;
+  stageCard(c, s, X, st, P.n, [[S.where, P.where], [S.ans, `${answered(s)} z ${NODES9.length}`], [S.chords, `${chordsDone(s)} z 5`], [S.hz, `${s.ans.hz || 0}×`], [S.echo, `${num(echoRate(s))}/s`]], P.t, ix, Math.max(40, hh / 2 - 170), cww, S.stage);
+  c.textBaseline = "alphabetic";
+}
 // ---------- Kap. 7: výseč přehlídky (zmenšený vějíř s odkrytými galaxiemi) ----------
 function foamCut(c: CanvasRenderingContext2D, s: State, T: number, w: number, hh: number, X: any) {
   const st = Math.min(s.stage, X.phase.length - 1), P = X.phase[st], S = X.card;

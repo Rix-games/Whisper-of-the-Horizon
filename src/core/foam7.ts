@@ -71,3 +71,10 @@ seeds.forEach(([x, y], k) => {
   VOIDS.push(v);
 });
 export const BOOTV = VOIDS.findIndex((v) => v.name === "boot");
+
+// vzácné objekty ukryté ve stěnách (katalog objevů) – 8 galaxií rovnoměrně podle vzdálenosti, nalezené = odkryté
+export const RARE_IDS = ["quasar", "lens", "radio", "blob", "lonely", "merger", "relay", "fossil"];
+export const RARE: number[] = (() => {
+  const c = GALS.filter((g) => g.w >= 0 && g.r > FR * 0.2).sort((a, b) => a.r - b.r);
+  return RARE_IDS.map((_, i) => c[Math.floor(((i + 0.5) / RARE_IDS.length) * c.length)].i);
+})();

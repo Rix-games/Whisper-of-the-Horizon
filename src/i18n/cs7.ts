@@ -16,7 +16,7 @@ export const CS7 = {
     p: [
       S1.p,
       "Přehlídka rudého posuvu měří u každé galaxie, jak rychle se vzdaluje, a z toho určí její vzdálenost. Každé změřené spektrum přidá surovinu Spektra.",
-      "Drž myš a miř výsečí přehlídky. Galaxie ve výseči se postupně odkryjí – držením měříš 3× rychleji. Když odkryješ skoro celou stěnu pěny, rozsvítí se a dává světlo.",
+      "Kurzor je clona spektrografu – měří galaxie v úhlu i ve vzdálenosti, kde zrovna je. Veď ji po stěnách pěny: galaxie jedné stěny za sebou zrychlují měření. Držením se clona zúží a měří 4× rychleji. Skoro celá odkrytá stěna se rozsvítí a dává světlo.",
     ],
   },
   stages: ["Okraj Laniakey", "Shapleyho nadkupa", "Prázdnota v Pastýři", "Stěny a vlákna", "Sloanova Velká zeď", "Hlubina", "Hranice přehlídky"],
@@ -33,7 +33,7 @@ export const CS7 = {
     { n: "Hranice přehlídky", where: "~3 miliardy ly", real: "3 miliardy let", t: "Dál už přehlídky zachytí jen ty nejjasnější galaxie. Hlubší pohled vede do minulosti vesmíru." },
   ],
   hint: [
-    "Drž myš a miř výsečí – galaxie ve výseči se odkrývají. Skoro celá odkrytá stěna se rozsvítí a dává světlo. Stěny rozsvícené rychle za sebou tvoří řetěz.",
+    "Veď clonu spektrografu po stěnách pěny (držením rychleji). Každých 7,3 s projde oblohou puls. Stěny rozsvícené rychle za sebou tvoří řetěz, ve stěnách se skrývají vzácné objekty.",
     "Automatické dalekohledy přehlížejí oblohu samy. Ty miř tam, kde ještě zbývají neodkryté stěny – nejdál svítí nejvíc.",
   ],
   tip: {
@@ -48,6 +48,18 @@ export const CS7 = {
     dist: (d: string) => `${d} od nás`,
   },
   chain: (k: number) => `Řetěz ×${k}`,
+  streak: "Sledování stěny",
+  rareFound: "Objev",
+  rare: [
+    { n: "Kvasar", d: "jádro galaxie, které svítí víc než tisíc galaxií" },
+    { n: "Gravitační čočka", d: "kupa ohýbá světlo galaxie za sebou do oblouku" },
+    { n: "Rádiová galaxie", d: "výtrysky dlouhé miliony světelných let" },
+    { n: "Lyman-alfa blob", d: "obří oblak zářícího vodíku" },
+    { n: "Osamělá galaxie", d: "uprostřed prázdnoty, daleko od všech" },
+    { n: "Srážka galaxií", d: "dvě spirály, které se právě prolínají" },
+    { n: "Stará relé", d: "chladné stavby podle tvých plánů" },
+    { n: "Fosilní skupina", d: "jedna obří eliptická galaxie, která pohltila ostatní" },
+  ],
   wallLit: "Stěna se rozsvítila",
   voidMapped: "Prázdnota zmapována",
   b: {

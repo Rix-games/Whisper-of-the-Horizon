@@ -73,8 +73,8 @@
       t: 0,
       chT: 0,
       stT: 0,
-      res: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0, energy: 0, data: 0 },
-      tot: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0 },
+      res: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0, phot: 0, echo: 0, energy: 0, data: 0 },
+      tot: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0, phot: 0, echo: 0 },
       hole: { D: 0, combo: 0, flares: 0, hits: 0, perfect: 0, booms: 0 },
       b: {},
       r: {},
@@ -95,6 +95,8 @@
       best: { chainHand: 0, reson: 0 },
       stats: { cuts: 0, full: 0, flares: 0, perfect: 0, cme: 0, sweeps: 0 },
       foam: { fv: 0, g: "", w: "", v: "", a: -Math.PI / 2 },
+      dawn: { r: [], on: "", q: "", j: {}, pump: 60 },
+      ans: { n: "", g: "", hz: 0 },
       done: 0,
       last: Date.now(),
       opt: { sound: false, vol: 0.8, noise: 0.7, fx: 1 },
@@ -148,7 +150,7 @@
   __export(engine_exports, {
     BUILD: () => BUILD,
     JOURNAL: () => JOURNAL,
-    K: () => K,
+    K: () => K2,
     MISSIONS: () => MISSIONS,
     RESEARCH: () => RESEARCH,
     RT: () => RT,
@@ -195,8 +197,8 @@
     for (const f of listeners) f({ type, id, v });
   }
   var RT = {
-    inc: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0 },
-    rate: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0 },
+    inc: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0, phot: 0, echo: 0 },
+    rate: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0, phot: 0, echo: 0 },
     P: 0,
     jt: 0,
     flare: 0
@@ -1193,9 +1195,9 @@
     if (!o) o = s2.sat[d.id] = { e: d.e, M: d.M0, st: 1, g: 0 };
     return o;
   }
-  function orbit(d, e, M8) {
-    let E = M8;
-    for (let i = 0; i < 6; i++) E -= (E - e * Math.sin(E) - M8) / (1 - e * Math.cos(E));
+  function orbit(d, e, M10) {
+    let E = M10;
+    for (let i = 0; i < 6; i++) E -= (E - e * Math.sin(E) - M10) / (1 - e * Math.cos(E));
     const x = d.a * (Math.cos(E) - e), y = d.a * Math.sqrt(1 - e * e) * Math.sin(E), c = Math.cos(d.w), sn = Math.sin(d.w);
     return { x: x * c - y * sn, y: x * sn + y * c, r: d.a * (1 - e * Math.cos(E)) };
   }
@@ -1803,8 +1805,8 @@
     let t = 0;
     const dn = T6.down * (has(s2, "flow6r") ? 1.5 : 1) * (1 + 0.15 * n(s2, "flow6"));
     for (let k = 1; k < p.length; k++) {
-      const e = edgeOf(p[k - 1], p[k]), A = NODES[p[k - 1]], B8 = NODES[p[k]], G = NODES[GA];
-      const toward = Math.hypot(B8.x - G.x, B8.y - G.y) < Math.hypot(A.x - G.x, A.y - G.y);
+      const e = edgeOf(p[k - 1], p[k]), A = NODES[p[k - 1]], B10 = NODES[p[k]], G = NODES[GA];
+      const toward = Math.hypot(B10.x - G.x, B10.y - G.y) < Math.hypot(A.x - G.x, A.y - G.y);
       t += e.len / (T6.speed * (toward ? dn : T6.up));
     }
     return Math.max(1.5, t);
@@ -2217,10 +2219,15 @@
     VOIDS.push(v);
   });
   var BOOTV = VOIDS.findIndex((v) => v.name === "boot");
+  var RARE_IDS = ["quasar", "lens", "radio", "blob", "lonely", "merger", "relay", "fossil"];
+  var RARE = (() => {
+    const c = GALS.filter((g) => g.w >= 0 && g.r > FR * 0.2).sort((a, b) => a.r - b.r);
+    return RARE_IDS.map((_, i) => c[Math.floor((i + 0.5) / RARE_IDS.length * c.length)].i);
+  })();
 
   // src/chapters/ch7.ts
   var T7 = {
-    goals: [2, 8, 20, 45, 95, 170],
+    goals: [2, 8, 20, 45, 95, 195],
     // cíle stadií jako násobek výkonu na startu (K ~3,6 → ~3,8)
     k: 65e-4,
     // světlo stěny na galaxii (násobek výkonu na startu)
@@ -2240,8 +2247,17 @@
     reachLv: 0.13,
     // dosah přehlídky (podíl poloměru vějíře)
     exp: 0.5,
-    hold: 3,
-    // rychlost odkrývání; držením myši 3× rychleji
+    hold: 4,
+    // rychlost odkrývání; držením myši 4× rychleji (a užší clona)
+    dw: 0.075,
+    // poloviční hloubka clony (podíl poloměru vějíře)
+    streak: 0.06,
+    streakMax: 30,
+    // sledování stěny: +6 % rychlosti za každou galaxii téže stěny po sobě
+    pulse: 0.35,
+    // puls každých 7,3 s odkryje, co zasáhne (+35 % odkrytí)
+    rare: 0.06,
+    // každý vzácný objekt v katalogu: výkon +6 %
     auto: 0.6,
     sweep: 0.07,
     // automatický dalekohled: rychlost odkrývání a otáčení (rad/s)
@@ -2271,7 +2287,8 @@
     }
     return f;
   }
-  var RT7 = { e: new Float32Array(GALS.length), auto: [], chainT: 0, chain: 0, wallSeen: new Int16Array(WALLS.length), ready: false, botT: 0 };
+  var RT7 = { e: new Float32Array(GALS.length), auto: [], chainT: 0, chain: 0, wallSeen: new Int16Array(WALLS.length), ready: false, botT: 0, botR: 200, sw: -1, swT: 0, streak: 0, pr: -1, lastB: 0 };
+  var rareFound = (s2) => RARE.filter((i) => bit2(foam(s2).g, i)).length;
   function syncSeen(s2) {
     const f = foam(s2);
     RT7.wallSeen.fill(0);
@@ -2292,6 +2309,8 @@
     return k;
   };
   var halfW = (s2) => T7.hw0 + T7.hwLv * n(s2, "wide7");
+  var depthW = (s2) => FR * T7.dw * (1 + 0.25 * n(s2, "wide7"));
+  var streakK = () => 1 + Math.min(RT7.streak, T7.streakMax) * T7.streak;
   var reach = (s2) => FR * Math.min(1, T7.reach0 + T7.reachLv * n(s2, "deep7"));
   var lyOf2 = (px) => {
     const v = px * LY7;
@@ -2307,22 +2326,48 @@
   }
   var expSpeed = (s2) => T7.exp * Math.pow(1.3, n(s2, "fiber7")) * (has(s2, "photz7") ? 1.5 : 1);
   var specMult = (s2) => (has(s2, "photz7") ? 2 : 1) * (did(s2, "boot7") ? 1.5 : 1) * Math.pow(1.25, n(s2, "arch7r"));
-  function survey(s2, dt, a, hold) {
+  function aperture(s2, cr, hold2) {
+    const k = hold2 ? 0.55 : 1;
+    return { hw: halfW(s2) * k, dw: depthW(s2) * k, cr: Math.max(20, Math.min(reach(s2), cr)) };
+  }
+  function survey(s2, dt, a, cr, hold2) {
     if (!RT7.ready) syncSeen(s2);
-    const f = foam(s2), hw = halfW(s2), Rr8 = reach(s2), sp2 = expSpeed(s2);
-    const wedges = [[a, hold ? T7.hold : 1]];
-    for (const w of RT7.auto) wedges.push([w.a, T7.auto * Math.pow(1.35, n(s2, "plate7"))]);
+    const f = foam(s2), hw0 = halfW(s2), Rr10 = reach(s2), sp2 = expSpeed(s2), ap = aperture(s2, cr, hold2), sk = streakK();
+    const autoK = T7.auto * Math.pow(1.35, n(s2, "plate7"));
+    const b = s2.t % 7.3 / 7.3;
+    if (b < RT7.lastB) {
+      RT7.pr = 0;
+      emit("pulse7");
+    }
+    RT7.lastB = b;
+    const pr0 = RT7.pr;
+    if (RT7.pr >= 0) {
+      RT7.pr += dt * FR / 2.2;
+      if (RT7.pr > Rr10) RT7.pr = -1;
+    }
     let got = 0, sg = 0;
     for (const g of GALS) {
       if (RT7.e[g.i] >= 1) continue;
       let k = 0;
-      for (const [wa, m] of wedges) if (inWedge(g, wa, hw, Rr8)) k = Math.max(k, m);
-      if (!k) continue;
-      RT7.e[g.i] += dt * sp2 * k / (0.5 + 1.5 * g.r / FR);
+      if (g.r < Rr10 && Math.abs(g.r - ap.cr) < ap.dw) {
+        let d = g.a - a;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        if (Math.abs(d) < ap.hw) k = (hold2 ? T7.hold : 1) * sk;
+      }
+      for (const w of RT7.auto) if (inWedge(g, w.a, hw0, Rr10)) k = Math.max(k, autoK);
+      if (k) RT7.e[g.i] += dt * sp2 * k / (0.5 + 1.5 * g.r / FR);
+      if (pr0 >= 0 && g.r < Rr10 && g.r > pr0 && g.r <= RT7.pr) RT7.e[g.i] += T7.pulse;
       if (RT7.e[g.i] >= 1) {
         RT7.e[g.i] = 1;
         f.g = setBit2(f.g, g.i, GALS.length);
         got++;
+        if (g.w >= 0 && k) {
+          if (g.w === RT7.sw && s2.t - RT7.swT < 1.5) RT7.streak++;
+          else RT7.streak = 1;
+          RT7.sw = g.w;
+          RT7.swT = s2.t;
+        }
+        if (RARE.includes(g.i)) emit("rare7", String(RARE.indexOf(g.i)));
         sg += T7.spec * (1 + T7.specFar * g.r / FR);
         if (g.w >= 0) {
           RT7.wallSeen[g.w]++;
@@ -2360,6 +2405,7 @@
     if (did(s2, "relay7")) m *= 1.3;
     if (did(s2, "sloan7")) m *= 1.3;
     if (has(s2, "bao7")) m *= 1.25;
+    m *= 1 + T7.rare * rareFound(s2);
     m *= Math.pow(1.5, (s2.prog.endA ? 1 : 0) + (s2.prog.endB ? 1 : 0));
     return P0 * (1 + T7.k * sum * m);
   }
@@ -2392,7 +2438,7 @@
     // automatické dalekohledy
     Rr7({ id: "bao7", cost: 2e22, req: ST(3) }),
     // výkon ×1,25
-    Rr7({ id: "edge7", cost: 15e22, req: (s2) => s2.stage >= 6, final: true })
+    Rr7({ id: "edge7", cost: 1e23, req: (s2) => s2.stage >= 6, final: true })
     // konec úseku
   ];
   var M7 = (o) => ({ ch: 7, view: "foam", ...o });
@@ -2499,8 +2545,630 @@
   var x102 = (v) => (Math.round(v * 100) / 100).toString().replace(".", ",") + "\xD7";
   var deg = (r) => `${Math.round(r * 180 / Math.PI)}\xB0`;
 
+  // src/chapters/ch8.ts
+  var T8 = {
+    goals: [2, 6, 14, 30, 50, 75],
+    // cíle stadií × výkon na startu (K ~3,83 → ~4,05)
+    k: 16,
+    // výkon za plně průhledný vesmír (× P0) – podíl průhledné plochy²
+    over: 1.5,
+    // překryv bublin (Lyman-alfa světlo) přidává
+    grow: 3,
+    pump: 5,
+    rMax: 90,
+    qMax: 160,
+    // růst bubliny (px/s), pumpování ×5, největší bublina / kvasar
+    dens: 0.45,
+    // hustá vlákna mlhy brzdí růst (0..1)
+    pump0: 60,
+    pumpLv: 40,
+    regen0: 8,
+    regenLv: 4,
+    pumpCost: 14,
+    jet: 420,
+    jetV: 320,
+    // délka a rychlost výtrysku kvasaru
+    photon: 0.5,
+    // Fotony/s za 1 % průhledné plochy
+    burst: 4,
+    // Fotony za zažehnutí (× stadium + 1)
+    wake: 70,
+    // kvasar se probudí každých 70 s (Kvasarové pole rychleji)
+    energyCapS: 300,
+    price: { k: 1, g: 0 }
+  };
+  var W8 = 1600;
+  var H8 = 1e3;
+  var RES8 = 16;
+  var GW = W8 / RES8;
+  var GH = H8 / RES8;
+  function rng2(seed) {
+    let t = seed >>> 0;
+    return () => {
+      t += 1831565813;
+      let r = Math.imul(t ^ t >>> 15, 1 | t);
+      r ^= r + Math.imul(r ^ r >>> 7, 61 | r);
+      return ((r ^ r >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var Rg = rng2(8800);
+  var K = [[6e-3 + Rg() * 4e-3, Rg() * 6], [8e-3 + Rg() * 6e-3, Rg() * 6], [4e-3 + Rg() * 4e-3, Rg() * 6]];
+  var dens = (x, y) => {
+    const v = Math.sin(x * K[0][0] + y * 4e-3 + K[0][1]) + Math.sin(y * K[1][0] - x * 3e-3 + K[1][1]) + Math.sin((x + y) * K[2][0] + K[2][1]);
+    return Math.max(0, Math.min(1, 0.5 + v / 4));
+  };
+  var BAND = (x) => Math.min(5, Math.floor(x / (W8 / 6)));
+  var GAL8 = [];
+  for (let k = 0; k < 9e3 && GAL8.length < 200; k++) {
+    const x = 30 + Rg() * (W8 - 60), y = 30 + Rg() * (H8 - 60);
+    if (Rg() < dens(x, y) ** 2 && GAL8.every((g) => Math.hypot(g.x - x, g.y - y) > 26)) GAL8.push({ i: GAL8.length, x, y, st: Math.max(0, BAND(x) - 1), q: false });
+  }
+  for (let b = 0; b < 9; b++) {
+    const c = GAL8.filter((g) => !g.q && Math.abs(g.x - (b + 0.5) * W8 / 9) < 90);
+    if (c.length) c[Math.floor(Rg() * c.length)].q = true;
+  }
+  var QUAS = GAL8.filter((g) => g.q).map((g) => g.i);
+  var bit3 = (str, i) => str.charCodeAt(i) === 49;
+  function setBit3(str, i, len) {
+    const a = str.padEnd(len, "0").split("");
+    a[i] = "1";
+    return a.join("");
+  }
+  function dawn(s2) {
+    const d = s2.dawn;
+    if (!d.r || d.r.length !== GAL8.length) {
+      d.r = GAL8.map(() => 0);
+      d.on = "";
+      d.q = "";
+      d.j = {};
+      d.pump = T8.pump0;
+    }
+    return d;
+  }
+  var visible2 = (s2, g) => g.st <= s2.stage + 1;
+  var isOn2 = (s2, i) => bit3(dawn(s2).on, i);
+  var awake = (s2, i) => bit3(dawn(s2).q, i);
+  var RT8 = { cl: new Uint8Array(GW * GH), frac: 0, over: 0, gt: 0, casc: 0, cascT: 0, best: 0, jets: [], jetKey: "", wakeT: 0, autoT: 0, perc: false, botT: 0, aim: -1 };
+  var pumpMax = (s2) => T8.pump0 + T8.pumpLv * n(s2, "tank8");
+  var growK = (s2) => T8.grow * Math.pow(1.2, n(s2, "pop8")) * (has(s2, "wind8") ? 1.3 : 1);
+  var reachK = (s2) => 1 + 0.1 * n(s2, "wind8b") + (has(s2, "wind8") ? 0.2 : 0);
+  function ignite(s2, i, casc) {
+    const d = dawn(s2);
+    if (bit3(d.on, i)) return;
+    d.on = setBit3(d.on, i, GAL8.length);
+    d.r[i] = 5;
+    gain(s2, "phot", T8.burst * (s2.stage + 1) * (casc ? 1 + Math.min(RT8.casc, 20) * 0.15 : 1));
+    if (casc) {
+      RT8.casc = RT8.cascT > 0 ? RT8.casc + 1 : 1;
+      RT8.cascT = 1.5;
+      RT8.best = Math.max(RT8.best, RT8.casc);
+    }
+    s2.prog.ig8 = (s2.prog.ig8 || 0) + 1;
+    emit("ign8", String(i), casc ? RT8.casc : 0);
+  }
+  function fireJet(s2, i, a) {
+    const d = dawn(s2);
+    if (d.j[i] !== void 0 || !bit3(d.on, i)) return;
+    d.j[i] = [a, 0];
+    s2.prog.jet8 = (s2.prog.jet8 || 0) + 1;
+    emit("jet8", String(i));
+  }
+  function step8(s2, dt, pump) {
+    const d = dawn(s2);
+    d.pump = Math.min(pumpMax(s2), d.pump + dt * (T8.regen0 + T8.regenLv * n(s2, "tank8")));
+    if (RT8.cascT > 0) {
+      RT8.cascT -= dt;
+      if (RT8.cascT <= 0) RT8.casc = 0;
+    }
+    RT8.wakeT += dt * (1 + 0.5 * n(s2, "qfield8"));
+    if (RT8.wakeT > T8.wake) {
+      RT8.wakeT = 0;
+      const q = QUAS.find((i) => !awake(s2, i) && visible2(s2, GAL8[i]));
+      if (q !== void 0) {
+        d.q = setBit3(d.q, q, GAL8.length);
+        emit("wake8", String(q));
+      }
+    }
+    const au = s2.auto.auto8 === false ? 0 : n(s2, "auto8");
+    if (au) {
+      RT8.autoT += dt * au;
+      if (RT8.autoT > 6) {
+        RT8.autoT = 0;
+        const c = GAL8.filter((g) => visible2(s2, g) && !isOn2(s2, g.i));
+        if (c.length) {
+          c.sort((a, b) => dens(a.x, a.y) - dens(b.x, b.y));
+          ignite(s2, c[0].i, false);
+        }
+      }
+    }
+    const ap = s2.auto.pump8 === false ? 0 : n(s2, "pump8");
+    const gk = growK(s2), rk = reachK(s2);
+    for (const g of GAL8) {
+      if (!bit3(d.on, g.i)) continue;
+      let k = 1;
+      if (g.i === pump && d.pump > 0) {
+        k = T8.pump;
+        d.pump = Math.max(0, d.pump - T8.pumpCost * dt);
+      } else if (ap) k = 1 + 0.35 * ap;
+      const qq = g.q && bit3(d.q, g.i), max = qq ? T8.qMax : T8.rMax, dd = 1 - T8.dens * dens(g.x, g.y);
+      d.r[g.i] = Math.min(max, d.r[g.i] + dt * gk * k * dd * (qq ? 2 : 1) / (1 + d.r[g.i] / 140));
+      const reach2 = d.r[g.i] * rk;
+      for (const h2 of GAL8) if (!bit3(d.on, h2.i) && visible2(s2, h2) && Math.abs(h2.x - g.x) < reach2 && Math.hypot(h2.x - g.x, h2.y - g.y) < reach2) ignite(s2, h2.i, true);
+    }
+    let jk = "";
+    for (const key in d.j) {
+      const [a, l] = d.j[key];
+      const nl = Math.min(T8.jet, l + dt * T8.jetV);
+      d.j[key] = [a, nl];
+      jk += key + ":" + Math.round(nl) + ",";
+      const g = GAL8[+key];
+      for (const h2 of GAL8) if (!bit3(d.on, h2.i) && visible2(s2, h2)) {
+        const dx = h2.x - g.x, dy = h2.y - g.y, t = dx * Math.cos(a) + dy * Math.sin(a), perp = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a));
+        if (Math.abs(t) < nl && perp < 22) ignite(s2, h2.i, true);
+      }
+    }
+    if (jk !== RT8.jetKey) {
+      RT8.jetKey = jk;
+      RT8.jets = [];
+      for (const key in d.j) {
+        const [a, l] = d.j[key], g = GAL8[+key];
+        for (let t = 14; t <= l; t += 14) for (const sg of [1, -1]) RT8.jets.push({ x: g.x + Math.cos(a) * t * sg, y: g.y + Math.sin(a) * t * sg, r: 20 });
+      }
+    }
+    RT8.gt -= dt;
+    if (RT8.gt <= 0) {
+      RT8.gt = 0.2;
+      let nn = 0, ov = 0;
+      const bubbles = GAL8.filter((g) => bit3(d.on, g.i)).map((g) => [g.x, g.y, d.r[g.i]]).concat(RT8.jets.map((j) => [j.x, j.y, j.r]));
+      RT8.cl.fill(0);
+      for (const [bx, by, br] of bubbles) {
+        const i0 = Math.max(0, Math.floor((bx - br) / RES8)), i1 = Math.min(GW - 1, Math.floor((bx + br) / RES8)), j0 = Math.max(0, Math.floor((by - br) / RES8)), j1 = Math.min(GH - 1, Math.floor((by + br) / RES8));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+          const x = i * RES8 + RES8 / 2, y = j * RES8 + RES8 / 2;
+          if ((x - bx) ** 2 + (y - by) ** 2 < br * br && RT8.cl[j * GW + i] < 2) RT8.cl[j * GW + i]++;
+        }
+      }
+      for (let k = 0; k < RT8.cl.length; k++) {
+        if (RT8.cl[k]) nn++;
+        if (RT8.cl[k] > 1) ov++;
+      }
+      RT8.frac = nn / RT8.cl.length;
+      RT8.over = ov / RT8.cl.length;
+      s2.prog.fr8 = Math.max(s2.prog.fr8 || 0, Math.round(RT8.frac * 1e3));
+      if (!s2.prog.perc8 && RT8.frac > 0.25) {
+        const seen = new Uint8Array(GW * GH), st = [];
+        for (let j = 0; j < GH; j++) if (RT8.cl[j * GW]) {
+          seen[j * GW] = 1;
+          st.push(j * GW);
+        }
+        while (st.length) {
+          const k = st.pop(), i = k % GW, j = (k - i) / GW;
+          if (i === GW - 1) {
+            s2.prog.perc8 = 1;
+            emit("perc8");
+            break;
+          }
+          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const a = i + di, b = j + dj;
+            if (a < 0 || b < 0 || a >= GW || b >= GH) continue;
+            const kk = b * GW + a;
+            if (!seen[kk] && RT8.cl[kk]) {
+              seen[kk] = 1;
+              st.push(kk);
+            }
+          }
+        }
+      }
+    }
+  }
+  function power8(s2) {
+    const P0 = s2.prog.P8 || s2.base, fr = (s2.prog.fr8 || 0) / 1e3;
+    let m = Math.pow(1.2, n(s2, "lya8")) * (1 + T8.over * Math.min(0.3, RT8.over));
+    if (s2.prog.perc8) m *= 1.5;
+    if (did(s2, "qso8")) m *= 1.3;
+    if (did(s2, "hudf8")) m *= 1.3;
+    if (has(s2, "cmb8")) m *= 1.25;
+    m *= Math.pow(1.5, (s2.prog.endA ? 1 : 0) + (s2.prog.endB ? 1 : 0));
+    return P0 * (1 + T8.k * fr * fr * m);
+  }
+  var photMult = (s2) => (has(s2, "lyf8") ? 2 : 1) * (did(s2, "jades8") ? 1.5 : 1);
+  var photRate = (s2) => T8.photon * ((s2.prog.fr8 || 0) / 10) * photMult(s2) * Math.pow(1.3, n(s2, "lyb8"));
+  var B8 = (o) => ({ ch: 8, ...o });
+  var BUILD8 = [
+    B8({ id: "pop8", tier: 1, kind: "mult", cur: "phot", c0: 30, g: 1.75, req: () => true }),
+    B8({ id: "tank8", tier: 1, kind: "up", cur: "phot", c0: 80, g: 2.6, max: 8, req: (s2) => (s2.prog.ig8 || 0) >= 4 }),
+    B8({ id: "lab8", tier: 1, kind: "data", cur: "phot", c0: 200, g: 1.3, d: 6e19, req: (s2) => n(s2, "tank8") >= 1 }),
+    B8({ id: "wind8b", tier: 1, kind: "up", cur: "phot", c0: 600, g: 3.5, max: 5, maxAt: (s2) => 1 + s2.stage, req: (s2) => (s2.prog.ig8 || 0) >= 12 }),
+    B8({ id: "lya8", tier: 1, kind: "mult", cur: "phot", c0: 2500, g: 2.3, req: (s2) => s2.stage >= 1 }),
+    B8({ id: "auto8", tier: 2, kind: "auto", cur: "phot", c0: 4e4, g: 3, max: 5, req: R("auto8r") }),
+    B8({ id: "pump8", tier: 2, kind: "auto", cur: "phot", c0: 9e4, g: 3, max: 5, req: (s2) => n(s2, "auto8") >= 1 }),
+    B8({ id: "qfield8", tier: 2, kind: "up", cur: "phot", c0: 15e4, g: 3, max: 4, req: (s2) => s2.stage >= 3 && n(s2, "auto8") >= 1 }),
+    B8({ id: "lyb8", tier: 2, kind: "up", cur: "phot", c0: 3e5, g: 3, max: 5, req: (s2) => s2.stage >= 3 && n(s2, "pump8") >= 1 }),
+    B8({ id: "h21", tier: 2, kind: "data", cur: "phot", c0: 2e5, g: 1.3, d: 6e20, req: (s2) => s2.stage >= 3 })
+  ];
+  var Rr8 = (o) => ({ ch: 8, ...o });
+  var RESEARCH8 = [
+    Rr8({ id: "lyf8", cost: 2e22, req: (s2) => (s2.prog.ig8 || 0) >= 8 }),
+    // Fotony ×2
+    Rr8({ id: "wind8", cost: 8e22, req: (s2) => (s2.prog.jet8 || 0) >= 1 }),
+    // růst ×1,3, dosah kaskády +20 %
+    Rr8({ id: "auto8r", cost: 2e23, req: ST(2), lvl2: true }),
+    // hvězdotvorné vlny
+    Rr8({ id: "cmb8", cost: 6e23, req: ST(3) }),
+    // výkon ×1,25
+    Rr8({ id: "type4", cost: 25e23, req: (s2) => s2.stage >= 6, final: true })
+    // konec úseku
+  ];
+  var M8 = (o) => ({ ch: 8, view: "dawn", ...o });
+  var MISSIONS8 = [
+    M8({ id: "gnz8", cost: 2e46, dur: 100, at: [380, 260], req: (s2) => s2.stage >= 1 }),
+    // data ×2
+    M8({ id: "jades8", cost: 6e46, dur: 120, at: [700, 760], req: (s2) => s2.stage >= 2 }),
+    // Fotony ×1,5
+    M8({ id: "qso8", cost: 15e46, dur: 140, at: [1e3, 300], req: (s2) => s2.stage >= 3 }),
+    // výkon ×1,3
+    M8({ id: "h21m", cost: 4e47, dur: 150, at: [1250, 700], req: (s2) => s2.stage >= 4 }),
+    // data ×2
+    M8({ id: "hudf8", cost: 1e48, dur: 160, at: [1450, 220], req: (s2) => s2.stage >= 5 })
+    // výkon ×1,3
+  ];
+  var J8 = (id, when, kind) => ({ id, ch: 8, when, kind });
+  var pk = (s2) => s2.prog.pick || 0;
+  var JOURNAL8 = [
+    J8("r_l01", () => true),
+    J8("r_l02", (s2) => (s2.prog.ig8 || 0) >= 6),
+    J8("r_f2", (s2) => s2.stage >= 1 && s2.stT > 60, "fact"),
+    J8("r_a1", (s2) => pk(s2) === 1 && s2.stage >= 1 && s2.stT > 120),
+    J8("r_b1", (s2) => pk(s2) === 2 && s2.stage >= 1 && s2.stT > 120),
+    J8("r_l03", (s2) => s2.stage >= 2),
+    J8("r_l04", (s2) => (s2.prog.jet8 || 0) >= 1),
+    J8("r_f1", (s2) => s2.stage >= 2 && s2.stT > 200, "fact"),
+    J8("r_l05", (s2) => s2.stage >= 3),
+    J8("r_a2", (s2) => pk(s2) === 1 && s2.stage >= 3 && s2.stT > 120),
+    J8("r_b2", (s2) => pk(s2) === 2 && s2.stage >= 3 && s2.stT > 120),
+    J8("r_l06", (s2) => n(s2, "auto8") >= 1),
+    J8("r_l07", (s2) => !!s2.prog.perc8),
+    J8("r_l08", (s2) => s2.stage >= 4),
+    J8("r_f3", (s2) => s2.stage >= 4 && s2.stT > 150, "fact"),
+    J8("r_l09", (s2) => s2.stage >= 5),
+    J8("r_a3", (s2) => pk(s2) === 1 && s2.stage >= 5 && s2.stT > 120),
+    J8("r_b3", (s2) => pk(s2) === 2 && s2.stage >= 5 && s2.stT > 120),
+    J8("r_l10", (s2) => s2.stage >= 6)
+  ];
+  var CH8 = {
+    id: 8,
+    cur: "phot",
+    view: "dawn",
+    map: "dawn",
+    lvl2: 2,
+    price: T8.price,
+    goals: (s2) => T8.goals.map((g) => g * (s2.prog.P8 || s2.base)),
+    build: BUILD8,
+    research: RESEARCH8,
+    missions: MISSIONS8,
+    journal: JOURNAL8,
+    power: power8,
+    passive: photRate,
+    dataMult: (s2) => (did(s2, "gnz8") ? 2 : 1) * (did(s2, "h21m") ? 2 : 1),
+    onStart(s2) {
+      s2.prog.P8 = s2.base;
+      s2.res.phot = 0;
+      s2.res.data = Math.min(s2.res.data, 2e22);
+      s2.res.energy = Math.min(s2.res.energy, s2.base * T8.energyCapS);
+      dawn(s2);
+    },
+    effect(s2, id) {
+      const lv6 = n(s2, id);
+      if (id === "pop8") return `R\u016Fst bublin ${x103(Math.pow(1.2, lv6))} \u2192 ${x103(Math.pow(1.2, lv6 + 1))}`;
+      if (id === "tank8") return `Z\xE1sobn\xEDk z\xE1\u0159en\xED ${pumpMax(s2)} \u2192 ${pumpMax(s2) + T8.pumpLv}`;
+      if (id === "wind8b") return `Dosah kask\xE1dy ${x103(reachK(s2))} \u2192 ${x103(reachK(s2) + 0.1)}`;
+      if (id === "lya8") return `Sv\u011Btlo pr\u016Fhledn\xE9ho vesm\xEDru ${x103(Math.pow(1.2, lv6))} \u2192 ${x103(Math.pow(1.2, lv6 + 1))}`;
+      if (id === "auto8") return !lv6 ? "Galaxie se za\u010Dnou za\u017Eehovat samy" : `Hv\u011Bzdotvorn\xE9 vlny ${lv6} \u2192 ${lv6 + 1}`;
+      if (id === "pump8") return !lv6 ? "Bubliny rostou i bez pumpov\xE1n\xED rychleji" : `Automatick\xE9 pumpy ${lv6} \u2192 ${lv6 + 1}`;
+      if (id === "qfield8") return `Kvasary se probouzej\xED ${x103(1 + 0.5 * lv6)} \u2192 ${x103(1 + 0.5 * (lv6 + 1))} rychleji`;
+      if (id === "lyb8") return `Fotony ${x103(Math.pow(1.3, lv6))} \u2192 ${x103(Math.pow(1.3, lv6 + 1))}`;
+      return void 0;
+    },
+    botValue(s2, id) {
+      if (["pop8", "tank8", "wind8b", "lya8", "pump8", "qfield8", "lyb8"].includes(id)) return 0.5;
+      return void 0;
+    },
+    simStart(s2) {
+      s2.base = 1e45;
+      s2.res.data = 2e22;
+      s2.res.energy = 1e45 * 300;
+    }
+  };
+  var x103 = (v) => (Math.round(v * 100) / 100).toString().replace(".", ",") + "\xD7";
+
+  // src/chapters/ch9.ts
+  var T9 = {
+    goals: [1.3, 1.9, 3, 4.5, 7, 15],
+    // cíle stadií × výkon na startu (K ~4,05 → ~4,17); stadium k odkryje světla do 0,4 + 0,12·k poloměru
+    k: 0.012,
+    // výkon za odpovězené světlo (× P0 × váha)
+    w: { light: 1, amp: 2, voice: 4, hz: 6 },
+    chord: 0.2,
+    horizon: 1.3,
+    // souzvuk +20 % výkonu, celý horizont ×1,3
+    wave: 130,
+    waveLv: 35,
+    relay: 46,
+    relayLv: 12,
+    dir: 2.5,
+    cone: 0.42,
+    beat: 0.07,
+    beatK: 1.6,
+    glow: 2.5,
+    glowLv: 1,
+    cd: 1.4,
+    speed: 170,
+    echo: { light: 0.5, amp: 1, voice: 2, hz: 3 },
+    // Ozvěny/s za svítící světlo
+    burst: 5,
+    charge: 22,
+    hit: 1,
+    relayHit: 0.3,
+    // světlo odpoví až po nabití: 1 + charge·(vzdálenost) zásahů; zásah Vesperu 1, světla 0,5
+    energyCapS: 300,
+    price: { k: 1, g: 0 }
+  };
+  var CX9 = 800;
+  var CY9 = 500;
+  var HR9 = 440;
+  function rng3(seed) {
+    let t = seed >>> 0;
+    return () => {
+      t += 1831565813;
+      let r = Math.imul(t ^ t >>> 15, 1 | t);
+      r ^= r + Math.imul(r ^ r >>> 7, 61 | r);
+      return ((r ^ r >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var Rg2 = rng3(9900);
+  var NODES9 = [];
+  var add = (x, y, type, grp = -1) => NODES9.push({ i: NODES9.length, x, y, type, grp, f: Math.hypot(x - CX9, y - CY9) / HR9 });
+  for (let k = 0; k < 6e3 && NODES9.length < 150; k++) {
+    const r = Math.sqrt(0.02 + Rg2() * 0.86) * HR9, a = Rg2() * 6.283, x = CX9 + Math.cos(a) * r, y = CY9 + Math.sin(a) * r;
+    if (NODES9.every((n2) => Math.hypot(n2.x - x, n2.y - y) > 26)) add(x, y, Rg2() < 0.14 ? "amp" : "light");
+  }
+  var GROUPS9 = [];
+  for (let g = 0; g < 5; g++) {
+    const a = g / 5 * 6.283 + 0.4, r = HR9 * (0.42 + 0.09 * g), gx = CX9 + Math.cos(a) * r, gy = CY9 + Math.sin(a) * r, m = [];
+    for (let j = 0; j < 4 + g % 2; j++) {
+      const aa = j / (4 + g % 2) * 6.283 + Rg2(), rr2 = 34 + Rg2() * 22;
+      add(gx + Math.cos(aa) * rr2, gy + Math.sin(aa) * rr2, "voice", g);
+      m.push(NODES9.length - 1);
+    }
+    GROUPS9.push(m);
+  }
+  for (let k = 0; k < 40; k++) {
+    const a = k / 40 * 6.283;
+    add(CX9 + Math.cos(a) * HR9, CY9 + Math.sin(a) * HR9, "hz");
+  }
+  var HZ9 = NODES9.filter((n2) => n2.type === "hz").map((n2) => n2.i);
+  var bit4 = (str, i) => str.charCodeAt(i) === 49;
+  function setBit4(str, i, len) {
+    const a = str.padEnd(len, "0").split("");
+    a[i] = "1";
+    return a.join("");
+  }
+  var need = (nd) => 2 + Math.round(T9.charge * nd.f);
+  var reach9 = (s2) => Math.min(1.01, 0.4 + 0.12 * s2.stage);
+  var active = (s2, nd) => nd.type === "hz" ? s2.stage >= 5 : nd.f <= reach9(s2);
+  var isAns = (s2, i) => bit4(s2.ans.n, i);
+  var answered = (s2) => {
+    let k = 0;
+    for (let i = 0; i < s2.ans.n.length; i++) if (s2.ans.n.charCodeAt(i) === 49) k++;
+    return k;
+  };
+  var chordsDone = (s2) => GROUPS9.filter((_, g) => bit4(s2.ans.g, g)).length;
+  var RT9 = { ch: new Float32Array(NODES9.length), lit: new Float32Array(NODES9.length), hitT: new Float32Array(NODES9.length).fill(-9), hitW: new Int32Array(NODES9.length).fill(-1), resd: new Uint8Array(NODES9.length), waves: [], wid: 0, cd: 0, casc: 0, best: 0, lastB: 0, pulses: 0, botT: 0, res: 0 };
+  var waveR = (s2) => T9.wave + T9.waveLv * n(s2, "range9");
+  var relayR = (s2) => (T9.relay + T9.relayLv * n(s2, "range9")) * (has(s2, "far9") ? 1.3 : 1);
+  var glowT = (s2) => T9.glow + T9.glowLv * n(s2, "glow9");
+  var cdMax = (s2) => T9.cd / (1 + 0.25 * n(s2, "cd9"));
+  var beatOf = (s2) => s2.t % 7.3 / 7.3;
+  function onBeat(s2) {
+    const b = beatOf(s2), w = T9.beat * (has(s2, "rhy9") ? 2 : 1);
+    return b < w || b > 1 - w;
+  }
+  function send(s2, dir) {
+    if (RT9.cd > 0) return false;
+    const beat = onBeat(s2);
+    RT9.cd = cdMax(s2);
+    RT9.casc = 0;
+    RT9.waves.push({ id: ++RT9.wid, x: CX9, y: CY9, r: 0, max: waveR(s2) * (beat ? T9.beatK : 1) * (dir !== null ? T9.dir : 1), big: true, dir, beat });
+    emit("send9", beat ? "beat" : "", dir !== null ? 1 : 0);
+    return true;
+  }
+  function relay(s2, nd) {
+    const base = relayR(s2);
+    if (nd.type === "amp") RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: 0, max: base * 2, big: true, dir: null });
+    else if (nd.type !== "hz") RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: 0, max: base, big: false, dir: null });
+  }
+  function step9(s2, dt) {
+    RT9.cd = Math.max(0, RT9.cd - dt);
+    const b = beatOf(s2);
+    if (b < RT9.lastB) {
+      RT9.pulses++;
+      const au = s2.auto.auto9 === false ? 0 : n(s2, "auto9");
+      if (au && RT9.pulses % Math.max(1, 4 - au) === 0) {
+        RT9.casc = 0;
+        RT9.waves.push({ id: ++RT9.wid, x: CX9, y: CY9, r: 0, max: waveR(s2), big: true, dir: null });
+      }
+    }
+    RT9.lastB = b;
+    const glow2 = glowT(s2);
+    for (const w of RT9.waves) {
+      const r0 = w.r;
+      w.r += dt * T9.speed;
+      for (const nd of NODES9) {
+        if (!active(s2, nd)) continue;
+        const d = Math.hypot(nd.x - w.x, nd.y - w.y);
+        if (!(d > r0 && d <= w.r) || d < 2) continue;
+        if (w.dir !== null) {
+          let da = Math.atan2(nd.y - w.y, nd.x - w.x) - w.dir;
+          da = Math.atan2(Math.sin(da), Math.cos(da));
+          if (Math.abs(da) > T9.cone) continue;
+        }
+        const i = nd.i;
+        if (RT9.lit[i] > 0 && s2.t - RT9.hitT[i] < 0.15 && RT9.hitW[i] !== w.id && !RT9.resd[i]) {
+          RT9.resd[i] = 1;
+          RT9.lit[i] = glow2 * 2;
+          RT9.res++;
+          gain(s2, "echo", (s2.stage + 1) * (has(s2, "res9") ? 3 : 1));
+          emit("res9", String(i));
+          continue;
+        }
+        if (RT9.lit[i] > 0) continue;
+        RT9.hitT[i] = s2.t;
+        RT9.hitW[i] = w.id;
+        RT9.resd[i] = 0;
+        RT9.lit[i] = nd.type === "voice" ? glow2 * 3 : glow2;
+        RT9.casc++;
+        RT9.best = Math.max(RT9.best, RT9.casc);
+        if (!isAns(s2, i)) {
+          RT9.ch[i] += (w.big ? T9.hit : T9.relayHit) * (w.beat ? 2 : 1) * Math.pow(1.25, n(s2, "amp9"));
+          if (RT9.ch[i] >= need(nd)) {
+            s2.ans.n = setBit4(s2.ans.n, i, NODES9.length);
+            gain(s2, "echo", T9.burst * (s2.stage + 1) * T9.w[nd.type]);
+            emit("ans9", String(i));
+          }
+        }
+        relay(s2, nd);
+        if (n(s2, "relay9") && Math.random() < 0.2 * n(s2, "relay9")) RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: -T9.speed * 0.7, max: relayR(s2) * 0.7, big: false, dir: null });
+      }
+    }
+    RT9.waves = RT9.waves.filter((w) => w.r < w.max);
+    let inc = 0;
+    for (const nd of NODES9) if (RT9.lit[nd.i] > 0) {
+      RT9.lit[nd.i] -= dt;
+      inc += T9.echo[nd.type];
+    }
+    if (inc) gain(s2, "echo", inc * dt * echoMult(s2));
+    GROUPS9.forEach((m, g) => {
+      if (!bit4(s2.ans.g, g) && m.every((i) => RT9.lit[i] > 0)) {
+        s2.ans.g = setBit4(s2.ans.g, g, 5);
+        emit("chord9", String(g));
+      }
+    });
+    if (s2.stage >= 5 && HZ9.every((i) => RT9.lit[i] > 0)) {
+      if (!s2.prog.hzOn9) {
+        s2.prog.hzOn9 = 1;
+        s2.ans.hz = (s2.ans.hz || 0) + 1;
+        emit("hz9");
+      }
+    } else s2.prog.hzOn9 = 0;
+  }
+  var echoMult = (s2) => (did(s2, "sun9") ? 1.5 : 1) * (has(s2, "res9") ? 1.3 : 1);
+  function power9(s2) {
+    const P0 = s2.prog.P9 || s2.base;
+    let sum = 0;
+    for (const nd of NODES9) if (isAns(s2, nd.i)) sum += T9.w[nd.type];
+    let m = (1 + T9.chord * chordsDone(s2)) * (s2.ans.hz ? T9.horizon : 1) * Math.pow(1.2, n(s2, "amp9"));
+    if (did(s2, "m319")) m *= 1.3;
+    if (did(s2, "edge9")) m *= 1.3;
+    m *= Math.pow(1.5, (s2.prog.endA ? 1 : 0) + (s2.prog.endB ? 1 : 0));
+    return P0 * (1 + T9.k * sum * m);
+  }
+  var echoRate = (s2) => answered(s2) * 0.15 * echoMult(s2);
+  var B9 = (o) => ({ ch: 9, ...o });
+  var BUILD9 = [
+    B9({ id: "range9", tier: 1, kind: "up", cur: "echo", c0: 25, g: 2.4, max: 8, maxAt: (s2) => 2 + s2.stage, req: () => true }),
+    B9({ id: "glow9", tier: 1, kind: "up", cur: "echo", c0: 60, g: 2.5, max: 6, req: (s2) => answered(s2) >= 8 }),
+    B9({ id: "arch9", tier: 1, kind: "data", cur: "echo", c0: 150, g: 1.3, d: 8e20, req: (s2) => n(s2, "range9") >= 1 }),
+    B9({ id: "cd9", tier: 1, kind: "up", cur: "echo", c0: 400, g: 3, max: 5, req: (s2) => answered(s2) >= 25 }),
+    B9({ id: "amp9", tier: 1, kind: "mult", cur: "echo", c0: 1500, g: 2.3, req: (s2) => s2.stage >= 1 }),
+    B9({ id: "auto9", tier: 2, kind: "auto", cur: "echo", c0: 2e4, g: 3, max: 3, req: R("auto9r") }),
+    B9({ id: "relay9", tier: 2, kind: "up", cur: "echo", c0: 5e4, g: 3, max: 5, req: (s2) => n(s2, "auto9") >= 1 }),
+    B9({ id: "net9", tier: 2, kind: "data", cur: "echo", c0: 8e4, g: 1.3, d: 8e21, req: (s2) => s2.stage >= 3 })
+  ];
+  var Rr9 = (o) => ({ ch: 9, ...o });
+  var RESEARCH9 = [
+    Rr9({ id: "rhy9", cost: 2e23, req: (s2) => answered(s2) >= 10 }),
+    // okno rytmu 2× širší
+    Rr9({ id: "res9", cost: 6e23, req: (s2) => RT9.res >= 1 || s2.stage >= 1 }),
+    // rezonance dává 3× víc
+    Rr9({ id: "auto9r", cost: 15e23, req: ST(2), lvl2: true }),
+    // ozvěna Vesperu
+    Rr9({ id: "far9", cost: 5e24, req: ST(3) }),
+    // světla předají vlnu o 30 % dál
+    Rr9({ id: "ans9", cost: 2e25, req: (s2) => s2.stage >= 6, final: true })
+    // Odpověď – teplý konec
+  ];
+  var M9 = (o) => ({ ch: 9, view: "echo", ...o });
+  var MISSIONS9 = [
+    M9({ id: "sun9", cost: 1e47, dur: 100, at: [CX9 - 120, CY9 + 90], req: (s2) => s2.stage >= 1 }),
+    // Ozvěny ×1,5
+    M9({ id: "kel9", cost: 3e47, dur: 120, at: [CX9 + 200, CY9 - 160], req: (s2) => s2.stage >= 2 }),
+    // data ×2
+    M9({ id: "m319", cost: 8e47, dur: 140, at: [CX9 - 260, CY9 - 220], req: (s2) => s2.stage >= 3 }),
+    // výkon ×1,3
+    M9({ id: "edge9", cost: 2e48, dur: 160, at: [CX9 + 330, CY9 + 250], req: (s2) => s2.stage >= 5 })
+    // výkon ×1,3
+  ];
+  var J9 = (id, when, kind) => ({ id, ch: 9, when, kind });
+  var JOURNAL9 = [
+    J9("h_l01", () => true),
+    J9("h_l02", (s2) => answered(s2) >= 15),
+    J9("h_f2", (s2) => s2.stage >= 1 && s2.stT > 60, "fact"),
+    J9("h_l03", (s2) => s2.stage >= 1 && s2.stT > 120),
+    J9("h_l04", (s2) => s2.stage >= 2),
+    J9("h_l05", (s2) => chordsDone(s2) >= 1),
+    J9("h_f1", (s2) => s2.stage >= 3 && s2.stT > 60, "fact"),
+    J9("h_l06", (s2) => did(s2, "sun9")),
+    J9("h_l07", (s2) => s2.stage >= 3 && s2.stT > 180),
+    J9("h_l08", (s2) => s2.stage >= 4),
+    J9("h_f3", (s2) => s2.stage >= 4 && s2.stT > 150, "fact"),
+    J9("h_l09", (s2) => s2.stage >= 5),
+    J9("h_l10", (s2) => (s2.ans.hz || 0) >= 1 || s2.stage >= 6)
+  ];
+  var CH9 = {
+    id: 9,
+    cur: "echo",
+    view: "echo",
+    map: "echo",
+    lvl2: 2,
+    price: T9.price,
+    goals: (s2) => T9.goals.map((g) => g * (s2.prog.P9 || s2.base)),
+    build: BUILD9,
+    research: RESEARCH9,
+    missions: MISSIONS9,
+    journal: JOURNAL9,
+    power: power9,
+    passive: echoRate,
+    dataMult: (s2) => did(s2, "kel9") ? 2 : 1,
+    onStart(s2) {
+      s2.prog.P9 = s2.base;
+      s2.res.echo = 0;
+      s2.res.data = Math.min(s2.res.data, 2e23);
+      s2.res.energy = Math.min(s2.res.energy, s2.base * T9.energyCapS);
+    },
+    effect(s2, id) {
+      const lv6 = n(s2, id);
+      if (id === "range9") return `Dosah vlny ${Math.round(waveR(s2))} \u2192 ${Math.round(waveR(s2) + T9.waveLv)}`;
+      if (id === "glow9") return `Sv\u011Btla sv\xEDt\xED ${glowT(s2).toFixed(1).replace(".", ",")} s \u2192 ${(glowT(s2) + T9.glowLv).toFixed(1).replace(".", ",")} s`;
+      if (id === "cd9") return `Dob\xEDjen\xED vlny ${cdMax(s2).toFixed(2).replace(".", ",")} s \u2192 ${(T9.cd / (1 + 0.25 * (lv6 + 1))).toFixed(2).replace(".", ",")} s`;
+      if (id === "amp9") return `S\xEDla odpov\u011Bdi ${x104(Math.pow(1.2, lv6))} \u2192 ${x104(Math.pow(1.2, lv6 + 1))}, nab\xEDjen\xED ${x104(Math.pow(1.25, lv6))} \u2192 ${x104(Math.pow(1.25, lv6 + 1))}`;
+      if (id === "auto9") return !lv6 ? "Vesper za\u010Dne vys\xEDlat s\xE1m v rytmu pulsu" : `Ozv\u011Bna Vesperu ${lv6} \u2192 ${lv6 + 1}`;
+      if (id === "relay9") return `Druh\xE1 vlna ze sv\u011Btla ${lv6 * 20} % \u2192 ${(lv6 + 1) * 20} %`;
+      return void 0;
+    },
+    botValue(s2, id) {
+      if (["range9", "glow9", "cd9", "amp9", "relay9"].includes(id)) return 0.5;
+      return void 0;
+    },
+    simStart(s2) {
+      s2.base = 1e46;
+      s2.res.data = 2e23;
+      s2.res.energy = 1e46 * 300;
+    }
+  };
+  var x104 = (v) => (Math.round(v * 100) / 100).toString().replace(".", ",") + "\xD7";
+
   // src/core/defs.ts
-  var CHAPTERS = [CH1, CH2, CH3, CH4, CH5, CH6, CH7];
+  var CHAPTERS = [CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9];
   var LAST_CH = CHAPTERS.length;
   var stagesOf = (s2) => chOf(s2).goals(s2).length;
   var BUILD = CHAPTERS.flatMap((c) => c.build);
@@ -2523,7 +3191,7 @@
   ];
 
   // src/core/engine.ts
-  var K = (P2) => (Math.log10(Math.max(P2, 1)) - 6) / 10;
+  var K2 = (P2) => (Math.log10(Math.max(P2, 1)) - 6) / 10;
   var chDef = chOf;
   var power = (s2) => chOf(s2).power(s2);
   var passive = (s2) => chOf(s2).passive(s2);
@@ -2682,7 +3350,7 @@
     s2.res.data += dataRate(s2) * dt;
     const ps = C.passive(s2);
     if (ps > 0) gain(s2, C.cur, ps * dt);
-    for (const c of ["ore", "plasma", "mass", "sails", "streams", "fil", "spec"]) {
+    for (const c of ["ore", "plasma", "mass", "sails", "streams", "fil", "spec", "phot", "echo"]) {
       const k = Math.min(1, dt * 0.35);
       RT.rate[c] = RT.rate[c] * (1 - k) + RT.inc[c] / Math.max(dt, 1e-3) * k;
       RT.inc[c] = 0;
@@ -3030,12 +3698,12 @@
     up() {
       this.stroke = null;
     },
-    update(s2, dt, M8) {
+    update(s2, dt, M10) {
       this.rt += dt;
       this.rot = 0.07 * Math.sin(this.rt * 0.05);
       this.pop = Math.max(0, this.pop - dt);
       this.flash = Math.max(0, this.flash - dt);
-      const laser2 = M8.down && !this.over && this.stroke;
+      const laser2 = M10.down && !this.over && this.stroke;
       const L = lv(s2, "cool"), hr = 0.3 * Math.pow(0.8, L), cr = 0.42 * Math.pow(1.25, L);
       if (laser2) {
         this.heat += hr * dt;
@@ -3048,9 +3716,9 @@
       } else this.heat = Math.max(0, this.heat - cr * dt);
       if (this.over && this.heat < 0.3) this.over = false;
       if (laser2 && this.stroke) {
-        const bw = 6 + lv(s2, "beam") * 3.5, dx = M8.x - M8.px, dy = M8.y - M8.py, steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
+        const bw = 6 + lv(s2, "beam") * 3.5, dx = M10.x - M10.px, dy = M10.y - M10.py, steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
         for (let k2 = 0; k2 <= steps; k2++) {
-          const x = M8.px + dx * k2 / steps, y = M8.py + dy * k2 / steps;
+          const x = M10.px + dx * k2 / steps, y = M10.py + dy * k2 / steps;
           for (const v of this.veins) {
             if (v.fade < 1 || v.dead) continue;
             for (let i = 0; i < v.cut.length; i++) {
@@ -3060,7 +3728,7 @@
             }
           }
         }
-        if (rnd() < 0.4) sparks(M8.x, M8.y, 1, "#ffcc88", 70);
+        if (rnd() < 0.4) sparks(M10.x, M10.y, 1, "#ffcc88", 70);
       }
       for (const v of this.veins) {
         v.fade = Math.min(1, v.fade + dt * 1.5);
@@ -3165,24 +3833,24 @@
       sparks(PX, PY, 14, "#8ef0c8", 110);
     },
     // ---- bot pro simulaci: táhne laser po nejbližší žíle, hlídá teplotu ----
-    bot(s2, dt, M8) {
-      M8.px = M8.x;
-      M8.py = M8.y;
+    bot(s2, dt, M10) {
+      M10.px = M10.x;
+      M10.py = M10.y;
       if (this.over || this.heat > 0.88) {
-        if (M8.down) {
-          M8.down = false;
+        if (M10.down) {
+          M10.down = false;
           this.up();
         }
         return;
       }
-      if (!M8.down && this.heat > 0.25 && this.botRest) return;
+      if (!M10.down && this.heat > 0.25 && this.botRest) return;
       this.botRest = false;
       let tgt = null, bd = 1e9;
       for (const v of this.veins) {
         if (v.fade < 1 || v.dead) continue;
         for (let i = 0; i < v.cut.length; i++) {
           if (v.cut[i]) continue;
-          const a = this.wp(v.pts[i]), b = this.wp(v.pts[i + 1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dd = Math.hypot(mx - M8.x, my - M8.y);
+          const a = this.wp(v.pts[i]), b = this.wp(v.pts[i + 1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dd = Math.hypot(mx - M10.x, my - M10.y);
           if (dd < bd) {
             bd = dd;
             tgt = [mx, my];
@@ -3190,39 +3858,39 @@
         }
       }
       if (!tgt) {
-        if (M8.down) {
-          M8.down = false;
+        if (M10.down) {
+          M10.down = false;
           this.up();
         }
         return;
       }
-      if (!M8.down) {
-        M8.down = true;
-        M8.x = tgt[0];
-        M8.y = tgt[1];
-        M8.px = M8.x;
-        M8.py = M8.y;
+      if (!M10.down) {
+        M10.down = true;
+        M10.x = tgt[0];
+        M10.y = tgt[1];
+        M10.px = M10.x;
+        M10.py = M10.y;
         this.down(s2);
         return;
       }
-      const step = 700 * dt, dx = tgt[0] - M8.x, dy = tgt[1] - M8.y, d = Math.hypot(dx, dy) || 1;
-      M8.x += dx / d * Math.min(step, d);
-      M8.y += dy / d * Math.min(step, d);
+      const step = 700 * dt, dx = tgt[0] - M10.x, dy = tgt[1] - M10.y, d = Math.hypot(dx, dy) || 1;
+      M10.x += dx / d * Math.min(step, d);
+      M10.y += dy / d * Math.min(step, d);
       if (this.heat > 0.8) this.botRest = true;
     },
     cursor() {
       return "crosshair";
     },
     // ---------- kresba ----------
-    draw(c, s2, v, M8) {
+    draw(c, s2, v, M10) {
       if (!tex) tex = makeTex();
-      const T8 = v.T, li = layerIdx(s2), lay = LAYERS[li];
+      const T10 = v.T, li = layerIdx(s2), lay = LAYERS[li];
       const sun = c.createRadialGradient(-200, -300, 0, -200, -300, 1500);
       sun.addColorStop(0, "rgba(150,190,255,.20)");
       sun.addColorStop(1, "rgba(150,190,255,0)");
       c.fillStyle = sun;
       c.fillRect(-400, -400, 2400, 1800);
-      drawGens(c, s2, T8, false);
+      drawGens(c, s2, T10, false);
       const halo = c.createRadialGradient(CX, CY, RA * 0.8, CX, CY, RA * 1.6);
       halo.addColorStop(0, "rgba(170,200,255,.05)");
       c.fillStyle = halo;
@@ -3259,11 +3927,11 @@
         c.fillStyle = lg;
         c.fillRect(CX - RA * 1.3, CY - RA * 1.3, RA * 2.6, RA * 2.6);
       }
-      drawFields(c, s2, T8, this.rot);
+      drawFields(c, s2, T10, this.rot);
       c.lineCap = "round";
       c.lineJoin = "round";
       for (const vn of this.veins) {
-        const al = vn.fade * (1 - vn.dead / 0.9), pul = 0.75 + 0.25 * Math.sin(T8 * 3 + vn.ph), col = vn.rich ? lay.rich : lay.c;
+        const al = vn.fade * (1 - vn.dead / 0.9), pul = 0.75 + 0.25 * Math.sin(T10 * 3 + vn.ph), col = vn.rich ? lay.rich : lay.c;
         for (let i = 0; i < vn.cut.length; i++) {
           const a = this.wp(vn.pts[i]), b = this.wp(vn.pts[i + 1]);
           c.beginPath();
@@ -3295,7 +3963,7 @@
         c.stroke();
         c.restore();
       }
-      drawGens(c, s2, T8, true);
+      drawGens(c, s2, T10, true);
       for (const ch of this.chunks) {
         c.save();
         c.translate(ch.x, ch.y);
@@ -3343,7 +4011,7 @@
       }
       drawPlat(c, s2, this);
       if (v.passive) return;
-      if (M8.down && !this.over && this.stroke) {
+      if (M10.down && !this.over && this.stroke) {
         const bw = 6 + lv(s2, "beam") * 3.5, fl = 0.85 + rnd() * 0.15;
         c.save();
         c.globalCompositeOperation = "lighter";
@@ -3352,29 +4020,29 @@
         c.lineWidth = bw * 1.8;
         c.beginPath();
         c.moveTo(PX + 12, PY - 5);
-        c.lineTo(M8.x, M8.y);
+        c.lineTo(M10.x, M10.y);
         c.stroke();
         c.strokeStyle = `rgba(255,225,180,${0.9 * fl})`;
         c.lineWidth = 1.8;
         c.stroke();
-        const gr = c.createRadialGradient(M8.x, M8.y, 0, M8.x, M8.y, bw * 2.4);
+        const gr = c.createRadialGradient(M10.x, M10.y, 0, M10.x, M10.y, bw * 2.4);
         gr.addColorStop(0, "rgba(255,240,210,.9)");
         gr.addColorStop(1, "rgba(255,140,60,0)");
         c.fillStyle = gr;
         c.beginPath();
-        c.arc(M8.x, M8.y, bw * 2.4, 0, 7);
+        c.arc(M10.x, M10.y, bw * 2.4, 0, 7);
         c.fill();
         c.restore();
       }
-      if (M8.inside || M8.down) {
+      if (M10.inside || M10.down) {
         c.lineWidth = 2.5;
         c.strokeStyle = "rgba(255,255,255,.08)";
         c.beginPath();
-        c.arc(M8.x, M8.y, 16, 0, 7);
+        c.arc(M10.x, M10.y, 16, 0, 7);
         c.stroke();
         c.strokeStyle = this.over ? "#ff6b5a" : this.heat > 0.7 ? "#ffb35c" : "#8ef0c8";
         c.beginPath();
-        c.arc(M8.x, M8.y, 16, -Math.PI / 2, -Math.PI / 2 + this.heat * 6.283);
+        c.arc(M10.x, M10.y, 16, -Math.PI / 2, -Math.PI / 2 + this.heat * 6.283);
         c.stroke();
       }
     }
@@ -3388,10 +4056,10 @@
     c.closePath();
   }
   function makeTex() {
-    const S3 = Math.ceil(RA * 2.4 * 1.5), cv = document.createElement("canvas");
-    cv.width = cv.height = S3;
-    const g = cv.getContext("2d"), k = S3 / 2.4;
-    g.translate(S3 / 2, S3 / 2);
+    const S5 = Math.ceil(RA * 2.4 * 1.5), cv = document.createElement("canvas");
+    cv.width = cv.height = S5;
+    const g = cv.getContext("2d"), k = S5 / 2.4;
+    g.translate(S5 / 2, S5 / 2);
     g.scale(k, k);
     g.beginPath();
     for (let i = 0; i <= 160; i++) {
@@ -3491,11 +4159,11 @@
     const x = Math.sin(i * 91.7 + 13.1) * 43758.5453;
     return x - Math.floor(x);
   }
-  function drawFields(c, s2, T8, rot) {
+  function drawFields(c, s2, T10, rot) {
     const f = Math.min(lv(s2, "field"), 40);
     for (let i = 0; i < f; i++) {
       const a = hash(i) * 6.283 + rot, r = RA * (0.25 + 0.55 * Math.sqrt(hash(i + 50)));
-      const x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r * 0.92, gl = Math.max(0, Math.sin(T8 * 0.8 + i * 1.7));
+      const x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r * 0.92, gl = Math.max(0, Math.sin(T10 * 0.8 + i * 1.7));
       c.save();
       c.translate(x, y);
       c.rotate(a * 0.3 + 0.4);
@@ -3509,13 +4177,13 @@
       c.restore();
     }
   }
-  function drawGens(c, s2, T8, front) {
+  function drawGens(c, s2, T10, front) {
     const fm = Math.min(lv(s2, "farm"), 48);
     for (let i = 0; i < fm; i++) {
-      const a = i * 2.39996 + T8 * (0.05 + hash(i) * 0.02), z = Math.sin(a);
+      const a = i * 2.39996 + T10 * (0.05 + hash(i) * 0.02), z = Math.sin(a);
       if (z > 0 !== front) continue;
       const rr2 = RA * (1.32 + 0.12 * hash(i + 7)), x = CX + Math.cos(a) * rr2, y = CY - 30 + z * rr2 * 0.28 + (hash(i + 3) - 0.5) * 14;
-      const sh = Math.pow(Math.max(0, Math.sin(a * 1.5 + T8 * 0.6 + i)), 6), al = front ? 1 : 0.4, sz = front ? 5.5 : 3.6;
+      const sh = Math.pow(Math.max(0, Math.sin(a * 1.5 + T10 * 0.6 + i)), 6), al = front ? 1 : 0.4, sz = front ? 5.5 : 3.6;
       c.save();
       c.translate(x, y);
       c.rotate(0.6 + Math.sin(a) * 0.4);
@@ -3538,7 +4206,7 @@
     if (front) return;
     const st = Math.min(lv(s2, "statite"), 80);
     for (let i = 0; i < st; i++) {
-      const a = -2.5 + hash(i + 11) * 1.6 + Math.sin(T8 * 0.2 + i) * 0.01, r = 900 + hash(i + 23) * 90;
+      const a = -2.5 + hash(i + 11) * 1.6 + Math.sin(T10 * 0.2 + i) * 0.01, r = 900 + hash(i + 23) * 90;
       const x = CX - 300 + Math.cos(a) * r * 0.9, y = CY + 420 + Math.sin(a) * r * 0.75;
       c.fillStyle = `rgba(255,230,180,${0.4 + 0.4 * hash(i)})`;
       c.beginPath();
@@ -3576,14 +4244,14 @@
     g.drawImage(I, 0, 0, px, px);
     return sprC[id] = cv;
   }
-  function drawPic(c, st, cx, cy, Rs, T8, alpha) {
+  function drawPic(c, st, cx, cy, Rs, T10, alpha) {
     const [k, f] = PIC(st), I = img(k);
     if (!I || alpha <= 0) return false;
-    const h2 = Rs / f * (st === 4 ? 1 + 0.012 * Math.sin(T8 * 0.45) : 1);
+    const h2 = Rs / f * (st === 4 ? 1 + 0.012 * Math.sin(T10 * 0.45) : 1);
     c.save();
     c.globalAlpha = alpha;
     c.translate(cx, cy);
-    c.rotate(T8 * (st >= 5 ? 0.02 : 6e-3));
+    c.rotate(T10 * (st >= 5 ? 0.02 : 6e-3));
     c.drawImage(I, -h2, -h2, h2 * 2, h2 * 2);
     c.restore();
     return true;
@@ -3656,8 +4324,8 @@
       const r = g.rings[d.ring];
       return [CX2 + Math.cos(d.a) * r, CY2 + Math.sin(d.a) * r];
     },
-    ringAt(g, M8) {
-      const d = Math.hypot(M8.x - CX2, M8.y - CY2);
+    ringAt(g, M10) {
+      const d = Math.hypot(M10.x - CX2, M10.y - CY2);
       let best = -1, bd = 22;
       g.rings.forEach((r, i) => {
         if (Math.abs(d - r) < bd) {
@@ -3678,9 +4346,9 @@
       return 0.13 + 0.035 * lv2(s2, "jet");
     },
     reach: 0.9,
-    apex(L, g, T8) {
+    apex(L, g, T10) {
       if (L.held) return [L.hx, L.hy];
-      const h2 = g.Rs * (1.3 + 0.6 * L.grow) + Math.sin(T8 * 3 + L.ph) * 2;
+      const h2 = g.Rs * (1.3 + 0.6 * L.grow) + Math.sin(T10 * 3 + L.ph) * 2;
       return [CX2 + Math.cos(L.a) * h2, CY2 + Math.sin(L.a) * h2];
     },
     tension(L, g) {
@@ -3704,17 +4372,17 @@
       }
       return best;
     },
-    down(s2, M8) {
+    down(s2, M10) {
       const g = this.geo(s2);
       this.launchT = 0;
       for (const L of this.loops) {
         if (L.grow < 0.25) continue;
         const p = this.apex(L, g, 0);
-        if (Math.hypot(M8.x - p[0], M8.y - p[1]) < 38) {
+        if (Math.hypot(M10.x - p[0], M10.y - p[1]) < 38) {
           this.grab = L;
           L.held = true;
-          L.hx = M8.x;
-          L.hy = M8.y;
+          L.hx = M10.x;
+          L.hy = M10.y;
           return;
         }
       }
@@ -3771,7 +4439,7 @@
       this.combo = 0;
       this.cmes.push({ a: L.a, front: this.geo(s2).Rs, hit: 0 });
     },
-    syncDots(s2, g, M8) {
+    syncDots(s2, g, M10) {
       if (this.lastN < 0) {
         this.lastN = s2.n;
       }
@@ -3781,11 +4449,11 @@
       const fromHand = this.manual > 0;
       while (alive < target) {
         let ring = rnd() * 3 | 0, a = rnd() * 6.283, fly = 0, sx2 = 0, sy = 0;
-        if (fromHand && M8.down) {
-          const ri = this.ringAt(g, M8);
+        if (fromHand && M10.down) {
+          const ri = this.ringAt(g, M10);
           if (ri >= 0) {
             ring = ri;
-            a = Math.atan2(M8.y - CY2, M8.x - CX2) + (rnd() - 0.5) * 0.15;
+            a = Math.atan2(M10.y - CY2, M10.x - CX2) + (rnd() - 0.5) * 0.15;
           }
         } else if (this.fact.length && s2.n > this.lastN) {
           const f = this.fact[rnd() * this.fact.length | 0];
@@ -3813,7 +4481,7 @@
       this.manual = Math.max(0, this.manual - 1);
       this.lastN = s2.n;
     },
-    update(s2, dt, M8) {
+    update(s2, dt, M10) {
       const tR = look(s2).R;
       this.Rd = this.Rd ? this.Rd + (tR - this.Rd) * (1 - Math.exp(-dt * 0.3)) : tR;
       const g = this.geo(s2);
@@ -3824,18 +4492,18 @@
         f.a += 0.05 * dt;
         f.t = (f.t + dt * 0.4) % 1;
       }
-      if (M8.down && !this.grab) {
-        const ri = this.ringAt(g, M8);
+      if (M10.down && !this.grab) {
+        const ri = this.ringAt(g, M10);
         this.launchT -= dt;
         if (ri >= 0 && this.launchT <= 0) {
           if (buy(s2, "kol", 1)) {
             this.manual = 2;
             this.launchT = 0.1;
-            sparks(M8.x, M8.y, 4, "#ffd27a", 70);
+            sparks(M10.x, M10.y, 4, "#ffd27a", 70);
           }
         }
       }
-      this.syncDots(s2, g, M8);
+      this.syncDots(s2, g, M10);
       for (const c of this.dots) {
         c.a += 0.45 * Math.pow(g.rings[0] / g.rings[c.ring], 1.5) * dt;
         if (c.fly) c.fly = Math.max(0, c.fly - dt);
@@ -3854,10 +4522,10 @@
         L.life += dt;
         if (!L.held) L.grow = Math.min(1, L.grow + dt / 2.2);
         if (L.held) {
-          L.hx = M8.x;
-          L.hy = M8.y;
+          L.hx = M10.x;
+          L.hy = M10.y;
           if (this.tension(L, g) > this.snapAt(s2)) {
-            ftxt(M8.x, M8.y - 18, "Smy\u010Dka praskla!", "#ff6b5a");
+            ftxt(M10.x, M10.y - 18, "Smy\u010Dka praskla!", "#ff6b5a");
             this.grab = null;
             L.held = false;
             this.cme(s2, L);
@@ -3875,34 +4543,34 @@
       }
       this.loops = this.loops.filter((L) => !L.dead);
       const maxR = g.rings[2] * 1.35, vis = Math.max(1, this.dots.length);
-      for (const J8 of this.jets) {
-        J8.t += dt;
-        const prev = J8.front;
-        J8.front += (maxR - g.Rs) / 0.6 * dt;
+      for (const J10 of this.jets) {
+        J10.t += dt;
+        const prev = J10.front;
+        J10.front += (maxR - g.Rs) / 0.6 * dt;
         for (const c of this.dots) {
-          if (c.dying || c.fly || c.jid === J8.id) continue;
+          if (c.dying || c.fly || c.jid === J10.id) continue;
           const r = g.rings[c.ring];
-          if (r > prev && r <= J8.front && Math.abs(angDiff(c.a, J8.a)) < J8.w) {
-            c.jid = J8.id;
+          if (r > prev && r <= J10.front && Math.abs(angDiff(c.a, J10.a)) < J10.w) {
+            c.jid = J10.id;
             c.glow = 1;
-            J8.hits++;
-            if (J8.hits % 3 === 1) {
+            J10.hits++;
+            if (J10.hits % 3 === 1) {
               const p = this.pos(c, g);
               sparks(p[0], p[1], 3, "#dffcf0", 60);
             }
           }
         }
-        if (J8.front >= maxR && !J8.done) {
-          J8.done = true;
-          const share = J8.hits / vis;
-          const v = flareGain(s2, J8.pw, share);
+        if (J10.front >= maxR && !J10.done) {
+          J10.done = true;
+          const share = J10.hits / vis;
+          const v = flareGain(s2, J10.pw, share);
           gain(s2, "plasma", v);
-          const x = CX2 + Math.cos(J8.a) * g.rings[2] * 1.15, y = CY2 + Math.sin(J8.a) * g.rings[2] * 1.15;
-          ftxt(x, y - 10, `${J8.txt} +${mass(v)}`, J8.col);
-          if (J8.hits) ftxt(x, y + 10, `nabito ${count(Math.round(J8.hits * Math.max(1, s2.n / vis)))} kolektor\u016F`, "#9aa6bd");
+          const x = CX2 + Math.cos(J10.a) * g.rings[2] * 1.15, y = CY2 + Math.sin(J10.a) * g.rings[2] * 1.15;
+          ftxt(x, y - 10, `${J10.txt} +${mass(v)}`, J10.col);
+          if (J10.hits) ftxt(x, y + 10, `nabito ${count(Math.round(J10.hits * Math.max(1, s2.n / vis)))} kolektor\u016F`, "#9aa6bd");
         }
       }
-      this.jets = this.jets.filter((J8) => J8.t < 1.1);
+      this.jets = this.jets.filter((J10) => J10.t < 1.1);
       for (const C of this.cmes) {
         C.front += (maxR - g.Rs) * dt;
         for (const c of this.dots) {
@@ -3921,65 +4589,65 @@
       this.cmes = this.cmes.filter((C) => !C.done);
     },
     // ---- bot: vypouští, chytá zralé smyčky a pouští je v zeleném pásmu k hustému roji ----
-    bot(s2, dt, M8) {
+    bot(s2, dt, M10) {
       const g = this.geo(s2);
-      M8.px = M8.x;
-      M8.py = M8.y;
+      M10.px = M10.x;
+      M10.py = M10.y;
       if (this.grab) {
         const L2 = this.grab, [z0, z1] = this.zone(s2), t = (z0 + z1) / 2;
         const dir = L2.autoDir ?? (L2.autoDir = this.densest(L2.a, s2)), dist = g.Rs * 1.3 + t * g.Rs * 2.9;
         const tx2 = CX2 + Math.cos(dir) * dist, ty = CY2 + Math.sin(dir) * dist;
-        const dx = tx2 - M8.x, dy = ty - M8.y, d = Math.hypot(dx, dy);
+        const dx = tx2 - M10.x, dy = ty - M10.y, d = Math.hypot(dx, dy);
         if (d > 4) {
           const m = Math.min(d, 900 * dt);
-          M8.x += dx / d * m;
-          M8.y += dy / d * m;
+          M10.x += dx / d * m;
+          M10.y += dy / d * m;
           return;
         }
-        M8.down = false;
+        M10.down = false;
         this.up(s2);
         return;
       }
       const L = this.loops.find((l) => l.grow >= 0.95 && !l.held);
       if (L) {
         const p = this.apex(L, g, 0);
-        if (M8.down) {
-          M8.down = false;
+        if (M10.down) {
+          M10.down = false;
           this.up(s2);
         }
-        M8.x = p[0];
-        M8.y = p[1];
-        M8.down = true;
-        this.down(s2, M8);
+        M10.x = p[0];
+        M10.y = p[1];
+        M10.down = true;
+        this.down(s2, M10);
         if (this.grab) this.grab.autoDir = void 0;
         return;
       }
       if (s2.res.plasma - (this.reserve || 0) >= colCost(s2) * salvo(s2)) {
         const a = s2.t * 0.7 % 6.283, r = g.rings[Math.floor(s2.t / 3) % 3];
-        M8.x = CX2 + Math.cos(a) * r;
-        M8.y = CY2 + Math.sin(a) * r;
-        if (!M8.down) {
-          M8.down = true;
-          this.down(s2, M8);
+        M10.x = CX2 + Math.cos(a) * r;
+        M10.y = CY2 + Math.sin(a) * r;
+        if (!M10.down) {
+          M10.down = true;
+          this.down(s2, M10);
         }
-      } else if (M8.down) {
-        M8.down = false;
+      } else if (M10.down) {
+        M10.down = false;
         this.up(s2);
       }
     },
-    cursor(s2, M8) {
+    cursor(s2, M10) {
       if (this.grab) return "grabbing";
       const g = this.geo(s2);
       for (const L of this.loops) {
         if (L.grow < 0.25) continue;
         const p = this.apex(L, g, 0);
-        if (Math.hypot(M8.x - p[0], M8.y - p[1]) < 38) return "grab";
+        if (Math.hypot(M10.x - p[0], M10.y - p[1]) < 38) return "grab";
       }
-      return this.ringAt(g, M8) >= 0 ? "copy" : "crosshair";
+      return this.ringAt(g, M10) >= 0 ? "copy" : "crosshair";
     },
     // ---------- kresba ----------
-    draw(c, s2, v, M8) {
-      const g = this.geo(s2), T8 = v.T, Lk = look(s2);
+    draw(c, s2, v, M10) {
+      const g = this.geo(s2), T10 = v.T, Lk = look(s2);
       const shell = Math.max(0, Math.min(1, (Math.log10(Math.max(1e-20, s2.n * colArea(s2))) + 14) / 14));
       const sh = this.shake ? (rnd() - 0.5) * 6 * this.shake : 0;
       const cx = CX2 + sh, cy = CY2 + sh * 0.7, Rs = g.Rs;
@@ -3995,7 +4663,7 @@
           c.stroke();
         }
       });
-      const hov = this.grab || v.passive ? -1 : this.ringAt(g, M8);
+      const hov = this.grab || v.passive ? -1 : this.ringAt(g, M10);
       if (hov >= 0) {
         c.strokeStyle = "rgba(242,166,90,.38)";
         c.lineWidth = 2;
@@ -4015,7 +4683,7 @@
       c.save();
       c.globalCompositeOperation = "lighter";
       for (let i = 0; i < 9; i++) {
-        const a = i / 9 * 6.283 + T8 * 0.02 + Math.sin(T8 * 0.3 + i) * 0.1, d = Rs * (1.05 + 0.12 * Math.sin(T8 * 0.5 + i * 2.1)), r2 = Rs * (0.55 + 0.2 * Math.sin(T8 * 0.4 + i));
+        const a = i / 9 * 6.283 + T10 * 0.02 + Math.sin(T10 * 0.3 + i) * 0.1, d = Rs * (1.05 + 0.12 * Math.sin(T10 * 0.5 + i * 2.1)), r2 = Rs * (0.55 + 0.2 * Math.sin(T10 * 0.4 + i));
         const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, cg = c.createRadialGradient(x, y, 0, x, y, r2);
         cg.addColorStop(0, `rgba(${gl},${0.14 * vis})`);
         cg.addColorStop(1, `rgba(${gl},0)`);
@@ -4025,19 +4693,19 @@
         c.fill();
       }
       c.restore();
-      const ps = Math.min(s2.stage, 6), pk = PIC(ps)[0];
+      const ps = Math.min(s2.stage, 6), pk2 = PIC(ps)[0];
       if (this.picSt < 0) this.picSt = ps;
-      if (PIC(this.picSt)[0] !== pk) {
+      if (PIC(this.picSt)[0] !== pk2) {
         this.picPrev = this.picSt;
-        this.picT0 = T8;
+        this.picT0 = T10;
       }
       this.picSt = ps;
-      const fade = this.picPrev >= 0 ? Math.min(1, (T8 - this.picT0) / 3) : 1;
+      const fade = this.picPrev >= 0 ? Math.min(1, (T10 - this.picT0) / 3) : 1;
       if (fade >= 1) this.picPrev = -1;
       let pic = false;
-      if (img(pk)) {
-        if (this.picPrev >= 0) drawPic(c, this.picPrev, cx, cy, Rs, T8, 1 - fade);
-        pic = drawPic(c, ps, cx, cy, Rs, T8, fade);
+      if (img(pk2)) {
+        if (this.picPrev >= 0) drawPic(c, this.picPrev, cx, cy, Rs, T10, 1 - fade);
+        pic = drawPic(c, ps, cx, cy, Rs, T10, fade);
       }
       if (!pic) {
         gr = c.createRadialGradient(cx - Rs * 0.15, cy - Rs * 0.15, Rs * 0.1, cx, cy, Rs);
@@ -4058,12 +4726,12 @@
         c.fillRect(cx - Rs, cy - Rs, Rs * 2, Rs * 2);
       }
       if (!pic) for (const b of gran) {
-        const a = b.a + T8 * 0.03, x = cx + Math.cos(a) * b.d * Rs, y = cy + Math.sin(a) * b.d * Rs;
-        c.fillStyle = `rgba(255,255,255,${0.05 + 0.05 * Math.sin(T8 * b.s + b.p)})`;
+        const a = b.a + T10 * 0.03, x = cx + Math.cos(a) * b.d * Rs, y = cy + Math.sin(a) * b.d * Rs;
+        c.fillStyle = `rgba(255,255,255,${0.05 + 0.05 * Math.sin(T10 * b.s + b.p)})`;
         c.beginPath();
         c.arc(x, y, b.r * Rs, 0, 7);
         c.fill();
-        c.fillStyle = `rgba(20,30,90,${0.04 + 0.04 * Math.cos(T8 * b.s + b.p)})`;
+        c.fillStyle = `rgba(20,30,90,${0.04 + 0.04 * Math.cos(T10 * b.s + b.p)})`;
         c.beginPath();
         c.arc(x + b.r * Rs, y, b.r * Rs * 0.5, 0, 7);
         c.fill();
@@ -4080,7 +4748,7 @@
         c.save();
         c.globalCompositeOperation = "lighter";
         for (let i = 0; i < 70; i++) {
-          const a = i * 2.39996 + T8 * 0.05, f = (i * 0.137 + T8 * 0.25) % 1, r = Rs + f * g.rings[2] * 1.3;
+          const a = i * 2.39996 + T10 * 0.05, f = (i * 0.137 + T10 * 0.25) % 1, r = Rs + f * g.rings[2] * 1.3;
           c.fillStyle = `rgba(200,185,255,${0.35 * (1 - f)})`;
           c.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2);
         }
@@ -4088,9 +4756,9 @@
       }
       const nl = Math.min(lv2(s2, "lift"), 10);
       for (let k = 0; k < nl; k++) {
-        const a = T8 * 0.08 + k * 6.283 / nl, R22 = Math.min(g.rings[2] * 1.22, g.rings[2] + 70);
+        const a = T10 * 0.08 + k * 6.283 / nl, R22 = Math.min(g.rings[2] * 1.22, g.rings[2] + 70);
         for (let j = 0; j < 16; j++) {
-          const f = (j / 16 + T8 * 0.5) % 1, r = Rs + (R22 - Rs) * f, aa = a + Math.sin(f * 3) * 0.08;
+          const f = (j / 16 + T10 * 0.5) % 1, r = Rs + (R22 - Rs) * f, aa = a + Math.sin(f * 3) * 0.08;
           c.fillStyle = `rgba(${gl},${(1 - f) * 0.8})`;
           c.fillRect(cx + Math.cos(aa) * r - 1.2, cy + Math.sin(aa) * r - 1.2, 2.4, 2.4);
         }
@@ -4109,15 +4777,15 @@
         c.closePath();
         c.fill();
       }
-      for (const J8 of this.jets) {
-        const fade2 = J8.front >= g.rings[2] * 1.35 ? Math.max(0, 1 - (J8.t - 0.6) * 2) : 1, w = J8.w, big = J8.pw > 1.2;
-        const jg = c.createRadialGradient(cx, cy, Rs, cx, cy, Math.max(Rs + 1, J8.front));
+      for (const J10 of this.jets) {
+        const fade2 = J10.front >= g.rings[2] * 1.35 ? Math.max(0, 1 - (J10.t - 0.6) * 2) : 1, w = J10.w, big = J10.pw > 1.2;
+        const jg = c.createRadialGradient(cx, cy, Rs, cx, cy, Math.max(Rs + 1, J10.front));
         jg.addColorStop(0, big ? `rgba(230,255,245,${0.8 * fade2})` : `rgba(255,235,190,${0.7 * fade2})`);
         jg.addColorStop(1, big ? `rgba(120,240,200,${0.25 * fade2})` : `rgba(255,170,90,${0.2 * fade2})`);
         c.fillStyle = jg;
         c.beginPath();
-        c.arc(cx, cy, J8.front, J8.a - w, J8.a + w);
-        c.arc(cx, cy, Rs, J8.a + w, J8.a - w, true);
+        c.arc(cx, cy, J10.front, J10.a - w, J10.a + w);
+        c.arc(cx, cy, Rs, J10.a + w, J10.a - w, true);
         c.closePath();
         c.fill();
       }
@@ -4125,7 +4793,7 @@
       const [z0, z1] = this.zone(s2);
       for (const L of this.loops) {
         const f1 = [cx + Math.cos(L.a - 0.28) * Rs * 0.97, cy + Math.sin(L.a - 0.28) * Rs * 0.97], f2 = [cx + Math.cos(L.a + 0.28) * Rs * 0.97, cy + Math.sin(L.a + 0.28) * Rs * 0.97];
-        const ap = this.apex(L, g, T8);
+        const ap = this.apex(L, g, T10);
         if (!L.held) {
           ap[0] += sh;
           ap[1] += sh * 0.7;
@@ -4137,7 +4805,7 @@
         c.globalCompositeOperation = "lighter";
         c.lineCap = "round";
         for (let k = 0; k < 4; k++) {
-          const off = Math.sin(T8 * 4 + k * 1.7 + L.ph) * (3 + 6 * t) + (k - 1.5) * 2.2, nx = Math.cos(L.a + 1.57) * off, ny = Math.sin(L.a + 1.57) * off;
+          const off = Math.sin(T10 * 4 + k * 1.7 + L.ph) * (3 + 6 * t) + (k - 1.5) * 2.2, nx = Math.cos(L.a + 1.57) * off, ny = Math.sin(L.a + 1.57) * off;
           c.strokeStyle = `rgba(${base.join(",")},${(k === 0 ? 0.9 : 0.28) * L.grow})`;
           c.lineWidth = k === 0 ? 2.2 : 5 + 3 * t;
           c.beginPath();
@@ -4147,7 +4815,7 @@
         }
         c.restore();
         if (!L.held && L.grow > 0.25 && !v.passive) {
-          const pr = 11 + 3 * Math.sin(T8 * 5 + L.ph);
+          const pr = 11 + 3 * Math.sin(T10 * 5 + L.ph);
           c.strokeStyle = danger ? "rgba(255,107,90,.8)" : "rgba(255,230,190,.55)";
           c.lineWidth = 1.5;
           c.beginPath();
@@ -4184,7 +4852,7 @@
           c.save();
           c.globalCompositeOperation = "lighter";
           for (const [, p] of near) {
-            const mx = (p[0] + L.hx) / 2 + Math.sin(T8 * 3 + p[0]) * 10, my = (p[1] + L.hy) / 2 + Math.cos(T8 * 3 + p[1]) * 10;
+            const mx = (p[0] + L.hx) / 2 + Math.sin(T10 * 3 + p[0]) * 10, my = (p[1] + L.hy) / 2 + Math.cos(T10 * 3 + p[1]) * 10;
             c.strokeStyle = `rgba(142,240,200,${0.15 + 0.25 * t})`;
             c.lineWidth = 1;
             c.beginPath();
@@ -4457,11 +5125,11 @@
       this.flareT = s2.t;
       this.flash = 1;
     },
-    down(s2, M8) {
-      const i = this.at(s2, M8.x, M8.y);
+    down(s2, M10) {
+      const i = this.at(s2, M10.x, M10.y);
       if (i >= 0) this.release(s2, i);
     },
-    update(s2, dt, M8) {
+    update(s2, dt, M10) {
       if (s2.ch !== 3) return;
       const k = traps(s2), cap = trapCap(s2), r = trapRate(s2), auto = lv3(s2, "auto3");
       for (let i = 0; i < k; i++) {
@@ -4499,7 +5167,7 @@
       this.flash = Math.max(0, this.flash - dt * 1.5);
       this.boom = Math.max(0, this.boom - dt * 0.6);
     },
-    bot(s2, dt, M8) {
+    bot(s2, dt, M10) {
       const k = traps(s2), cap = trapCap(s2), auto = lv3(s2, "auto3");
       for (let i = auto; i < k; i++) {
         if (!this.inWin(s2, i, 0.6) || s2.t - (this.last[i] ?? -99) < 2) continue;
@@ -4511,18 +5179,18 @@
         this.release(s2, i);
       }
     },
-    cursor(s2, M8) {
-      return this.at(s2, M8.x, M8.y) >= 0 ? "pointer" : "default";
+    cursor(s2, M10) {
+      return this.at(s2, M10.x, M10.y) >= 0 ? "pointer" : "default";
     },
-    draw(c, s2, v, M8) {
-      const T8 = v.T, P2 = power(s2), act = s2.ch === 3 && !v.passive;
+    draw(c, s2, v, M10) {
+      const T10 = v.T, P2 = power(s2), act = s2.ch === 3 && !v.passive;
       {
         const H2 = hazeTex();
         c.save();
         c.globalCompositeOperation = "lighter";
         c.globalAlpha = 0.9;
         c.translate(CX3, CY3);
-        c.rotate(T8 * 4e-3);
+        c.rotate(T10 * 4e-3);
         c.drawImage(H2, -900, -900, 1800, 1800);
         c.restore();
       }
@@ -4549,7 +5217,7 @@
         c.save();
         c.globalAlpha = 0.3 + 0.7 * lit2;
         c.translate(CX3, CY3);
-        c.rotate(-T8 * 0.04);
+        c.rotate(-T10 * 0.04);
         c.drawImage(DI, -W2 / 2, -W2 / 2, W2, W2);
         c.restore();
       } else {
@@ -4560,7 +5228,7 @@
           const w = cv.width / L.k;
           c.save();
           c.translate(CX3, CY3);
-          c.rotate(T8 * [0.22, 0.12, 0.075][j]);
+          c.rotate(T10 * [0.22, 0.12, 0.075][j]);
           c.drawImage(cv, -w / 2, -w / 2, w, w);
           c.restore();
         });
@@ -4599,8 +5267,8 @@
         }
       }
       const sa = spotA(s2), cg = c.createConicGradient(sa - Math.PI, CX3, CY3);
-      const pk = 0.4 + 0.25 * lit2;
-      [[0, 0], [0.38, 0], [0.44, 0.12], [0.475, 0.45], [0.495, 0.9], [0.5, 1], [0.507, 0.45], [0.52, 0], [1, 0]].forEach(([p, a]) => cg.addColorStop(p, `rgba(255,246,228,${a * pk})`));
+      const pk2 = 0.4 + 0.25 * lit2;
+      [[0, 0], [0.38, 0], [0.44, 0.12], [0.475, 0.45], [0.495, 0.9], [0.5, 1], [0.507, 0.45], [0.52, 0], [1, 0]].forEach(([p, a]) => cg.addColorStop(p, `rgba(255,246,228,${a * pk2})`));
       c.fillStyle = cg;
       [[Ip * 0.9, Ip * 1.6, 1], [Ip * 1.6, (Ip + RD) * 0.6, 0.65], [(Ip + RD) * 0.6, RD * 0.95, 0.3]].forEach(([r0, r1, al]) => {
         c.globalAlpha = al;
@@ -4660,7 +5328,7 @@
         c.globalAlpha = 0.35 + 0.65 * f;
         if (CI) {
           c.translate(p.x, p.y);
-          c.rotate(T8 * 0.3 + i);
+          c.rotate(T10 * 0.3 + i);
           c.drawImage(CI, -W2 / 2, -W2 / 2, W2, W2);
         } else {
           c.fillStyle = "rgba(255,170,205,.8)";
@@ -4675,13 +5343,13 @@
         c.arc(p.x, p.y, TR, 0, 7);
         c.stroke();
         for (let j = 0; j < 6; j++) {
-          const a = T8 * 0.4 * (i % 2 ? 1 : -1) + j / 6 * 6.283;
+          const a = T10 * 0.4 * (i % 2 ? 1 : -1) + j / 6 * 6.283;
           c.beginPath();
           c.moveTo(p.x + Math.cos(a) * (TR - 5), p.y + Math.sin(a) * (TR - 5));
           c.lineTo(p.x + Math.cos(a) * (TR + 4), p.y + Math.sin(a) * (TR + 4));
           c.stroke();
         }
-        c.strokeStyle = inw ? "#8ef0c8" : full ? `rgba(255,240,215,${0.6 + 0.4 * Math.sin(T8 * 6)})` : "#f2a65a";
+        c.strokeStyle = inw ? "#8ef0c8" : full ? `rgba(255,240,215,${0.6 + 0.4 * Math.sin(T10 * 6)})` : "#f2a65a";
         c.lineWidth = 3.5;
         c.beginPath();
         c.arc(p.x, p.y, TR + 8, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2);
@@ -4708,7 +5376,7 @@
           for (const [w, al, dash] of [[10, 0.045, 0], [3, 0.1, 0], [2.6, 0.22, 1]]) {
             c.lineWidth = w;
             c.setLineDash(dash ? [2, 11] : []);
-            c.lineDashOffset = -T8 * 32 - i * 7;
+            c.lineDashOffset = -T10 * 32 - i * 7;
             const gr = c.createLinearGradient(path3[0][0], path3[0][1], path3[32][0], path3[32][1]);
             gr.addColorStop(0, `rgba(${c0},0)`);
             gr.addColorStop(0.4, `rgba(${c0},${al})`);
@@ -4751,7 +5419,7 @@
         c.fillText(tx2, CX3, y);
       });
       void act;
-      void M8;
+      void M10;
     }
   };
 
@@ -4762,7 +5430,7 @@
   var TILT = 0.6;
   var lv4 = (s2, id) => s2.b[id] || 0;
   var gsp = (n2) => [GCX + n2.x * RG, GCY + n2.y * RG * TILT];
-  var need = (n2) => needOf(n2.stars);
+  var need2 = (n2) => needOf(n2.stars);
   var tex2 = null;
   var lit = null;
   var litKey = "";
@@ -4808,7 +5476,7 @@
         const p = gsp(n2), dx = p[0] - op[0], dy = p[1] - op[1], d = Math.hypot(dx, dy);
         if (d > len || d < 1) continue;
         if (Math.abs(angDiff(Math.atan2(dy, dx), ang)) > half + 6 / d) continue;
-        s2.prog[n2.i] = (s2.prog[n2.i] || 0) + dt * pw * (1 - 0.5 * d / len) / need(n2);
+        s2.prog[n2.i] = (s2.prog[n2.i] || 0) + dt * pw * (1 - 0.5 * d / len) / need2(n2);
         n2.heat = 1;
         if (s2.prog[n2.i] >= 1) this.found(s2, n2, how);
       }
@@ -4816,23 +5484,23 @@
     down() {
       this.sweep = 0;
     },
-    up(s2, M8) {
+    up(s2, M10) {
       if (this.sweep > 1) {
-        ftxt(M8.x, M8.y - 18, `Os\xEDdleno ${this.sweep} soustav`, "#ffd27a");
+        ftxt(M10.x, M10.y - 18, `Os\xEDdleno ${this.sweep} soustav`, "#ffd27a");
         s2.stats.sweeps++;
       }
       this.sweep = 0;
     },
-    update(s2, dt, M8) {
+    update(s2, dt, M10) {
       const N = galaxyNodes(), P2 = power(s2);
       for (const n2 of N) n2.heat = Math.max(0, (n2.heat || 0) - dt * 2);
       this.beamOn = null;
-      if (M8.down) {
-        const o = this.nearestOn(s2, M8.x, M8.y), op = gsp(o), pl = (1 + 0.6 * lv4(s2, "power")) * (s2.r.brake ? 1.5 : 1);
-        const len = Math.min(Math.hypot(M8.x - op[0], M8.y - op[1]), this.reachPx(s2));
+      if (M10.down) {
+        const o = this.nearestOn(s2, M10.x, M10.y), op = gsp(o), pl = (1 + 0.6 * lv4(s2, "power")) * (s2.r.brake ? 1.5 : 1);
+        const len = Math.min(Math.hypot(M10.x - op[0], M10.y - op[1]), this.reachPx(s2));
         const drain = T4.beamDrain * P2, ok2 = s2.res.energy > 0;
         s2.res.energy = Math.max(0, s2.res.energy - drain * dt);
-        const ang = Math.atan2(M8.y - op[1], M8.x - op[0]);
+        const ang = Math.atan2(M10.y - op[1], M10.x - op[0]);
         this.beamOn = { o, ang, len, weak: !ok2 };
         this.beam(s2, o, ang, len, pl * (ok2 ? 1 : 0.15), dt, "beam");
       }
@@ -4864,7 +5532,7 @@
           continue;
         }
         const sp2 = (0.1 + 0.05 * lv4(s2, "spread")) * (1 + T4.probe[1] * pr) * spreadMult(s2);
-        s2.prog[th.b.i] = (s2.prog[th.b.i] || 0) + dt * sp2 / need(th.b);
+        s2.prog[th.b.i] = (s2.prog[th.b.i] || 0) + dt * sp2 / need2(th.b);
         if (s2.prog[th.b.i] >= 1) {
           this.found(s2, th.b, "spread");
           th.done = true;
@@ -4896,17 +5564,17 @@
       this.hover = null;
       for (const n2 of N) {
         const p = gsp(n2);
-        if (Math.hypot(M8.x - p[0], M8.y - p[1]) < 12) {
+        if (Math.hypot(M10.x - p[0], M10.y - p[1]) < 12) {
           this.hover = n2;
           break;
         }
       }
     },
-    bot(s2, dt, M8) {
+    bot(s2, dt, M10) {
       if (s2.res.energy < power(s2) * 4) {
-        if (M8.down) {
-          M8.down = false;
-          this.up(s2, M8);
+        if (M10.down) {
+          M10.down = false;
+          this.up(s2, M10);
         }
         return;
       }
@@ -4917,7 +5585,7 @@
           if (isOn(s2, n2.i) || !inZone(s2, n2.i)) continue;
           const o = this.nearestOn(s2, gsp(n2)[0], gsp(n2)[1]), d = Math.hypot(gsp(n2)[0] - gsp(o)[0], gsp(n2)[1] - gsp(o)[1]);
           if (d > reach2) continue;
-          const v = n2.stars / need(n2);
+          const v = n2.stars / need2(n2);
           if (v > bv) {
             bv = v;
             best = n2;
@@ -4926,27 +5594,27 @@
         this.botT = best ? { n: best } : null;
       }
       if (!this.botT) {
-        if (M8.down) {
-          M8.down = false;
-          this.up(s2, M8);
+        if (M10.down) {
+          M10.down = false;
+          this.up(s2, M10);
         }
         return;
       }
       const p = gsp(this.botT.n);
-      M8.px = M8.x;
-      M8.py = M8.y;
-      M8.x = p[0] + 3;
-      M8.y = p[1] + 3;
-      if (!M8.down) {
-        M8.down = true;
-        this.down(s2, M8);
+      M10.px = M10.x;
+      M10.py = M10.y;
+      M10.x = p[0] + 3;
+      M10.y = p[1] + 3;
+      if (!M10.down) {
+        M10.down = true;
+        this.down(s2, M10);
       }
     },
     cursor() {
       return "crosshair";
     },
-    draw(c, s2, v, M8) {
-      const N = galaxyNodes(), T8 = v.T;
+    draw(c, s2, v, M10) {
+      const N = galaxyNodes(), T10 = v.T;
       const GI = img("galaxy");
       if (GI) {
         const iw = RG / GIMG.R;
@@ -5005,8 +5673,8 @@
             c.fillStyle = jg;
             c.beginPath();
             c.moveTo(GCX - 3, GCY);
-            c.lineTo(GCX - 11 - 4 * Math.sin(T8 * 2), GCY + sd * L);
-            c.lineTo(GCX + 11 + 4 * Math.sin(T8 * 2), GCY + sd * L);
+            c.lineTo(GCX - 11 - 4 * Math.sin(T10 * 2), GCY + sd * L);
+            c.lineTo(GCX + 11 + 4 * Math.sin(T10 * 2), GCY + sd * L);
             c.lineTo(GCX + 3, GCY);
             c.fill();
           }
@@ -5052,7 +5720,7 @@
           }
           continue;
         }
-        const z = inZone(s2, n2.i), tw = (z ? 0.55 : 0.25) + 0.12 * Math.sin(T8 * 0.8 + n2.tw), h2 = n2.heat || 0;
+        const z = inZone(s2, n2.i), tw = (z ? 0.55 : 0.25) + 0.12 * Math.sin(T10 * 0.8 + n2.tw), h2 = n2.heat || 0;
         const rad = 1.4 + 0.45 * Math.log10(n2.stars / 1e4 + 1);
         if (z) {
           const g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], rad * 3.2);
@@ -5097,7 +5765,7 @@
         c.stroke();
         c.restore();
         if (SL && a > 0.5) for (let j = 0; j < 3; j++) {
-          const f = (T8 * 0.45 + j / 3) % 1, x = op[0] + Math.cos(ang) * len * f, y = op[1] + Math.sin(ang) * len * f, sz = 9 * (1 - 0.5 * f);
+          const f = (T10 * 0.45 + j / 3) % 1, x = op[0] + Math.cos(ang) * len * f, y = op[1] + Math.sin(ang) * len * f, sz = 9 * (1 - 0.5 * f);
           c.globalAlpha = Math.min(1, (1 - f) * 3);
           c.drawImage(SL, x - sz / 2, y - sz / 2, sz, sz);
           c.globalAlpha = 1;
@@ -5141,8 +5809,8 @@
       c.arc(hp[0], hp[1], 3.5, 0, 7);
       c.fill();
       if (v.passive) return;
-      if (!M8.down && M8.inside) {
-        const o = this.nearestOn(s2, M8.x, M8.y), op = gsp(o);
+      if (!M10.down && M10.inside) {
+        const o = this.nearestOn(s2, M10.x, M10.y), op = gsp(o);
         c.strokeStyle = "rgba(255,215,150,.12)";
         c.setLineDash([2, 7]);
         c.lineWidth = 1;
@@ -5188,10 +5856,10 @@
       c.fill();
     }
   }
-  function spiralTex(S3, seed, o = {}) {
+  function spiralTex(S5, seed, o = {}) {
     const cv = document.createElement("canvas");
-    cv.width = cv.height = S3;
-    const g = cv.getContext("2d"), r = mulberry(seed), R3 = S3 / 2, k = S3 / 600;
+    cv.width = cv.height = S5;
+    const g = cv.getContext("2d"), r = mulberry(seed), R3 = S5 / 2, k = S5 / 600;
     g.translate(R3, R3);
     g.globalCompositeOperation = "lighter";
     let gr = g.createRadialGradient(0, 0, 0, 0, 0, R3 * 0.38);
@@ -6017,7 +6685,7 @@
       p: [
         S1.p,
         "P\u0159ehl\xEDdka rud\xE9ho posuvu m\u011B\u0159\xED u ka\u017Ed\xE9 galaxie, jak rychle se vzdaluje, a z toho ur\u010D\xED jej\xED vzd\xE1lenost. Ka\u017Ed\xE9 zm\u011B\u0159en\xE9 spektrum p\u0159id\xE1 surovinu Spektra.",
-        "Dr\u017E my\u0161 a mi\u0159 v\xFDse\u010D\xED p\u0159ehl\xEDdky. Galaxie ve v\xFDse\u010Di se postupn\u011B odkryj\xED \u2013 dr\u017Een\xEDm m\u011B\u0159\xED\u0161 3\xD7 rychleji. Kdy\u017E odkryje\u0161 skoro celou st\u011Bnu p\u011Bny, rozsv\xEDt\xED se a d\xE1v\xE1 sv\u011Btlo."
+        "Kurzor je clona spektrografu \u2013 m\u011B\u0159\xED galaxie v \xFAhlu i ve vzd\xE1lenosti, kde zrovna je. Ve\u010F ji po st\u011Bn\xE1ch p\u011Bny: galaxie jedn\xE9 st\u011Bny za sebou zrychluj\xED m\u011B\u0159en\xED. Dr\u017Een\xEDm se clona z\xFA\u017E\xED a m\u011B\u0159\xED 4\xD7 rychleji. Skoro cel\xE1 odkryt\xE1 st\u011Bna se rozsv\xEDt\xED a d\xE1v\xE1 sv\u011Btlo."
       ]
     },
     stages: ["Okraj Laniakey", "Shapleyho nadkupa", "Pr\xE1zdnota v Past\xFD\u0159i", "St\u011Bny a vl\xE1kna", "Sloanova Velk\xE1 ze\u010F", "Hlubina", "Hranice p\u0159ehl\xEDdky"],
@@ -6034,7 +6702,7 @@
       { n: "Hranice p\u0159ehl\xEDdky", where: "~3 miliardy ly", real: "3 miliardy let", t: "D\xE1l u\u017E p\u0159ehl\xEDdky zachyt\xED jen ty nejjasn\u011Bj\u0161\xED galaxie. Hlub\u0161\xED pohled vede do minulosti vesm\xEDru." }
     ],
     hint: [
-      "Dr\u017E my\u0161 a mi\u0159 v\xFDse\u010D\xED \u2013 galaxie ve v\xFDse\u010Di se odkr\xFDvaj\xED. Skoro cel\xE1 odkryt\xE1 st\u011Bna se rozsv\xEDt\xED a d\xE1v\xE1 sv\u011Btlo. St\u011Bny rozsv\xEDcen\xE9 rychle za sebou tvo\u0159\xED \u0159et\u011Bz.",
+      "Ve\u010F clonu spektrografu po st\u011Bn\xE1ch p\u011Bny (dr\u017Een\xEDm rychleji). Ka\u017Ed\xFDch 7,3 s projde oblohou puls. St\u011Bny rozsv\xEDcen\xE9 rychle za sebou tvo\u0159\xED \u0159et\u011Bz, ve st\u011Bn\xE1ch se skr\xFDvaj\xED vz\xE1cn\xE9 objekty.",
       "Automatick\xE9 dalekohledy p\u0159ehl\xED\u017Eej\xED oblohu samy. Ty mi\u0159 tam, kde je\u0161t\u011B zb\xFDvaj\xED neodkryt\xE9 st\u011Bny \u2013 nejd\xE1l sv\xEDt\xED nejv\xEDc."
     ],
     tip: {
@@ -6049,6 +6717,18 @@
       dist: (d) => `${d} od n\xE1s`
     },
     chain: (k) => `\u0158et\u011Bz \xD7${k}`,
+    streak: "Sledov\xE1n\xED st\u011Bny",
+    rareFound: "Objev",
+    rare: [
+      { n: "Kvasar", d: "j\xE1dro galaxie, kter\xE9 sv\xEDt\xED v\xEDc ne\u017E tis\xEDc galaxi\xED" },
+      { n: "Gravita\u010Dn\xED \u010Do\u010Dka", d: "kupa oh\xFDb\xE1 sv\u011Btlo galaxie za sebou do oblouku" },
+      { n: "R\xE1diov\xE1 galaxie", d: "v\xFDtrysky dlouh\xE9 miliony sv\u011Bteln\xFDch let" },
+      { n: "Lyman-alfa blob", d: "ob\u0159\xED oblak z\xE1\u0159\xEDc\xEDho vod\xEDku" },
+      { n: "Osam\u011Bl\xE1 galaxie", d: "uprost\u0159ed pr\xE1zdnoty, daleko od v\u0161ech" },
+      { n: "Sr\xE1\u017Eka galaxi\xED", d: "dv\u011B spir\xE1ly, kter\xE9 se pr\xE1v\u011B prol\xEDnaj\xED" },
+      { n: "Star\xE1 rel\xE9", d: "chladn\xE9 stavby podle tv\xFDch pl\xE1n\u016F" },
+      { n: "Fosiln\xED skupina", d: "jedna ob\u0159\xED eliptick\xE1 galaxie, kter\xE1 pohltila ostatn\xED" }
+    ],
     wallLit: "St\u011Bna se rozsv\xEDtila",
     voidMapped: "Pr\xE1zdnota zmapov\xE1na",
     b: {
@@ -6079,11 +6759,144 @@
     jour
   };
 
+  // src/i18n/cs8.ts
+  var S2 = ENDS.seg[1];
+  var jour2 = {};
+  S2.l.forEach((t, i) => jour2["r_l" + String(i + 1).padStart(2, "0")] = t);
+  S2.a.forEach((t, i) => jour2["r_a" + (i + 1)] = t);
+  S2.b.forEach((t, i) => jour2["r_b" + (i + 1)] = t);
+  S2.f.forEach((t, i) => jour2["r_f" + (i + 1)] = t);
+  var CS8 = {
+    name: S2.n,
+    title: S2.n,
+    intro: {
+      h: "\xDAsvit",
+      p: [
+        S2.p,
+        "D\xEDv\xE1\u0161 se tak daleko, \u017Ee vid\xED\u0161 vesm\xEDr jen p\xE1r set milion\u016F let po Velk\xE9m t\u0159esku. Je zahalen\xFD mlhou neutr\xE1ln\xEDho vod\xEDku. Prvn\xED galaxie a kvasary kolem sebe vyfukuj\xED bubliny ionizovan\xE9ho plynu, bubliny spl\xFDvaj\xED a vesm\xEDr se st\xE1v\xE1 pr\u016Fhledn\xFDm.",
+        "Klikni na galaxii v mlze \u2013 za\u017Eehne\u0161 ji. Dr\u017E na bublin\u011B \u2013 pumpuje\u0161 do n\xED z\xE1\u0159en\xED ze z\xE1sobn\xEDku. Okraj bubliny za\u017Eehne dal\u0161\xED galaxie. Za\u017Eehnut\xFD kvasar: t\xE1hni od n\u011Bj a pus\u0165 \u2013 vyst\u0159el\xED v\xFDtrysk nap\u0159\xED\u010D mlhou."
+      ]
+    },
+    stages: ["Temn\xFD v\u011Bk", "Prvn\xED hv\u011Bzdy", "Prvn\xED galaxie", "V\u011Bk kvasar\u016F", "Reionizace", "Pr\u016Fhledn\xFD vesm\xEDr", "Typ IV"],
+    indicator: "Pr\u016Fhledn\xFD vesm\xEDr",
+    ship: { who: "Vesper", send: "Vyslat sondu", running: "Sonda let\xED", busy: "Sonda je na cest\u011B" },
+    card: { stage: "Stadium {n} z {of}", where: "Kdy", z: "Rud\xFD posuv", frac: "Pr\u016Fhledn\xFD vesm\xEDr", ign: "Za\u017Eehnut\xE9 galaxie", phot: "Fotony", real: "Sv\u011Btlo odtud let\xED", cut: "Reionizace" },
+    phase: [
+      { n: "Temn\xFD v\u011Bk", where: "~100\u2013200 milion\u016F let po Velk\xE9m t\u0159esku", real: "13,6 miliardy let", t: "Po vzniku reliktn\xEDho z\xE1\u0159en\xED vesm\xEDr vychladl a potemn\u011Bl. Neutr\xE1ln\xED vod\xEDk pohlcoval ultrafialov\xE9 sv\u011Btlo \u2013 hv\u011Bzdy je\u0161t\u011B nesv\xEDtily." },
+      { n: "Prvn\xED hv\u011Bzdy", where: "~200 milion\u016F let", real: "13,6 miliardy let", t: "Hv\u011Bzdy prvn\xED generace byly ob\u0159\xED, hork\xE9 a kr\xE1tce \u017Eij\xEDc\xED. Jejich ultrafialov\xE9 z\xE1\u0159en\xED za\u010Dalo trhat elektrony z atom\u016F vod\xEDku." },
+      { n: "Prvn\xED galaxie", where: "~300 milion\u016F let", real: "13,5 miliardy let", t: "Webb\u016Fv dalekohled vid\xED galaxie m\xE9n\u011B ne\u017E 300 milion\u016F let po Velk\xE9m t\u0159esku. Jsou mal\xE9 a pln\xE9 mlad\xFDch modr\xFDch hv\u011Bzd." },
+      { n: "V\u011Bk kvasar\u016F", where: "~700 milion\u016F let", real: "13,1 miliardy let", t: "Kvasary jsou j\xE1dra galaxi\xED s rostouc\xED \u010Dernou d\xEDrou. Sv\xEDt\xED v\xEDc ne\u017E tis\xEDc galaxi\xED a ionizuj\xED plyn na obrovsk\xE9 vzd\xE1lenosti." },
+      { n: "Reionizace", where: "~500\u2013900 milion\u016F let", real: "13 miliard let", t: "Bubliny ionizovan\xE9ho plynu rostou a spl\xFDvaj\xED. Mlha se trh\xE1 a sv\u011Btlo poprv\xE9 voln\u011B proch\xE1z\xED vesm\xEDrem." },
+      { n: "Pr\u016Fhledn\xFD vesm\xEDr", where: "~1 miliarda let", real: "12,8 miliardy let", t: "Reionizace skon\u010Dila. Plyn mezi galaxiemi je od t\xE9 doby ionizovan\xFD a pr\u016Fhledn\xFD \u2013 proto dnes vid\xEDme tak daleko." },
+      { n: "Typ IV", where: "cel\xFD pozorovateln\xFD vesm\xEDr", real: "13,8 miliardy let", t: "V\xFDkon cel\xE9ho pozorovateln\xE9ho vesm\xEDru \u2013 roz\u0161\xED\u0159en\xFD Typ IV na Karda\u0161evov\u011B \u0161k\xE1le, \u0159\xE1dov\u011B 10\u2074\u2076 W." }
+    ],
+    hint: [
+      "Klikni na galaxii v mlze, dr\u017E na bublin\u011B a pumpuj. Okraj bubliny za\u017Eehne dal\u0161\xED galaxie \u2013 kask\xE1da. V \u0159\xEDdk\xE9 mlze bubliny rostou rychle, v hust\xFDch vl\xE1knech pomalu.",
+      "Hv\u011Bzdotvorn\xE9 vlny za\u017Eehuj\xED galaxie samy. Ty mi\u0159 v\xFDtrysky kvasar\u016F tak, aby propojily pr\u016Fhledn\xE1 m\xEDsta nap\u0159\xED\u010D vesm\xEDrem \u2013 perkolace."
+    ],
+    tip: { galaxy: "Galaxie v mlze", lit: "Za\u017Eehnut\xE1 galaxie", quasar: "Kvasar", sleep: "Kvasar sp\xED", aim: "T\xE1hni a pus\u0165 \u2013 v\xFDtrysk", pump: "Z\xE1sobn\xEDk z\xE1\u0159en\xED" },
+    casc: (k) => `Kask\xE1da \xD7${k}`,
+    jet: "V\xFDtrysk!",
+    wake: "Kvasar se probouz\xED",
+    perc: "Perkolace! Sv\u011Btlo pro\u0161lo nap\u0159\xED\u010D vesm\xEDrem",
+    b: {
+      pop8: { n: "Hv\u011Bzdy prvn\xED generace", d: "Ob\u0159\xED hork\xE9 hv\u011Bzdy z \u010Dist\xE9ho vod\xEDku a h\xE9lia. Bubliny rostou rychleji." },
+      tank8: { n: "Z\xE1sobn\xEDk z\xE1\u0159en\xED", d: "V\xEDc z\xE1\u0159en\xED na pumpov\xE1n\xED a rychlej\u0161\xED dob\xEDjen\xED." },
+      lab8: { n: "Spektrograf Lyman-alfa", d: "M\u011B\u0159\xED \u010D\xE1ru vod\xEDku Lyman-alfa u vzd\xE1len\xFDch galaxi\xED. D\xE1v\xE1 data." },
+      wind8b: { n: "Galaktick\xE9 v\u011Btry", d: "V\xFDbuchy supernov vyfukuj\xED plyn z galaxi\xED \u2013 kask\xE1da dos\xE1hne d\xE1l." },
+      lya8: { n: "Lyman-alfa sv\u011Btlo", d: "P\u0159ekr\xFDvaj\xEDc\xED se bubliny z\xE1\u0159\xED. Pr\u016Fhledn\xFD vesm\xEDr d\xE1v\xE1 v\xEDc sv\u011Btla." },
+      auto8: { n: "Hv\u011Bzdotvorn\xE9 vlny", d: "Galaxie se za\u017Eehuj\xED samy, nejd\u0159\xEDv v \u0159\xEDdk\xE9 mlze." },
+      pump8: { n: "Automatick\xE9 pumpy", d: "Bubliny rostou rychleji i bez pumpov\xE1n\xED." },
+      qfield8: { n: "Kvasarov\xE9 pole", d: "\u010Cern\xE9 d\xEDry v j\xE1drech rostou rychleji \u2013 kvasary se probouzej\xED \u010Dast\u011Bji." },
+      lyb8: { n: "Lyman-alfa les", d: "Absorp\u010Dn\xED \u010D\xE1ry vod\xEDku ve sv\u011Btle kvasar\u016F. V\xEDc Foton\u016F." },
+      h21: { n: "Teleskop 21 cm", d: "R\xE1diov\xE1 \u010D\xE1ra neutr\xE1ln\xEDho vod\xEDku z temn\xE9ho v\u011Bku. Hodn\u011B dat." }
+    },
+    r: {
+      lyf8: { n: "Lyman-alfa fotony", d: "Fotony z \u010D\xE1ry vod\xEDku Lyman-alfa. Foton\u016F 2\xD7 v\xEDc." },
+      wind8: { n: "Galaktick\xE9 v\u011Btry", d: "Supernovy a v\xFDtrysky \u017Eenou plyn ven z galaxi\xED. Bubliny rostou 1,3\xD7 rychleji a kask\xE1da dos\xE1hne o 20 % d\xE1l." },
+      auto8r: { n: "Hv\u011Bzdotvorn\xE9 vlny", d: "Tvorba hv\u011Bzd se \u0161\xED\u0159\xED sama. Odemkne automatick\xE9 za\u017Eehov\xE1n\xED." },
+      cmb8: { n: "Polarizace reliktn\xEDho z\xE1\u0159en\xED", d: "Reionizace se otiskla do polarizace reliktn\xEDho z\xE1\u0159en\xED. V\xFDkon 1,25\xD7." },
+      type4: { n: "Typ IV", d: "V\xFDkon cel\xE9ho pozorovateln\xE9ho vesm\xEDru. Dokon\u010D\xED \xFAsek." }
+    },
+    m: {
+      gnz8: { n: "GN-z11", p: "Galaxie ~400 mil. let po Velk\xE9m t\u0159esku", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      jades8: { n: "JADES-GS-z14-0", p: "Galaxie ~290 mil. let po Velk\xE9m t\u0159esku", r: "Foton\u016F p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      qso8: { n: "Kvasar J0313\u20131806", p: "Jeden z nejstar\u0161\xEDch kvasar\u016F", r: "V\xFDkon 1,3\xD7" },
+      h21m: { n: "Sign\xE1l 21 cm", p: "Vod\xEDk z temn\xE9ho v\u011Bku", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      hudf8: { n: "Ultrahlubok\xE9 pole", p: "Nejhlub\u0161\xED sn\xEDmek oblohy", r: "V\xFDkon 1,3\xD7" }
+    },
+    jour: jour2
+  };
+
+  // src/i18n/cs9.ts
+  var S3 = ENDS.seg[2];
+  var jour3 = {};
+  S3.l.forEach((t, i) => jour3["h_l" + String(i + 1).padStart(2, "0")] = t);
+  S3.f.forEach((t, i) => jour3["h_f" + (i + 1)] = t);
+  var CS9 = {
+    name: S3.n,
+    title: S3.n,
+    intro: {
+      h: "Odpov\u011B\u010F",
+      p: [
+        S3.p,
+        "Z Vesperu vys\xEDl\xE1\u0161 vlny odpov\u011Bdi. Sv\u011Btlo, kter\xE9 vlna zas\xE1hne, se rozsv\xEDt\xED a vy\u0161le vlastn\xED vlnu. Vzd\xE1len\u011Bj\u0161\xED sv\u011Btla pot\u0159ebuj\xED v\xEDc z\xE1sah\u016F (krou\u017Eek kolem nich se pln\xED), pak odpov\xED a z\u016Fstanou v s\xEDti. Hlasy t\u011Bch druh\xFDch tvo\u0159\xED souhv\u011Bzd\xED.",
+        "Klikni \u2013 kruhov\xE1 vlna. T\xE1hni od Vesperu a pus\u0165 \u2013 sm\u011Brov\xE1 vlna, kter\xE1 dolet\xED 2,5\xD7 d\xE1l. Klik v rytmu pulsu (krou\u017Eek u Vesperu se napln\xED) = siln\u011Bj\u0161\xED vlna. Rozsvi\u0165 cel\xE9 souhv\u011Bzd\xED najednou \u2013 souzvuk."
+      ]
+    },
+    stages: ["Ticho", "Prvn\xED odpov\u011Bdi", "Hlasy", "Souzvuk", "Sbor", "Horizont", "Odpov\u011B\u010F"],
+    indicator: "Odpov\u011Bzen\xE1 sv\u011Btla",
+    ship: { who: "Vesper", send: "Vyslat sign\xE1l", running: "Sign\xE1l let\xED", busy: "Sign\xE1l je na cest\u011B" },
+    card: { stage: "Stadium {n} z {of}", where: "Kde", ans: "Odpov\u011Bzen\xE1 sv\u011Btla", chords: "Ozvan\xE1 souhv\u011Bzd\xED", hz: "Cel\xFD horizont", echo: "Ozv\u011Bny", real: "Sv\u011Btlo odtud let\xED", cut: "S\xED\u0165 odpov\u011Bd\xED" },
+    phase: [
+      { n: "Ticho", where: "Okol\xED Vesperu", real: "\u2014", t: "Na okraji pozorovateln\xE9ho vesm\xEDru je ticho. Ne pr\xE1zdn\xE9 \u2013 sp\xED\u0161 jako s\xE1l p\u0159ed prvn\xEDm t\xF3nem." },
+      { n: "Prvn\xED odpov\u011Bdi", where: "Stovky milion\u016F ly", real: "\u2014", t: "Sv\u011Btla v s\xEDti odpov\xEDdaj\xED a p\u0159ed\xE1vaj\xED vlnu d\xE1l. Ka\u017Ed\xE9, kter\xE9 jednou odpov\xED, v s\xEDti z\u016Fstane." },
+      { n: "Hlasy", where: "Miliardy ly", real: "\u2014", t: "Mezi sv\u011Btly jsou hlasy t\u011Bch druh\xFDch. Sv\xEDt\xED d\xE9le a tvo\u0159\xED souhv\u011Bzd\xED." },
+      { n: "Souzvuk", where: "Nap\u0159\xED\u010D s\xEDt\xED", real: "\u2014", t: "Kdy\u017E se rozsv\xEDt\xED cel\xE9 souhv\u011Bzd\xED najednou, hlasy se slad\xED do jednoho souzvuku." },
+      { n: "Sbor", where: "Cel\xE1 s\xED\u0165", real: "\u2014", t: "Odpov\u011Bdi se potk\xE1vaj\xED. Kde se zk\u0159\xED\u017E\xED dv\u011B vlny nar\xE1z, sv\u011Btlo zes\xEDl\xED \u2013 rezonance." },
+      { n: "Horizont", where: "~16 miliard ly", real: "\u2014", t: "Kosmologick\xFD horizont ud\xE1lost\xED: sv\u011Btlo, kter\xE9 odtud vyraz\xED dnes, k n\xE1m u\u017E nikdy nedolet\xED. A p\u0159esto odpov\u011B\u010F doraz\xED." },
+      { n: "Odpov\u011B\u010F", where: "V\u0161ude", real: "\u2014", t: "Cel\xFD horizont sv\xEDt\xED. Zb\xFDv\xE1 \u0159\xEDct to nahlas." }
+    ],
+    hint: [
+      "Klikni \u2013 kruhov\xE1 vlna, t\xE1hni od Vesperu \u2013 sm\u011Brov\xE1 vlna d\xE1l. V rytmu pulsu je vlna siln\u011Bj\u0161\xED. Rozsvi\u0165 cel\xE9 souhv\u011Bzd\xED nar\xE1z.",
+      "Ozv\u011Bna Vesperu vys\xEDl\xE1 sama v rytmu pulsu. Ty mi\u0159 sm\u011Brov\xE9 vlny tam, kde je\u0161t\u011B nikdo neodpov\u011Bd\u011Bl \u2013 a nakonec rozsvi\u0165 cel\xFD horizont nar\xE1z."
+    ],
+    tip: { light: "Sv\u011Btlo", amp: "Zesilova\u010D", voice: "Hlas", hz: "Horizont" },
+    beat: "V rytmu!",
+    res: "Rezonance",
+    chord: "Souzvuk! Souhv\u011Bzd\xED odpov\xEDd\xE1",
+    hz: "Cel\xFD horizont sv\xEDt\xED",
+    b: {
+      range9: { n: "Siln\u011Bj\u0161\xED vys\xEDla\u010D", d: "Vlny Vesperu i sv\u011Btel dolet\xED d\xE1l." },
+      glow9: { n: "Del\u0161\xED z\xE1\u0159e", d: "Rozsv\xEDcen\xE1 sv\u011Btla sv\xEDt\xED d\xE9le \u2013 sn\xE1z se potkaj\xED." },
+      arch9: { n: "Archiv odpov\u011Bd\xED", d: "Ukl\xE1d\xE1, co s\xED\u0165 odpov\u011Bd\u011Bla. D\xE1v\xE1 data." },
+      cd9: { n: "Rychlej\u0161\xED dob\xEDjen\xED", d: "Vlna se dobije rychleji." },
+      amp9: { n: "Zesilova\u010De hlasu", d: "Ka\u017Ed\xE9 odpov\u011Bzen\xE9 sv\u011Btlo d\xE1v\xE1 v\xEDc." },
+      auto9: { n: "Ozv\u011Bna Vesperu", d: "Vesper vys\xEDl\xE1 s\xE1m v rytmu pulsu." },
+      relay9: { n: "Rel\xE9 hlas\u016F", d: "Sv\u011Btla ob\u010Das vy\u0161lou je\u0161t\u011B druhou, opo\u017Ed\u011Bnou vlnu." },
+      net9: { n: "S\xED\u0165 p\u0159ij\xEDma\u010D\u016F", d: "P\u0159ij\xEDma\u010De po cel\xE9 s\xEDti. Hodn\u011B dat." }
+    },
+    r: {
+      rhy9: { n: "Rytmus pulsu", d: "Nalad\u011Bn\xED na puls 7,3 s. Okno pro vlnu v rytmu je 2\xD7 \u0161ir\u0161\xED." },
+      res9: { n: "Rezonan\u010Dn\xED s\xED\u0165", d: "Kde se potkaj\xED dv\u011B vlny nar\xE1z, rezonance d\xE1v\xE1 3\xD7 v\xEDc Ozv\u011Bn." },
+      auto9r: { n: "Ozv\u011Bna Vesperu", d: "Vesper se nau\u010D\xED vys\xEDlat s\xE1m. Odemkne automatick\xE9 vys\xEDl\xE1n\xED." },
+      far9: { n: "Dlouh\xE9 ozv\u011Bny", d: "Sv\u011Btla p\u0159edaj\xED vlnu o 30 % d\xE1l." },
+      ans9: { n: "Odpov\u011B\u010F", d: "\u0158\xEDct to nahlas, v\u0161em najednou." }
+    },
+    m: {
+      sun9: { n: "Slune\u010Dn\xED soustava", p: "Mal\xE1 modr\xE1 planeta", r: "Ozv\u011Bn p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      kel9: { n: "Ozv\u011Bna Kelvaru", p: "Stroje pod ledem", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      m319: { n: "Hlas z Andromedy", p: "Milkomeda", r: "V\xFDkon 1,3\xD7" },
+      edge9: { n: "Okraj horizontu", p: "~16 miliard ly", r: "V\xFDkon 1,3\xD7" }
+    },
+    jour: jour3
+  };
+
   // src/i18n/index.ts
-  var TX = { 1: CS1, 2: CS2, 3: CS3, 4: CS4, 5: CS5, 6: CS6, 7: CS7 };
+  var TX = { 1: CS1, 2: CS2, 3: CS3, 4: CS4, 5: CS5, 6: CS6, 7: CS7, 8: CS8, 9: CS9 };
   var tx = (ch) => TX[ch];
   function find(kind, id) {
-    for (const k of [1, 2, 3, 4, 5, 6, 7]) {
+    for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
       const v = TX[k][kind]?.[id];
       if (v) return v;
     }
@@ -6091,10 +6904,10 @@
   }
   var UI = {
     game: "\u0160epot Horizontu",
-    res: { ore: "Ruda", plasma: "Plazma", mass: "Hmota", sails: "Z\xE1rodky", streams: "Hv\u011Bzdn\xE9 proudy", fil: "Vl\xE1kna", spec: "Spektra", energy: "Energie", data: "Data" },
+    res: { ore: "Ruda", plasma: "Plazma", mass: "Hmota", sails: "Z\xE1rodky", streams: "Hv\u011Bzdn\xE9 proudy", fil: "Vl\xE1kna", spec: "Spektra", phot: "Fotony", echo: "Ozv\u011Bny", energy: "Energie", data: "Data" },
     tabs: { build: "Stavby", research: "V\xFDzkum", map: "Mapa", detail: "Detail" },
     ladderHole: "D\xEDra",
-    ladderCh: ["Asteroid", "Hv\u011Bzda", "D\xEDra", "Galaxie", "M\xEDstn\xED skupina", "Laniakea", "Pavu\u010Dina"],
+    ladderCh: ["Asteroid", "Hv\u011Bzda", "D\xEDra", "Galaxie", "M\xEDstn\xED skupina", "Laniakea", "Pavu\u010Dina", "\xDAsvit", "Horizont"],
     // žebřík = kapitoly
     awakeT: "Sagittarius A* se probudila",
     awake: ["V\xFDtrysky ze st\u0159edu galaxie zas\xE1hly v\u0161echna ramena. Ka\u017Ed\xE1 kolonie je zachytila ve stejnou chv\xEDli.", "Pak se puls vr\xE1til. Tentokr\xE1t nep\u0159ich\xE1z\xED z d\xEDry po Ald\u0159e, ale p\u0159\xEDmo ze st\u0159edu galaxie."],
@@ -6109,7 +6922,7 @@
     noiseVol: "\u0160um vesm\xEDru",
     kBelow: "K < 0",
     toType: (k, n2) => `Do Typu ${["", "I", "II", "III", "IV"][k] || k}: ${n2.big ? `pot\u0159eba ${n2.v} v\u011Bt\u0161\xED v\xFDkon` : `chyb\xED ${n2.v} v\xFDkonu`}`,
-    typeMax: "Typ III dosa\u017Een",
+    typeMax: "Typ IV dosa\u017Een",
     needMore: (n2) => n2.big ? `Pot\u0159ebuje\u0161 ${n2.v} v\u011Bt\u0161\xED v\xFDkon` : `Do c\xEDle chyb\xED ${n2.v} v\xFDkonu`,
     perPiece: "za kus",
     mileHint: (n2) => `p\u0159i ${n2} ks \xD72`,
@@ -6125,7 +6938,7 @@
     researchNone: "Te\u010F nen\xED co zkoumat. Dal\u0161\xED sm\u011Br se objev\xED s postupem.",
     researchReady: "P\u0159ipraveno",
     researchIn: (t) => `za ~${t}`,
-    detailNote: { 1: "\u010C\xEDm hloub\u011Bji laser \u0159e\u017Ee, t\xEDm bohat\u0161\xED ruda.", 2: "\u0158ez Aldrou ukazuje, co pr\xE1v\u011B ho\u0159\xED v j\xE1d\u0159e. S ka\u017Ed\xFDm stadiem se m\u011Bn\xED sv\u011Btlo i velikost hv\u011Bzdy.", 3: "Disk d\xEDry z boku. \u010C\xEDm rychleji se d\xEDra to\u010D\xED, t\xEDm bl\xED\u017E k n\xED sah\xE1 vnit\u0159n\xED prstenec.", 4: "Ml\xE9\u010Dn\xE1 dr\xE1ha z boku. Sv\u011Btla jsou tvoje kolonie, zelen\xFD p\xE1s ukazuje, kam z\xE1rodky zat\xEDm dolet\xED.", 5: "Slapy velk\xE9 galaxie roztahuj\xED trpasli\u010D\xED galaxii do dlouh\xE9ho proudu hv\u011Bzd. Tak vypad\xE1 ka\u017Ed\xE1 sklize\u0148.", 6: "Mapa tok\u016F galaxi\xED v Laniakee. V\u0161echny proudy se sb\xEDhaj\xED k Velk\xE9mu atraktoru \u2013 a s nimi i tvoje v\xFDpravy.", 7: "Cel\xE1 p\u0159ehl\xEDdka zmen\u0161en\xE1 do jedn\xE9 v\xFDse\u010De. Barva ukazuje rud\xFD posuv: \u010D\xEDm d\xE1l, t\xEDm teplej\u0161\xED sv\u011Btlo." },
+    detailNote: { 1: "\u010C\xEDm hloub\u011Bji laser \u0159e\u017Ee, t\xEDm bohat\u0161\xED ruda.", 2: "\u0158ez Aldrou ukazuje, co pr\xE1v\u011B ho\u0159\xED v j\xE1d\u0159e. S ka\u017Ed\xFDm stadiem se m\u011Bn\xED sv\u011Btlo i velikost hv\u011Bzdy.", 3: "Disk d\xEDry z boku. \u010C\xEDm rychleji se d\xEDra to\u010D\xED, t\xEDm bl\xED\u017E k n\xED sah\xE1 vnit\u0159n\xED prstenec.", 4: "Ml\xE9\u010Dn\xE1 dr\xE1ha z boku. Sv\u011Btla jsou tvoje kolonie, zelen\xFD p\xE1s ukazuje, kam z\xE1rodky zat\xEDm dolet\xED.", 5: "Slapy velk\xE9 galaxie roztahuj\xED trpasli\u010D\xED galaxii do dlouh\xE9ho proudu hv\u011Bzd. Tak vypad\xE1 ka\u017Ed\xE1 sklize\u0148.", 6: "Mapa tok\u016F galaxi\xED v Laniakee. V\u0161echny proudy se sb\xEDhaj\xED k Velk\xE9mu atraktoru \u2013 a s nimi i tvoje v\xFDpravy.", 7: "Cel\xE1 p\u0159ehl\xEDdka zmen\u0161en\xE1 do jedn\xE9 v\xFDse\u010De. Barva ukazuje rud\xFD posuv: \u010D\xEDm d\xE1l, t\xEDm teplej\u0161\xED sv\u011Btlo.", 8: "Pr\u016Fhledn\xE1 \u010D\xE1st vesm\xEDru a za\u017Eehnut\xE9 galaxie. Barva mlhy ukazuje hustotu vod\xEDku.", 9: "Odpov\u011Bzen\xE1 sv\u011Btla a\u017E k horizontu." },
     missionsDone: "Spln\u011Bn\xE9 mise",
     missionsNone: "Te\u010F nen\xED kam let\u011Bt. Nov\xE9 c\xEDle se objev\xED s postupem.",
     send: "Vyslat Vesper",
@@ -6164,6 +6977,8 @@
     theEndBody: "Dal\u0161\xED \u010D\xE1st se p\u0159ipravuje.",
     exped: "V\xFDpravy na cest\u011B",
     auto7: { tele7: "Automatick\xE9 dalekohledy p\u0159ehl\xED\u017Eej\xED oblohu" },
+    auto8: { auto8: "Hv\u011Bzdotvorn\xE9 vlny za\u017Eehuj\xED galaxie", pump8: "Automatick\xE9 pumpy" },
+    auto9: { auto9: "Ozv\u011Bna Vesperu vys\xEDl\xE1 v rytmu pulsu" },
     auto6: { weave6: "Tkalci s\xEDt\u011B pos\xEDlaj\xED v\xFDpravy", loop6: "Uz\xE1v\u011Bry smy\u010Dek p\u0159ipojuj\xED vl\xE1kna", save6: "Z\xE1chrann\xE9 v\xFDpravy chytaj\xED ustupuj\xEDc\xED kupy" },
     win6: "Ustupuj\xEDc\xED kupa za p\u0159ed\u011Blem \u2013 okno je otev\u0159en\xE9",
     fin6: "Reliktn\xED z\xE1\u0159en\xED: vrstva 1 ze 3",
@@ -6184,7 +6999,7 @@
       4: "Typ IV \u2013 10\u2074\u2076 W, sv\u011Btlo zhruba dvou miliard galaxi\xED jako Ml\xE9\u010Dn\xE1 dr\xE1ha. Na t\xE9to \xFArovni u\u017E se po\u010D\xEDt\xE1 cel\xFD vesm\xEDr."
     },
     kmore: "Dal\u0161\xED typy se uk\xE1\u017Eou, a\u017E se k nim p\u0159ibl\xED\u017E\xED\u0161.",
-    detail: { 1: "\u0158ez asteroidem", 2: "\u017Divot Aldry", 3: "\u0158ez diskem", 4: "\u0158ez galaxi\xED", 5: "Slapov\xFD proud", 6: "Tok galaxi\xED", 7: "P\u0159ehl\xEDdka rud\xE9ho posuvu" }
+    detail: { 1: "\u0158ez asteroidem", 2: "\u017Divot Aldry", 3: "\u0158ez diskem", 4: "\u0158ez galaxi\xED", 5: "Slapov\xFD proud", 6: "Tok galaxi\xED", 7: "P\u0159ehl\xEDdka rud\xE9ho posuvu", 8: "Reionizace", 9: "Odpov\u011B\u010F" }
   };
 
   // src/mech/ch5.ts
@@ -6249,20 +7064,20 @@
       }
       return best;
     },
-    slingE(s2, d, M8) {
-      const p = spos(s2, d), toward = Math.hypot(M8.x - GX, (M8.y - GY) / SQ) - Math.hypot(p[0] - GX, (p[1] - GY) / SQ);
+    slingE(s2, d, M10) {
+      const p = spos(s2, d), toward = Math.hypot(M10.x - GX, (M10.y - GY) / SQ) - Math.hypot(p[0] - GX, (p[1] - GY) / SQ);
       return Math.max(0.03, Math.min(eMax(d), sat(s2, d).e - toward / (d.a * RM) * 0.9));
     },
-    down(s2, M8) {
-      const d = this.satAt(s2, M8.x, M8.y);
+    down(s2, M10) {
+      const d = this.satAt(s2, M10.x, M10.y);
       if (!d) return;
       this.grab = d;
       this.gmode = inPeri(s2, d) ? "harvest" : "sling";
     },
-    up(s2, M8) {
+    up(s2, M10) {
       const d = this.grab;
       if (d && this.gmode === "sling" && live(s2, d)) {
-        const ne = this.slingE(s2, d, M8), old = sat(s2, d).e;
+        const ne = this.slingE(s2, d, M10), old = sat(s2, d).e;
         if (Math.abs(ne - old) > 0.01) {
           setE(s2, d, ne);
           s2.prog.sl5 = (s2.prog.sl5 || 0) + 1;
@@ -6281,7 +7096,7 @@
         this.parts.push({ sx: p[0] + (rnd() - 0.5) * 10, sy: p[1] + (rnd() - 0.5) * 10, kx: (p[0] + GX) / 2 - dy * 0.35 * side, ky: (p[1] + GY) / 2 + dx * 0.35 * side, t: 0, d: 1 + rnd() * 0.8, col });
       }
     },
-    update(s2, dt, M8) {
+    update(s2, dt, M10) {
       lastS = s2;
       this.shake = Math.max(0, this.shake - dt);
       const d = this.grab;
@@ -6302,7 +7117,7 @@
               sparks(p[0], p[1], 22, "#e8fff6", 180);
             }
           }
-        } else if (M8.down && !inPeri(s2, d)) this.gmode = "wait";
+        } else if (M10.down && !inPeri(s2, d)) this.gmode = "wait";
       } else if (d && this.gmode === "wait" && inPeri(s2, d)) this.gmode = "harvest";
       for (const x of SATS) {
         if (!live(s2, x)) continue;
@@ -6318,9 +7133,9 @@
       this.parts = this.parts.filter((p) => p.t < 1);
       if (s2.r.mw31) this.finT += dt;
       this.tailT += dt;
-      this.hover = M8.inside ? this.satAt(s2, M8.x, M8.y) : null;
+      this.hover = M10.inside ? this.satAt(s2, M10.x, M10.y) : null;
     },
-    bot(s2, dt, M8) {
+    bot(s2, dt, M10) {
       let best = null, bv = 0;
       for (const d of SATS) {
         if (!live(s2, d) || !inPeri(s2, d)) continue;
@@ -6331,24 +7146,24 @@
         }
       }
       if (best && (!this.grab || this.grab !== best || this.gmode !== "harvest")) {
-        if (M8.down) {
-          M8.down = false;
-          this.up(s2, M8);
+        if (M10.down) {
+          M10.down = false;
+          this.up(s2, M10);
         }
       }
       if (best) {
         const p = spos(s2, best);
-        M8.x = p[0];
-        M8.y = p[1];
-        if (!M8.down) {
-          M8.down = true;
-          this.down(s2, M8);
+        M10.x = p[0];
+        M10.y = p[1];
+        if (!M10.down) {
+          M10.down = true;
+          this.down(s2, M10);
         }
         return;
       }
-      if (M8.down) {
-        M8.down = false;
-        this.up(s2, M8);
+      if (M10.down) {
+        M10.down = false;
+        this.up(s2, M10);
       }
       this.botT = (this.botT || 0) - dt;
       if (this.botT <= 0) {
@@ -6364,11 +7179,11 @@
         }
       }
     },
-    cursor(s2, M8) {
+    cursor(s2, M10) {
       return this.grab ? "grabbing" : this.hover ? "grab" : "default";
     },
-    draw(c, s2, v, M8) {
-      const T8 = v.T, sh = this.shake ? Math.sin(T8 * 90) * 6 * this.shake : 0, cx = GX + sh, cy = GY + sh * 0.6;
+    draw(c, s2, v, M10) {
+      const T10 = v.T, sh = this.shake ? Math.sin(T10 * 90) * 6 * this.shake : 0, cx = GX + sh, cy = GY + sh * 0.6;
       const BG = img("bg5");
       if (BG) {
         c.save();
@@ -6390,7 +7205,7 @@
         c.globalCompositeOperation = "screen";
         c.globalAlpha = 0.65;
         c.translate(M33_AT[0], M33_AT[1]);
-        c.rotate(SMAP.m33.w + T8 * 0.02);
+        c.rotate(SMAP.m33.w + T10 * 0.02);
         c.scale(1, 0.75);
         c.drawImage(TR2, -37, -37, 74, 74);
         c.restore();
@@ -6409,7 +7224,7 @@
         c.arc(qx, qy, 2.3, 0, 7);
         c.fill();
         if (sling) {
-          const ne = this.slingE(s2, d, M8), mg = qOf(d, ne) < T5.mergeR;
+          const ne = this.slingE(s2, d, M10), mg = qOf(d, ne) < T5.mergeR;
           c.save();
           c.setLineDash([5, 5]);
           c.strokeStyle = mg ? "rgba(255,154,106,.85)" : "rgba(142,240,200,.8)";
@@ -6461,7 +7276,7 @@
         c.globalCompositeOperation = "screen";
         c.translate(cx, cy);
         c.scale(1, 0.86);
-        c.rotate(-T8 * 0.01);
+        c.rotate(-T10 * 0.01);
         c.drawImage(GI, -GIMG.cx * iw, -GIMG.cy * iw, iw, iw);
         c.restore();
       } else {
@@ -6482,7 +7297,7 @@
         for (let k = 0; k < loops; k++) {
           const r0 = mr * (1.25 + 0.09 * k), tilt = 0.5 + 0.35 * Math.sin(k * 1.7), rot = k * 0.9, cnt = 36 + 10 * Math.min(4, tl);
           for (let i = 0; i < cnt; i++) {
-            const a = i / cnt * 6.283 + T8 * (0.05 + 0.012 * k) * (k % 2 ? 1 : -1), r = r0 * (1 + 0.06 * Math.sin(a * 3 + k));
+            const a = i / cnt * 6.283 + T10 * (0.05 + 0.012 * k) * (k % 2 ? 1 : -1), r = r0 * (1 + 0.06 * Math.sin(a * 3 + k));
             const x = Math.cos(a) * r, y = Math.sin(a) * r * tilt, X = cx + x * Math.cos(rot) - y * Math.sin(rot), Y = cy + (x * Math.sin(rot) + y * Math.cos(rot)) * SQ;
             c.fillStyle = tl ? `rgba(255,214,160,${0.18 + 0.05 * Math.min(4, tl)})` : "rgba(255,214,160,.12)";
             c.fillRect(X - 0.8, Y - 0.8, 1.6, 1.6);
@@ -6508,42 +7323,42 @@
           x += (cx - x) * k;
           y += (cy - y) * k;
         }
-        const o = sat(s2, d), peri = inPeri(s2, d), S3 = sizeOf(s2, d);
+        const o = sat(s2, d), peri = inPeri(s2, d), S5 = sizeOf(s2, d);
         const im = d.kind === "d" ? DW : d.kind === "c" ? CL : d.kind === "m33" ? TR2 : A;
         c.save();
         c.translate(x + sh, y + sh * 0.6);
         c.globalCompositeOperation = "screen";
         if (d.kind === "d") {
-          const gw = c.createRadialGradient(0, 0, 0, 0, 0, S3 * 0.75);
+          const gw = c.createRadialGradient(0, 0, 0, 0, 0, S5 * 0.75);
           gw.addColorStop(0, "rgba(255,214,150,.55)");
           gw.addColorStop(0.35, "rgba(255,200,140,.18)");
           gw.addColorStop(1, "rgba(255,190,130,0)");
           c.fillStyle = gw;
           c.beginPath();
-          c.arc(0, 0, S3 * 0.75, 0, 7);
+          c.arc(0, 0, S5 * 0.75, 0, 7);
           c.fill();
           c.globalCompositeOperation = "lighter";
         }
         if (im) {
-          if (d.kind === "m31") c.drawImage(im, -S3 / 2, -S3 * 0.375, S3, S3 * 0.75);
+          if (d.kind === "m31") c.drawImage(im, -S5 / 2, -S5 * 0.375, S5, S5 * 0.75);
           else {
-            c.rotate(d.w + (d.kind === "d" ? 0 : T8 * 0.02));
+            c.rotate(d.w + (d.kind === "d" ? 0 : T10 * 0.02));
             if (d.kind === "m33") c.scale(1, 0.75);
-            c.drawImage(im, -S3 / 2, -S3 / 2, S3, S3);
+            c.drawImage(im, -S5 / 2, -S5 / 2, S5, S5);
           }
         } else {
-          const g = c.createRadialGradient(0, 0, 0, 0, 0, S3 / 2);
+          const g = c.createRadialGradient(0, 0, 0, 0, 0, S5 / 2);
           g.addColorStop(0, "rgba(255,226,176,.85)");
           g.addColorStop(1, "rgba(255,200,140,0)");
           c.fillStyle = g;
           c.beginPath();
-          c.arc(0, 0, S3 / 2, 0, 7);
+          c.arc(0, 0, S5 / 2, 0, 7);
           c.fill();
         }
         c.restore();
-        const R0 = Math.max(11, S3 * (d.kind === "m31" ? 0.3 : 0.4));
+        const R0 = Math.max(11, S5 * (d.kind === "m31" ? 0.3 : 0.4));
         if (peri) {
-          c.strokeStyle = `rgba(142,240,200,${0.45 + 0.35 * Math.sin(T8 * 7)})`;
+          c.strokeStyle = `rgba(142,240,200,${0.45 + 0.35 * Math.sin(T10 * 7)})`;
           c.lineWidth = 1.8;
           c.beginPath();
           c.arc(x, y, R0 + 4, 0, 7);
@@ -6682,22 +7497,22 @@
         this.cells = new Array(40).fill(Math.max(0, left));
       }
     },
-    down(s2, M8) {
-      this.last = { x: M8.x, y: M8.y };
+    down(s2, M10) {
+      this.last = { x: M10.x, y: M10.y };
     },
     up(_s, _M) {
       this.last = null;
       this.held = -1;
     },
-    update(s2, dt, M8) {
+    update(s2, dt, M10) {
       this.init(s2);
       this.T += dt;
       const L = this.layer(s2), X = X6();
       if (L === 0) {
-        if (M8.down && this.last) {
-          const dx = M8.x - this.last.x, dy = M8.y - this.last.y, proj = -(dx * Math.cos(AX) + dy * Math.sin(AX));
+        if (M10.down && this.last) {
+          const dx = M10.x - this.last.x, dy = M10.y - this.last.y, proj = -(dx * Math.cos(AX) + dy * Math.sin(AX));
           if (proj > 0) s2.prog.dp6 = Math.max(0, s2.prog.dp6 - proj / 1400);
-          this.last = { x: M8.x, y: M8.y };
+          this.last = { x: M10.x, y: M10.y };
         }
         if (s2.prog.dp6 <= 0.02) {
           s2.prog.dp6 = 0;
@@ -6713,7 +7528,7 @@
             if (d < 110) this.cells[i] = Math.max(0, this.cells[i] - k * (1 - d / 110) * dt);
           }
         };
-        if (M8.down && Math.abs(M8.y - band(M8.x)) < 140) brush(M8.x, 0.9);
+        if (M10.down && Math.abs(M10.y - band(M10.x)) < 140) brush(M10.x, 0.9);
         const wv = s2.b.weave6 || 0;
         if (wv) {
           this.brush = (this.brush + dt * 120) % 1700;
@@ -6733,8 +7548,8 @@
           this.cand.push({ x: 220 + rnd() * 1160, y: 140 + rnd() * 700, r: 38 + rnd() * 50, real, p: 0, fade: 0 });
         }
         this.held = -1;
-        if (M8.down) this.cand.forEach((c2, k) => {
-          if (!c2.fade && Math.hypot(M8.x - c2.x, M8.y - c2.y) < c2.r) this.held = k;
+        if (M10.down) this.cand.forEach((c2, k) => {
+          if (!c2.fade && Math.hypot(M10.x - c2.x, M10.y - c2.y) < c2.r) this.held = k;
         });
         const c = this.cand[this.held];
         if (c) {
@@ -6766,12 +7581,12 @@
         }
       }
     },
-    cursor(s2, M8) {
-      return this.layer(s2) === 0 ? M8.down ? "grabbing" : "grab" : "crosshair";
+    cursor(s2, M10) {
+      return this.layer(s2) === 0 ? M10.down ? "grabbing" : "grab" : "crosshair";
     },
-    draw(c, s2, v, M8) {
+    draw(c, s2, v, M10) {
       this.init(s2);
-      const a = Math.min(1, this.T / 3), L = this.layer(s2), X = X6(), T8 = v.T;
+      const a = Math.min(1, this.T / 3), L = this.layer(s2), X = X6(), T10 = v.T;
       const im = img("cmb6") || cmbTex();
       c.save();
       c.globalAlpha = a;
@@ -6809,7 +7624,7 @@
         }
       }
       c.globalCompositeOperation = "lighter";
-      for (let k = 0; k < (s2.prog.rg6 || 0); k++) rings(c, s2.prog["rx" + k], s2.prog["ry" + k], s2.prog["rr" + k], 0.55 + 0.25 * Math.sin(T8 * 0.86 + k), "142,240,200");
+      for (let k = 0; k < (s2.prog.rg6 || 0); k++) rings(c, s2.prog["rx" + k], s2.prog["ry" + k], s2.prog["rr" + k], 0.55 + 0.25 * Math.sin(T10 * 0.86 + k), "142,240,200");
       if (L === 2) for (const q of this.cand) {
         const f = q.fade ? Math.max(0, 1 - q.fade / 1.2) : 1, base = q.fade && q.real ? 0.9 : 0.22 + 0.5 * q.p;
         rings(c, q.x, q.y, q.r, base * f, q.fade && q.real ? "142,240,200" : "220,230,255", !q.real && q.p > 0.5);
@@ -6838,7 +7653,7 @@
         c.textAlign = "left";
       }
       c.restore();
-      void M8;
+      void M10;
     }
   };
   function rings(c, x, y, r, a, col, wobble = false) {
@@ -6883,14 +7698,14 @@
   }
   var nodeR = (s2, d) => d.i === GA ? 30 : 13 + Math.min(14, 6 * Math.sqrt(lumOf(s2, d) / T6.w[Math.min(4, d.st)])) + (d.b > 200 ? 4 : 0);
   var downDir = (e) => {
-    const G = NODES[GA], A = NODES[e.a], B8 = NODES[e.b];
-    return Math.hypot(B8.x - G.x, B8.y - G.y) < Math.hypot(A.x - G.x, A.y - G.y) ? 1 : -1;
+    const G = NODES[GA], A = NODES[e.a], B10 = NODES[e.b];
+    return Math.hypot(B10.x - G.x, B10.y - G.y) < Math.hypot(A.x - G.x, A.y - G.y) ? 1 : -1;
   };
   var EPTS = EDGES.map((e) => e.pts);
   var lastS2 = null;
   on((e) => {
     if (!lastS2) return;
-    const s2 = lastS2, T8 = X62().tip;
+    const s2 = lastS2, T10 = X62().tip;
     if (e.type === "node6") {
       const d = NODES[+e.id];
       sparks(d.x, d.y, d.i === GA ? 70 : 26, d.edge ? "#ffb08a" : "#ffe2b0", d.i === GA ? 260 : 150);
@@ -6899,16 +7714,16 @@
     }
     if (e.type === "loop6") {
       const d = NODES[+e.id];
-      ftxt(d.x, d.y - 26, web(s2).loops > loopMax(s2) ? T8.loopMax : `${T8.loop} \xD7${(Math.round(T6.loop * 100) / 100).toString().replace(".", ",")}`, "#8ef0c8");
+      ftxt(d.x, d.y - 26, web(s2).loops > loopMax(s2) ? T10.loopMax : `${T10.loop} \xD7${(Math.round(T6.loop * 100) / 100).toString().replace(".", ",")}`, "#8ef0c8");
       sit.loopFx = 1.4;
     }
     if (e.type === "win6") {
       const d = NODES[+e.id];
-      ftxt(d.x, d.y - 30, T8.caught, "#ffb08a");
+      ftxt(d.x, d.y - 30, T10.caught, "#ffb08a");
     }
     if (e.type === "winclose6") {
       const d = NODES[+e.id];
-      ftxt(d.x, d.y - 26, T8.gone, "#c9a0a0");
+      ftxt(d.x, d.y - 26, T10.gone, "#c9a0a0");
     }
   });
   var sit = {
@@ -6940,50 +7755,50 @@
       }
       return best;
     },
-    down(s2, M8) {
-      if (s2.r.cmb6) return fin6.down(s2, M8);
-      const i = this.nodeAt(s2, M8.x, M8.y);
+    down(s2, M10) {
+      if (s2.r.cmb6) return fin6.down(s2, M10);
+      const i = this.nodeAt(s2, M10.x, M10.y);
       if (i < 0) return;
       this.press = i;
       this.moved = false;
       this.route = nodeOn(s2, i) ? [i] : null;
     },
-    up(s2, M8) {
-      if (s2.r.cmb6) return fin6.up(s2, M8);
-      const T8 = X62().tip;
+    up(s2, M10) {
+      if (s2.r.cmb6) return fin6.up(s2, M10);
+      const T10 = X62().tip;
       let p = null;
       if (this.route && this.route.length >= 2) p = this.route;
       else if (this.press >= 0 && !this.moved && !nodeOn(s2, this.press)) p = bestPath(s2, this.press);
       if (p) {
         const c = check(s2, p), end = NODES[p[p.length - 1]];
         if (c === "ok") launch(s2, p);
-        else ftxt(end.x, end.y - 24, c === "known" ? T8.known : c === "range" ? T8.range : c === "cost" ? T8.lack : c === "busy" ? T8.busy : T8.hidden, "#ff9a6a");
+        else ftxt(end.x, end.y - 24, c === "known" ? T10.known : c === "range" ? T10.range : c === "cost" ? T10.lack : c === "busy" ? T10.busy : T10.hidden, "#ff9a6a");
       }
       this.route = null;
       this.press = -1;
     },
-    update(s2, dt, M8) {
+    update(s2, dt, M10) {
       lastS2 = s2;
       for (const k in this.pulse) this.pulse[k] = Math.max(0, this.pulse[k] - dt);
       this.loopFx = Math.max(0, this.loopFx - dt);
       if (s2.r.cmb6) {
-        fin6.update(s2, dt, M8);
+        fin6.update(s2, dt, M10);
         this.hover = -1;
         return;
       }
-      if (this.route && M8.down) {
+      if (this.route && M10.down) {
         const r = this.route, last = r[r.length - 1];
-        if (Math.hypot(M8.x - NODES[this.press].x, M8.y - NODES[this.press].y) > 12) this.moved = true;
-        if (r.length >= 2 && Math.hypot(M8.x - NODES[r[r.length - 2]].x, M8.y - NODES[r[r.length - 2]].y) < 22) r.pop();
+        if (Math.hypot(M10.x - NODES[this.press].x, M10.y - NODES[this.press].y) > 12) this.moved = true;
+        if (r.length >= 2 && Math.hypot(M10.x - NODES[r[r.length - 2]].x, M10.y - NODES[r[r.length - 2]].y) < 22) r.pop();
         else for (const ei of NODES[last].adj) {
           const v = other(EDGES[ei], last);
           if (r.includes(v) || !nodeOn(s2, v) && !visible(s2, NODES[v])) continue;
-          if (Math.hypot(M8.x - NODES[v].x, M8.y - NODES[v].y) < 26) {
+          if (Math.hypot(M10.x - NODES[v].x, M10.y - NODES[v].y) < 26) {
             r.push(v);
             break;
           }
         }
-      } else if (this.press >= 0 && M8.down && Math.hypot(M8.x - NODES[this.press].x, M8.y - NODES[this.press].y) > 12) this.moved = true;
+      } else if (this.press >= 0 && M10.down && Math.hypot(M10.x - NODES[this.press].x, M10.y - NODES[this.press].y) > 12) this.moved = true;
       const want = Math.min(420, 40 + 14 * EDGES.filter((e) => edgeOn(s2, e.i)).length * (s2.stage >= 2 ? 2 : 1));
       if (this.flow.length < want && rnd() < 0.9) {
         const on2 = EDGES.filter((e) => edgeOn(s2, e.i));
@@ -6994,9 +7809,9 @@
       }
       for (const f of this.flow) f.t += f.v * dt;
       this.flow = this.flow.filter((f) => f.t < 1);
-      this.hover = M8.inside ? this.nodeAt(s2, M8.x, M8.y) : -1;
+      this.hover = M10.inside ? this.nodeAt(s2, M10.x, M10.y) : -1;
     },
-    bot(s2, dt, M8) {
+    bot(s2, dt, M10) {
       if (s2.r.cmb6) return;
       this.botT = (this.botT || 0) - dt;
       if (this.botT > 0) return;
@@ -7020,12 +7835,12 @@
         if (q && check(s2, q) === "ok" && s2.res.fil > routeCost(s2, q) * 3) launch(s2, q);
       }
     },
-    cursor(s2, M8) {
-      if (s2.r.cmb6) return fin6.cursor(s2, M8);
+    cursor(s2, M10) {
+      if (s2.r.cmb6) return fin6.cursor(s2, M10);
       return this.route ? "grabbing" : this.hover >= 0 ? nodeOn(s2, this.hover) ? "grab" : "pointer" : "default";
     },
-    draw(c, s2, v, M8) {
-      const T8 = v.T, w = web(s2);
+    draw(c, s2, v, M10) {
+      const T10 = v.T, w = web(s2);
       const BG = img("bg6");
       if (BG) {
         c.drawImage(BG, -300, -115, 2200, 1229);
@@ -7060,7 +7875,7 @@
       c.lineCap = "round";
       c.lineJoin = "round";
       for (const e of EDGES) {
-        const A = NODES[e.a], B8 = NODES[e.b];
+        const A = NODES[e.a], B10 = NODES[e.b];
         if (edgeOn(s2, e.i)) {
           c.globalCompositeOperation = "lighter";
           c.strokeStyle = `rgba(242,166,90,${0.16 + 0.08 * e.th})`;
@@ -7072,9 +7887,9 @@
           poly(c, e.pts);
           c.stroke();
           c.globalCompositeOperation = "source-over";
-        } else if ((nodeOn(s2, e.a) || visible(s2, A)) && (nodeOn(s2, e.b) || visible(s2, B8)) && (nodeOn(s2, e.a) || nodeOn(s2, e.b) || !v.passive)) {
+        } else if ((nodeOn(s2, e.a) || visible(s2, A)) && (nodeOn(s2, e.b) || visible(s2, B10)) && (nodeOn(s2, e.a) || nodeOn(s2, e.b) || !v.passive)) {
           c.setLineDash([4, 7]);
-          c.strokeStyle = A.edge || B8.edge ? "rgba(255,150,120,.4)" : "rgba(205,225,250,.42)";
+          c.strokeStyle = A.edge || B10.edge ? "rgba(255,150,120,.4)" : "rgba(205,225,250,.42)";
           c.lineWidth = 1.3;
           poly(c, e.pts);
           c.stroke();
@@ -7135,7 +7950,7 @@
             c.arc(d.x, d.y, 11, 0, 7);
             c.stroke();
           } else if (wo) {
-            const pul = 0.5 + 0.5 * Math.sin(T8 * 6);
+            const pul = 0.5 + 0.5 * Math.sin(T10 * 6);
             c.save();
             c.globalCompositeOperation = "lighter";
             const g = c.createRadialGradient(d.x, d.y, 0, d.x, d.y, 40);
@@ -7152,7 +7967,7 @@
             c.arc(d.x, d.y, 16, -Math.PI / 2, -Math.PI / 2 + 6.283 * k);
             c.stroke();
             for (let j = 0; j < 2; j++) {
-              const f = (T8 * 0.6 + j * 0.5) % 1;
+              const f = (T10 * 0.6 + j * 0.5) % 1;
               c.strokeStyle = `rgba(255,140,110,${0.55 * (1 - f)})`;
               c.lineWidth = 1.6;
               c.beginPath();
@@ -7165,7 +7980,7 @@
                 c.save();
                 c.lineCap = "round";
                 c.setLineDash([6, 6]);
-                c.lineDashOffset = -T8 * 20;
+                c.lineDashOffset = -T10 * 20;
                 c.strokeStyle = `rgba(255,160,120,${0.45 + 0.3 * pul})`;
                 c.lineWidth = 2;
                 poly(c, routePts(p));
@@ -7181,7 +7996,7 @@
             c.fillText(`${nm2(d.i)} \xB7 ${Math.ceil(w.wo.t)} s`, lx, ly);
           }
         } else {
-          const pul = 0.5 + 0.5 * Math.sin(T8 * 1.6 + d.i);
+          const pul = 0.5 + 0.5 * Math.sin(T10 * 1.6 + d.i);
           c.fillStyle = "rgba(4,6,14,.35)";
           c.beginPath();
           c.arc(d.x, d.y, R3 * 0.7, 0, 7);
@@ -7190,7 +8005,7 @@
           c.lineWidth = 1.6;
           c.setLineDash([4, 4]);
           c.beginPath();
-          c.arc(d.x, d.y, R3 * 0.7, T8 * 0.3, T8 * 0.3 + 6.283);
+          c.arc(d.x, d.y, R3 * 0.7, T10 * 0.3, T10 * 0.3 + 6.283);
           c.stroke();
           c.setLineDash([]);
         }
@@ -7230,35 +8045,35 @@
         c.lineWidth = 1.2;
         c.beginPath();
         c.moveTo(last.x, last.y);
-        c.lineTo(M8.x, M8.y);
+        c.lineTo(M10.x, M10.y);
         c.stroke();
         c.restore();
-        if (p.length >= 2) this.label(c, s2, v, M8.x + 16, M8.y + 22, p);
+        if (p.length >= 2) this.label(c, s2, v, M10.x + 16, M10.y + 22, p);
       }
-      if (s2.r.cmb6) fin6.draw(c, s2, v, M8);
+      if (s2.r.cmb6) fin6.draw(c, s2, v, M10);
     },
     /** Cena, doba letu a zisk trasy u kurzoru. */
     label(c, s2, v, x, y, p) {
-      const T8 = X62().tip, ok2 = check(s2, p), g = gainOf(s2, p);
-      const l1 = ok2 === "ok" || ok2 === "cost" ? T8.cost(`${num(routeCost(s2, p))} M\u2609`, duration(flightTime(s2, p))) : T8[ok2 === "known" ? "known" : ok2 === "range" ? "range" : ok2 === "busy" ? "busy" : "hidden"];
-      const l2 = ok2 === "cost" ? T8.lack : g.nn || g.ne ? `${T8.gain(g.nn, g.ne)} \xB7 ${lyR(pathLen(p))} / ${lyR(rangeOf(s2))}` : "";
+      const T10 = X62().tip, ok2 = check(s2, p), g = gainOf(s2, p);
+      const l1 = ok2 === "ok" || ok2 === "cost" ? T10.cost(`${num(routeCost(s2, p))} M\u2609`, duration(flightTime(s2, p))) : T10[ok2 === "known" ? "known" : ok2 === "range" ? "range" : ok2 === "busy" ? "busy" : "hidden"];
+      const l2 = ok2 === "cost" ? T10.lack : g.nn || g.ne ? `${T10.gain(g.nn, g.ne)} \xB7 ${lyR(pathLen(p))} / ${lyR(rangeOf(s2))}` : "";
       box(c, v, x, y, [[l1, ok2 === "ok" ? "#d9dfec" : "#ffb08a"], [l2, "#8ef0c8"]]);
     },
     /** Popisek kupy pod kurzorem – kreslí se až po značkách misí. */
     tip(c, s2, v) {
       if (v.passive || this.route || s2.r.cmb6 || this.hover < 0) return;
-      const d = NODES[this.hover], T8 = X62().tip, H2 = NODES[HOME];
+      const d = NODES[this.hover], T10 = X62().tip, H2 = NODES[HOME];
       const onN = nodeOn(s2, d.i), wo = web(s2).wo?.i === d.i;
       const far = Math.hypot(d.x - H2.x, d.y - H2.y);
-      const rows2 = [[d.i === HOME ? T8.home : nm2(d.i), "#d9dfec"]];
-      if (wo && !onN) rows2.push([T8.window, "#ffb08a"]);
-      if (onN) rows2.push([d.i === HOME ? T8.drag : `${T8.on} \xB7 ${T8.drag.toLowerCase()}`, "#8ef0c8"]);
+      const rows2 = [[d.i === HOME ? T10.home : nm2(d.i), "#d9dfec"]];
+      if (wo && !onN) rows2.push([T10.window, "#ffb08a"]);
+      if (onN) rows2.push([d.i === HOME ? T10.drag : `${T10.on} \xB7 ${T10.drag.toLowerCase()}`, "#8ef0c8"]);
       else {
         const p = bestPath(s2, d.i);
-        rows2.push([T8.click, "#f8c97c"]);
-        if (p) rows2.push([T8.cost(`${num(routeCost(s2, p))} M\u2609`, duration(flightTime(s2, p))), "#8f9ab0"]);
+        rows2.push([T10.click, "#f8c97c"]);
+        if (p) rows2.push([T10.cost(`${num(routeCost(s2, p))} M\u2609`, duration(flightTime(s2, p))), "#8f9ab0"]);
       }
-      if (d.i !== HOME && s2.r.red6) rows2.push([T8.far(lyR(far)), "#8f9ab0"]);
+      if (d.i !== HOME && s2.r.red6) rows2.push([T10.far(lyR(far)), "#8f9ab0"]);
       box(c, v, d.x + nodeR(s2, d) + 10, d.y, rows2);
     }
   };
@@ -7328,6 +8143,11 @@
       ftxt(x, y - 14, k > 1 ? X7().chain(k) : X7().wallLit, k > 1 ? "#ffd27a" : "#8ef0c8");
       sparks(x, y, 18 + 6 * Math.min(k, 6), "#ffd9a0", 160);
     }
+    if (e.type === "rare7") {
+      const g = GALS[RARE[+e.id]], r = X7().rare[+e.id];
+      ftxt(g.x, g.y - 16, `${X7().rareFound}: ${r.n}`, "#ffd27a");
+      sparks(g.x, g.y, 40, "#ffd27a", 200);
+    }
     if (e.type === "void7") {
       const v = VOIDS[+e.id];
       ftxt(v.x, v.y, X7().voidMapped, "#bcd4ff");
@@ -7341,8 +8161,11 @@
     },
     update(s2, dt, inp2) {
       lastS3 = s2;
-      if (inp2.down && inp2.inside) s2.foam.a = clampA(Math.atan2(inp2.y - OY, inp2.x - OX));
-      survey(s2, dt, s2.foam.a, inp2.down && inp2.inside);
+      if (inp2.inside) {
+        s2.foam.a = clampA(Math.atan2(inp2.y - OY, inp2.x - OX));
+        RT7.botR = Math.hypot(inp2.x - OX, inp2.y - OY);
+      }
+      survey(s2, dt, s2.foam.a, RT7.botR, inp2.down && inp2.inside);
       for (const k in glow) {
         glow[k] -= dt * 0.6;
         if (glow[k] <= 0) delete glow[k];
@@ -7356,7 +8179,7 @@
     },
     draw(c, s2, v, inp2) {
       if (!RT7.ready) syncSeen(s2);
-      const T8 = v.T;
+      const T10 = v.T;
       const bg2 = c.createRadialGradient(OX, OY, 50, OX, OY, FR * 1.15);
       bg2.addColorStop(0, "#05070f");
       bg2.addColorStop(1, "#0a0608");
@@ -7380,23 +8203,54 @@
       c.fillStyle = "rgba(143,184,255,.4)";
       c.textAlign = "left";
       for (let k = 1; k <= 6; k++) c.fillText(lyOf2(FR * k / 6), OX + Math.cos(A1) * FR * k / 6 + 6, OY + Math.sin(A1) * FR * k / 6 + 3);
-      const Rr8 = reach(s2), hw = halfW(s2);
+      const Rr10 = reach(s2), hw = halfW(s2);
       c.setLineDash([4, 6]);
       c.strokeStyle = "rgba(242,166,90,.25)";
       c.beginPath();
-      c.arc(OX, OY, Rr8, A0, A1);
+      c.arc(OX, OY, Rr10, A0, A1);
       c.stroke();
       c.setLineDash([]);
       const wedge = (a, col) => {
         c.fillStyle = col;
         c.beginPath();
         c.moveTo(OX, OY);
-        c.arc(OX, OY, Rr8, a - hw, a + hw);
+        c.arc(OX, OY, Rr10, a - hw, a + hw);
         c.closePath();
         c.fill();
       };
       for (const w of RT7.auto) wedge(w.a, "rgba(142,240,200,.07)");
-      if (!v.passive) wedge(s2.foam.a, inp2.down ? "rgba(242,166,90,.16)" : "rgba(242,166,90,.09)");
+      if (RT7.pr > 0) {
+        c.strokeStyle = `rgba(242,166,90,${0.5 * (1 - RT7.pr / Rr10)})`;
+        c.lineWidth = 3 / Math.max(v.sx, 0.5);
+        c.beginPath();
+        c.arc(OX, OY, RT7.pr, A0, A1);
+        c.stroke();
+      }
+      if (!v.passive) {
+        const hold2 = inp2.down && inp2.inside, ap = aperture(s2, RT7.botR, hold2), a = s2.foam.a;
+        c.fillStyle = "rgba(242,166,90,.035)";
+        c.beginPath();
+        c.moveTo(OX, OY);
+        c.arc(OX, OY, Rr10, a - ap.hw, a + ap.hw);
+        c.closePath();
+        c.fill();
+        c.fillStyle = hold2 ? "rgba(242,166,90,.30)" : "rgba(242,166,90,.16)";
+        c.strokeStyle = "rgba(242,166,90,.75)";
+        c.lineWidth = 1.2 / Math.max(v.sx, 0.5);
+        c.beginPath();
+        c.arc(OX, OY, Math.max(4, ap.cr - ap.dw), a - ap.hw, a + ap.hw);
+        c.arc(OX, OY, ap.cr + ap.dw, a + ap.hw, a - ap.hw, true);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        const sk = streakK();
+        if (RT7.streak > 3 && s2.t - RT7.swT < 1.5) {
+          c.font = `600 ${12 / Math.max(v.sx, 0.5)}px ${SANS}`;
+          c.textAlign = "center";
+          c.fillStyle = "#8ef0c8";
+          c.fillText(`${X7().streak} \xD7${sk.toFixed(2).replace(".", ",")}`, OX + Math.cos(a) * (ap.cr + ap.dw + 16), OY + Math.sin(a) * (ap.cr + ap.dw + 16));
+        }
+      }
       c.save();
       c.globalCompositeOperation = "lighter";
       c.lineCap = "round";
@@ -7424,6 +8278,14 @@
         const z = (lit2 ? 2.4 : 1.8) / Math.max(v.sx, 0.6);
         c.fillRect(g.x - z / 2, g.y - z / 2, z, z);
       }
+      for (const gi of RARE) if (RT7.e[gi] >= 1) {
+        const g = GALS[gi];
+        c.strokeStyle = "rgba(255,210,122,.85)";
+        c.lineWidth = 1.2 / Math.max(v.sx, 0.5);
+        c.beginPath();
+        c.arc(g.x, g.y, (6 + Math.sin(T10 * 3) * 1.5) / Math.max(v.sx, 0.6), 0, 7);
+        c.stroke();
+      }
       for (const vd of VOIDS) if (voidOn(s2, vd.i)) {
         c.strokeStyle = "rgba(188,212,255,.16)";
         c.lineWidth = 1 / Math.max(v.sx, 0.5);
@@ -7443,7 +8305,7 @@
       if (wallOn(s2, SHAP)) lab(X7().tip.shap, WC[SHAP][0], WC[SHAP][1] - 44);
       if (wallOn(s2, SLOAN)) lab(X7().tip.sloan, WC[SLOAN][0], WC[SLOAN][1] - 24);
       if (BOOTV >= 0 && voidOn(s2, BOOTV)) lab(X7().tip.boot, VOIDS[BOOTV].x, VOIDS[BOOTV].y);
-      const pul = 0.5 + 0.5 * Math.sin(T8 * 6.283 / 7.3);
+      const pul = 0.5 + 0.5 * Math.sin(T10 * 6.283 / 7.3);
       c.fillStyle = "#f2a65a";
       c.beginPath();
       c.arc(OX, OY, 6 + 2 * pul, 0, 7);
@@ -7459,29 +8321,413 @@
     bot(s2, dt, inp2) {
       RT7.botT -= dt;
       if (RT7.botT <= 0) {
-        RT7.botT = 2.5;
-        const Rr8 = reach(s2), hw = halfW(s2);
-        let best = s2.foam.a, bv = -1;
-        for (let k = 0; k <= 40; k++) {
-          const a = A0 + 0.05 + (A1 - A0 - 0.1) * k / 40;
+        RT7.botT = 2;
+        const Rr10 = reach(s2), ap = aperture(s2, 100, true);
+        let best = s2.foam.a, br = RT7.botR, bv = -1;
+        for (let k = 0; k <= 30; k++) for (let j = 1; j <= 12; j++) {
+          const a = A0 + 0.05 + (A1 - A0 - 0.1) * k / 30, r = Rr10 * j / 12;
           let vv = 0;
           for (const g of GALS) {
-            if (RT7.e[g.i] >= 1 || g.r > Rr8) continue;
+            if (RT7.e[g.i] >= 1 || Math.abs(g.r - r) > ap.dw) continue;
             let d = g.a - a;
             d = Math.atan2(Math.sin(d), Math.cos(d));
-            if (Math.abs(d) < hw) vv += 1 + 3 * g.r / FR;
+            if (Math.abs(d) < ap.hw) vv += 1 + 3 * g.r / FR;
           }
           if (vv > bv) {
             bv = vv;
             best = a;
+            br = r;
           }
         }
         s2.foam.a = best;
+        RT7.botR = br;
       }
-      inp2.x = OX + Math.cos(s2.foam.a) * 300;
-      inp2.y = OY + Math.sin(s2.foam.a) * 300;
+      inp2.x = OX + Math.cos(s2.foam.a) * RT7.botR;
+      inp2.y = OY + Math.sin(s2.foam.a) * RT7.botR;
       inp2.down = true;
       inp2.inside = true;
+    }
+  };
+
+  // src/mech/ch8.ts
+  var X8 = () => tx(8);
+  var lastS4 = null;
+  var hold = -1;
+  on((e) => {
+    if (!lastS4) return;
+    if (e.type === "ign8") {
+      const g = GAL8[+e.id], k = e.v || 0;
+      sparks(g.x, g.y, g.q ? 30 : 10, g.q ? "#ffd27a" : "#aac8ff", g.q ? 200 : 110);
+      if (k >= 3) ftxt(g.x, g.y - 12, X8().casc(k), "#ffd27a");
+    }
+    if (e.type === "jet8") {
+      const g = GAL8[+e.id];
+      ftxt(g.x, g.y - 16, X8().jet, "#ffd27a");
+      sparks(g.x, g.y, 50, "#ffd27a", 260);
+    }
+    if (e.type === "wake8") {
+      const g = GAL8[+e.id];
+      ftxt(g.x, g.y - 14, X8().wake, "#ffd27a");
+      sparks(g.x, g.y, 24, "#ffd27a", 120);
+    }
+    if (e.type === "perc8") ftxt(W8 / 2, H8 / 2, X8().perc, "#ffd27a");
+  });
+  var pickGal = (s2, x, y, r = 16) => GAL8.find((g) => visible2(s2, g) && Math.hypot(g.x - x, g.y - y) < r);
+  var usvit = {
+    reset() {
+      RT8.gt = 0;
+      hold = -1;
+      RT8.aim = -1;
+    },
+    update(s2, dt, inp2) {
+      lastS4 = s2;
+      let pump = -1;
+      if (inp2.down && inp2.inside && RT8.aim < 0) {
+        const d = dawn(s2);
+        let best = 1e9;
+        for (const g of GAL8) if (isOn2(s2, g.i)) {
+          const dd = Math.hypot(g.x - inp2.x, g.y - inp2.y);
+          if (dd < Math.max(18, d.r[g.i]) && dd < best) {
+            best = dd;
+            pump = g.i;
+          }
+        }
+      }
+      step8(s2, dt, pump);
+    },
+    down(s2, inp2) {
+      const g = pickGal(s2, inp2.x, inp2.y, 22);
+      if (g && g.q && awake(s2, g.i) && isOn2(s2, g.i) && dawn(s2).j[g.i] === void 0) {
+        RT8.aim = g.i;
+        return;
+      }
+      if (g && !isOn2(s2, g.i)) ignite(s2, g.i, false);
+    },
+    up(s2, inp2) {
+      if (RT8.aim >= 0) {
+        const g = GAL8[RT8.aim];
+        if (Math.hypot(inp2.x - g.x, inp2.y - g.y) > 24) fireJet(s2, g.i, Math.atan2(inp2.y - g.y, inp2.x - g.x));
+        RT8.aim = -1;
+      }
+    },
+    cursor() {
+      return "crosshair";
+    },
+    draw(c, s2, v, inp2) {
+      const d = dawn(s2), T10 = v.T, px = 1 / Math.max(v.sx, 0.5);
+      c.fillStyle = "#03040a";
+      c.fillRect(-3e3, -3e3, 8e3, 8e3);
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, W8, H8);
+      c.clip();
+      for (const g of GAL8) if (isOn2(s2, g.i)) {
+        const r = d.r[g.i], qq = g.q && awake(s2, g.i), gr = c.createRadialGradient(g.x, g.y, 0, g.x, g.y, r);
+        gr.addColorStop(0, qq ? "rgba(255,200,130,.22)" : "rgba(140,180,255,.16)");
+        gr.addColorStop(0.85, qq ? "rgba(255,200,130,.06)" : "rgba(140,180,255,.05)");
+        gr.addColorStop(1, "rgba(140,180,255,0)");
+        c.fillStyle = gr;
+        c.beginPath();
+        c.arc(g.x, g.y, r, 0, 7);
+        c.fill();
+      }
+      const vis = Math.min(6, s2.stage + 2) * (W8 / 6);
+      for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+        if (RT8.cl[j * GW + i]) continue;
+        const x = i * RES8, y = j * RES8, dd = dens(x, y), far = x >= vis;
+        c.fillStyle = far ? `rgba(14,10,16,${0.92})` : `rgba(${44 + 34 * dd},${24 + 10 * dd},34,${0.74 + 0.2 * dd})`;
+        c.fillRect(x, y, RES8 + 0.6, RES8 + 0.6);
+      }
+      c.globalCompositeOperation = "lighter";
+      for (const key in d.j) {
+        const [a, l] = d.j[key], g = GAL8[+key];
+        c.strokeStyle = "rgba(255,215,150,.55)";
+        c.lineWidth = 3 * px;
+        c.beginPath();
+        c.moveTo(g.x - Math.cos(a) * l, g.y - Math.sin(a) * l);
+        c.lineTo(g.x + Math.cos(a) * l, g.y + Math.sin(a) * l);
+        c.stroke();
+      }
+      c.globalCompositeOperation = "source-over";
+      for (const g of GAL8) if (isOn2(s2, g.i)) {
+        c.strokeStyle = g.q && awake(s2, g.i) ? "rgba(255,210,140,.35)" : "rgba(160,195,255,.22)";
+        c.lineWidth = px;
+        c.beginPath();
+        c.arc(g.x, g.y, d.r[g.i], 0, 7);
+        c.stroke();
+      }
+      for (const g of GAL8) {
+        if (!visible2(s2, g)) continue;
+        const lit2 = isOn2(s2, g.i), qq = g.q && awake(s2, g.i);
+        c.fillStyle = qq ? "#ffd27a" : lit2 ? "#e6eeff" : "rgba(130,170,255,.85)";
+        c.beginPath();
+        c.arc(g.x, g.y, (qq ? 6 : lit2 ? 3 : 4) * px * 1.4, 0, 7);
+        c.fill();
+        if (qq && d.j[g.i] === void 0) {
+          c.strokeStyle = `rgba(255,210,122,${0.5 + 0.5 * Math.sin(T10 * 4)})`;
+          c.lineWidth = 1.5 * px;
+          c.beginPath();
+          c.arc(g.x, g.y, 13 * px * 1.3, 0, 7);
+          c.stroke();
+        }
+      }
+      if (vis < W8) {
+        c.strokeStyle = "rgba(242,166,90,.35)";
+        c.setLineDash([6, 8]);
+        c.lineWidth = px;
+        c.beginPath();
+        c.moveTo(vis, 0);
+        c.lineTo(vis, H8);
+        c.stroke();
+        c.setLineDash([]);
+        c.font = `${12 * px}px ${SANS}`;
+        c.fillStyle = "rgba(242,166,90,.6)";
+        c.textAlign = "left";
+        c.fillText("???", vis + 10, 24);
+      }
+      if (RT8.aim >= 0 && !v.passive) {
+        const g = GAL8[RT8.aim];
+        c.setLineDash([6, 6]);
+        c.strokeStyle = "rgba(255,210,122,.85)";
+        c.lineWidth = 1.5 * px;
+        c.beginPath();
+        c.moveTo(g.x - (inp2.x - g.x), g.y - (inp2.y - g.y));
+        c.lineTo(inp2.x, inp2.y);
+        c.stroke();
+        c.setLineDash([]);
+      }
+      c.restore();
+      if (!v.passive && inp2.down && inp2.inside && RT8.aim < 0) {
+        const f = d.pump / pumpMax(s2);
+        c.strokeStyle = "rgba(143,184,255,.85)";
+        c.lineWidth = 3 * px;
+        c.beginPath();
+        c.arc(inp2.x, inp2.y, 18 * px * 1.3, -Math.PI / 2, -Math.PI / 2 + 6.283 * f);
+        c.stroke();
+      }
+    },
+    tip(c, s2, v) {
+    },
+    bot(s2, dt, inp2) {
+      RT8.botT -= dt;
+      inp2.inside = true;
+      const d = dawn(s2);
+      if (RT8.botT <= 0) {
+        RT8.botT = 1.2;
+        inp2.down = false;
+        const q = QUAS.find((i) => awake(s2, i) && isOn2(s2, i) && d.j[i] === void 0);
+        if (q !== void 0) {
+          fireJet(s2, q, Math.random() < 0.5 ? 0.05 : -0.05);
+          return;
+        }
+        const c = GAL8.filter((g) => visible2(s2, g) && !isOn2(s2, g.i)).sort((a, b) => dens(a.x, a.y) - dens(b.x, b.y) + (a.x - b.x) * 4e-4);
+        if (c.length && Math.random() < 0.5) {
+          ignite(s2, c[0].i, false);
+          return;
+        }
+      }
+      let best = -1, br = 1e9;
+      for (const g of GAL8) if (isOn2(s2, g.i) && d.r[g.i] < br) {
+        br = d.r[g.i];
+        best = g.i;
+      }
+      if (best >= 0 && d.pump > T8.pumpCost) {
+        inp2.x = GAL8[best].x;
+        inp2.y = GAL8[best].y;
+        inp2.down = true;
+      } else inp2.down = false;
+    }
+  };
+
+  // src/mech/ch9.ts
+  var X9 = () => tx(9);
+  var lastS5 = null;
+  var ds = null;
+  var resT = 0;
+  var COL = { light: "230,235,255", amp: "143,184,255", voice: "142,240,200", hz: "255,210,122" };
+  on((e) => {
+    if (!lastS5) return;
+    if (e.type === "send9" && e.id === "beat") {
+      ftxt(CX9, CY9 - 26, X9().beat, "#ffd27a");
+      sparks(CX9, CY9, 24, "#ffd27a", 120);
+    }
+    if (e.type === "ans9") {
+      const nd = NODES9[+e.id];
+      sparks(nd.x, nd.y, nd.type === "voice" ? 14 : 6, `rgb(${COL[nd.type]})`, 90);
+    }
+    if (e.type === "res9" && lastS5.t - resT > 1) {
+      resT = lastS5.t;
+      const nd = NODES9[+e.id];
+      ftxt(nd.x, nd.y - 12, X9().res, "#bcd4ff");
+    }
+    if (e.type === "chord9") {
+      const m = GROUPS9[+e.id], x = m.reduce((a, i) => a + NODES9[i].x, 0) / m.length, y = m.reduce((a, i) => a + NODES9[i].y, 0) / m.length;
+      ftxt(x, y - 24, X9().chord, "#8ef0c8");
+      sparks(x, y, 50, "#8ef0c8", 160);
+    }
+    if (e.type === "hz9") ftxt(CX9, CY9 - HR9 - 16, X9().hz, "#ffd27a");
+  });
+  var odpoved = {
+    reset() {
+      RT9.waves.length = 0;
+      RT9.lit.fill(0);
+      ds = null;
+    },
+    update(s2, dt) {
+      lastS5 = s2;
+      step9(s2, dt);
+    },
+    down(s2, inp2) {
+      ds = [inp2.x, inp2.y];
+    },
+    up(s2, inp2) {
+      if (!ds) return;
+      const drag = Math.hypot(inp2.x - ds[0], inp2.y - ds[1]) > 25 ? Math.atan2(inp2.y - CY9, inp2.x - CX9) : null;
+      ds = null;
+      send(s2, drag);
+    },
+    cursor() {
+      return "crosshair";
+    },
+    draw(c, s2, v, inp2) {
+      const px = 1 / Math.max(v.sx, 0.5), T10 = v.T;
+      c.fillStyle = "#03040a";
+      c.fillRect(-3e3, -3e3, 8e3, 8e3);
+      const bg2 = c.createRadialGradient(CX9, CY9, 0, CX9, CY9, HR9 * 1.2);
+      bg2.addColorStop(0, "rgba(30,24,40,.35)");
+      bg2.addColorStop(1, "rgba(3,4,10,0)");
+      c.fillStyle = bg2;
+      c.fillRect(CX9 - HR9 * 1.3, CY9 - HR9 * 1.3, HR9 * 2.6, HR9 * 2.6);
+      c.strokeStyle = s2.stage >= 5 ? "rgba(255,210,122,.35)" : "rgba(255,210,122,.12)";
+      c.lineWidth = 2 * px;
+      c.beginPath();
+      c.arc(CX9, CY9, HR9, 0, 7);
+      c.stroke();
+      if (s2.stage < 5) {
+        c.setLineDash([5, 8]);
+        c.strokeStyle = "rgba(242,166,90,.25)";
+        c.lineWidth = px;
+        c.beginPath();
+        c.arc(CX9, CY9, HR9 * reach9(s2), 0, 7);
+        c.stroke();
+        c.setLineDash([]);
+      }
+      GROUPS9.forEach((m, g) => {
+        if (!m.some((i) => active(s2, NODES9[i]))) return;
+        const done = bit4(s2.ans.g, g), litAll = m.every((i) => RT9.lit[i] > 0);
+        c.strokeStyle = litAll ? "rgba(142,240,200,.7)" : done ? "rgba(142,240,200,.3)" : "rgba(142,240,200,.1)";
+        c.lineWidth = (litAll ? 2 : 1) * px;
+        c.beginPath();
+        m.forEach((i, k) => k ? c.lineTo(NODES9[i].x, NODES9[i].y) : c.moveTo(NODES9[i].x, NODES9[i].y));
+        c.closePath();
+        c.stroke();
+      });
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (const w of RT9.waves) {
+        if (w.r <= 0) continue;
+        const a = 1 - w.r / w.max;
+        c.strokeStyle = w.big ? `rgba(255,200,140,${0.55 * a})` : `rgba(142,240,200,${0.4 * a})`;
+        c.lineWidth = (w.big ? 2.5 : 1.2) * px;
+        c.beginPath();
+        if (w.dir !== null) c.arc(w.x, w.y, w.r, w.dir - 0.42, w.dir + 0.42);
+        else c.arc(w.x, w.y, w.r, 0, 7);
+        c.stroke();
+      }
+      for (const nd of NODES9) if (RT9.lit[nd.i] > 0) {
+        const g = c.createRadialGradient(nd.x, nd.y, 0, nd.x, nd.y, 16);
+        g.addColorStop(0, `rgba(${COL[nd.type]},.55)`);
+        g.addColorStop(1, `rgba(${COL[nd.type]},0)`);
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(nd.x, nd.y, 16, 0, 7);
+        c.fill();
+      }
+      c.restore();
+      for (const nd of NODES9) {
+        if (!active(s2, nd)) {
+          if (nd.type === "hz") {
+            c.fillStyle = "rgba(255,210,122,.12)";
+            c.beginPath();
+            c.arc(nd.x, nd.y, 2 * px, 0, 7);
+            c.fill();
+          }
+          continue;
+        }
+        const on2 = RT9.lit[nd.i] > 0, ans = isAns(s2, nd.i);
+        c.fillStyle = on2 ? `rgb(${COL[nd.type]})` : ans ? `rgba(${COL[nd.type]},.55)` : "rgba(140,150,180,.35)";
+        const r = (nd.type === "amp" ? 4 : nd.type === "voice" ? 3.6 : nd.type === "hz" ? 3.2 : 2.4) + (on2 ? 1 : 0);
+        c.beginPath();
+        c.arc(nd.x, nd.y, r * px * 1.3, 0, 7);
+        c.fill();
+        if (!on2 && nd.type === "voice") {
+          c.strokeStyle = "rgba(142,240,200,.35)";
+          c.lineWidth = px;
+          c.beginPath();
+          c.arc(nd.x, nd.y, 7 * px * 1.3, 0, 7);
+          c.stroke();
+        }
+        if (!ans && RT9.ch[nd.i] > 0) {
+          c.strokeStyle = `rgba(${COL[nd.type]},.8)`;
+          c.lineWidth = 1.5 * px;
+          c.beginPath();
+          c.arc(nd.x, nd.y, 9 * px * 1.3, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, RT9.ch[nd.i] / need(nd)));
+          c.stroke();
+        }
+      }
+      const b = beatOf(s2);
+      c.fillStyle = "#f2a65a";
+      c.beginPath();
+      c.arc(CX9, CY9, (7 + 3 * (1 - b)) * px * 1.3, 0, 7);
+      c.fill();
+      c.strokeStyle = "rgba(242,166,90,.25)";
+      c.lineWidth = 3 * px;
+      c.beginPath();
+      c.arc(CX9, CY9, 22 * px * 1.3, 0, 7);
+      c.stroke();
+      c.strokeStyle = onBeat(s2) ? "#ffd27a" : "#f2a65a";
+      c.beginPath();
+      c.arc(CX9, CY9, 22 * px * 1.3, -Math.PI / 2, -Math.PI / 2 + 6.283 * b);
+      c.stroke();
+      c.strokeStyle = RT9.cd > 0 ? "rgba(142,240,200,.3)" : "rgba(142,240,200,.9)";
+      c.lineWidth = 2 * px;
+      c.beginPath();
+      c.arc(CX9, CY9, 15 * px * 1.3, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - RT9.cd / cdMax(s2)));
+      c.stroke();
+      if (!v.passive && ds && inp2.down && Math.hypot(inp2.x - ds[0], inp2.y - ds[1]) > 25) {
+        const a = Math.atan2(inp2.y - CY9, inp2.x - CX9);
+        c.fillStyle = "rgba(255,200,140,.08)";
+        c.beginPath();
+        c.moveTo(CX9, CY9);
+        c.arc(CX9, CY9, 330, a - 0.42, a + 0.42);
+        c.closePath();
+        c.fill();
+      }
+    },
+    tip(c, s2, v) {
+    },
+    bot(s2, dt, inp2) {
+      inp2.inside = true;
+      inp2.down = false;
+      if (RT9.cd > 0) return;
+      const b = beatOf(s2);
+      if (!(b > 0.95 || b < 0.03) && Math.random() > 0.02) return;
+      let best = null, bv = 0;
+      for (let k = 0; k < 24; k++) {
+        const a = k / 24 * 6.283;
+        let vv = 0;
+        for (const nd of NODES9) {
+          if (!active(s2, nd) || isAns(s2, nd.i)) continue;
+          let da = Math.atan2(nd.y - CY9, nd.x - CX9) - a;
+          da = Math.atan2(Math.sin(da), Math.cos(da));
+          if (Math.abs(da) < 0.42) vv++;
+        }
+        if (vv > bv) {
+          bv = vv;
+          best = a;
+        }
+      }
+      send(s2, bv >= 3 ? best : null);
     }
   };
 
@@ -7619,7 +8865,7 @@
     }
     return r;
   }
-  function drawSystem(c, s2, T8) {
+  function drawSystem(c, s2, T10) {
     const [cx, cy] = SYS.aldra;
     let aldraR = 22;
     const I3 = s2.ch >= 3 ? soft("system3") : null;
@@ -7637,7 +8883,7 @@
         c.beginPath();
         c.arc(cx, cy, 34, 0, 7);
         c.fill();
-        drawHole(c, cx, cy, 12, T8);
+        drawHole(c, cx, cy, 12, T10);
       } else if (s2.ch === 2) aldraR = aldraOnMap(c, s2, cx, cy, 1);
     } else {
       c.strokeStyle = "rgba(140,160,210,.13)";
@@ -7649,7 +8895,7 @@
       }
       const rr2 = mulberry(9);
       for (let i = 0; i < 420; i++) {
-        const a = rr2() * 6.283 + T8 * 0.01, r = 330 + (rr2() - 0.5) * 40, p = orbit2(r, a);
+        const a = rr2() * 6.283 + T10 * 0.01, r = 330 + (rr2() - 0.5) * 40, p = orbit2(r, a);
         c.fillStyle = `rgba(200,190,175,${0.25 + rr2() * 0.4})`;
         c.fillRect(p[0], p[1], 1.6, 1.6);
       }
@@ -7666,7 +8912,7 @@
         c.beginPath();
         c.arc(cx, cy, 22, 0, 7);
         c.fill();
-      } else drawHole(c, cx, cy, 16, T8);
+      } else drawHole(c, cx, cy, 16, T10);
       planet(c, SYS.chthon[0], SYS.chthon[1], 7, "#8a5a46");
       planet(c, SYS.tauris[0], SYS.tauris[1], 26, "#c89a6a", true);
       planet(c, SYS.kelvar[0], SYS.kelvar[1], 5, "#dfe8f0");
@@ -7676,7 +8922,7 @@
       c.save();
       c.globalCompositeOperation = "lighter";
       for (let i = 0; i < 260 * vis; i++) {
-        const a = i * 2.39996 + T8 * 0.05, r = Math.max(80, aldraR + 38) + i % 3 * 16, p = orbit2(r, a, 0.5);
+        const a = i * 2.39996 + T10 * 0.05, r = Math.max(80, aldraR + 38) + i % 3 * 16, p = orbit2(r, a, 0.5);
         c.fillStyle = "rgba(255,215,150,.7)";
         c.fillRect(p[0], p[1], 1.8, 1.8);
       }
@@ -7689,7 +8935,7 @@
     c.fill();
     c.strokeStyle = "rgba(242,166,90,.5)";
     c.beginPath();
-    c.arc(px, py, 9 + Math.sin(T8 * 2) * 1.5, 0, 7);
+    c.arc(px, py, 9 + Math.sin(T10 * 2) * 1.5, 0, 7);
     c.stroke();
     label(c, px + 12, py + 16, "VESPER-7", "#f2a65a");
     label(c, SYS.tauris[0] + 30, SYS.tauris[1] - 42, "Tauris");
@@ -7721,7 +8967,7 @@
       c.restore();
     }
   }
-  function drawHole(c, x, y, R3, T8) {
+  function drawHole(c, x, y, R3, T10) {
     c.save();
     c.globalCompositeOperation = "lighter";
     for (let i = 0; i < 3; i++) {
@@ -7743,12 +8989,12 @@
     c.beginPath();
     c.arc(x, y, R3, 0, 7);
     c.fill();
-    void T8;
+    void T10;
   }
-  function drawRemnant(c, T8) {
+  function drawRemnant(c, T10) {
     const H2 = img("hole3");
     if (H2) {
-      const sz = 980 * (1 + 6e-3 * Math.sin(T8 * 0.4));
+      const sz = 980 * (1 + 6e-3 * Math.sin(T10 * 0.4));
       c.save();
       c.globalCompositeOperation = "screen";
       c.drawImage(H2, 800 - sz / 2, 500 - sz / 2, sz, sz);
@@ -7764,10 +9010,10 @@
       c.fillRect(800 + Math.cos(a) * d, 500 + Math.sin(a) * d * 0.9, 2, 2);
     }
     c.restore();
-    drawHole(c, 800, 500, 40, T8);
+    drawHole(c, 800, 500, 40, T10);
   }
   var NEAR = { aldra: at2(0.5, 0.485), remnant: at2(0.74, 0.25) };
-  function drawNear(c, s2, T8) {
+  function drawNear(c, s2, T10) {
     const I3 = s2.ch >= 3 ? soft("near3") : null;
     if (I3) {
       c.drawImage(I3, 0, IY, 1600, IH);
@@ -7783,7 +9029,7 @@
         c.beginPath();
         c.arc(ax, ay, 22, 0, 7);
         c.fill();
-        drawHole(c, ax, ay, 8, T8);
+        drawHole(c, ax, ay, 8, T10);
       } else if (s2.ch === 2) aldraOnMap(c, s2, ax, ay, 0.5);
       return label(c, ax + 34, ay - 28, s2.ch <= 2 ? "Aldra" : "D\xEDra po Ald\u0159e");
     }
@@ -7824,7 +9070,7 @@
       c.beginPath();
       c.arc(800, 500, 60, 0, 7);
       c.fill();
-    } else drawHole(c, 800, 500, 9, T8);
+    } else drawHole(c, 800, 500, 9, T10);
     label(c, 830, 470, s2.ch <= 2 ? "Aldra" : "D\xEDra po Ald\u0159e");
   }
   function missionPos(id) {
@@ -7836,13 +9082,13 @@
     }
     return m.at;
   }
-  var ORIGIN = { system: SYS.platform, near: NEAR.aldra, galaxy: [0, 0], group: [GX, GY], laniakea: [NODES[HOME].x, NODES[HOME].y], foam: [OX, OY] };
-  function drawMissions(c, s2, view2, T8, sx2, hover, names = true) {
+  var ORIGIN = { system: SYS.platform, near: NEAR.aldra, galaxy: [0, 0], group: [GX, GY], laniakea: [NODES[HOME].x, NODES[HOME].y], foam: [OX, OY], dawn: [60, 500], echo: [800, 500] };
+  function drawMissions(c, s2, view2, T10, sx2, hover, names = true) {
     const fs = 13 / Math.max(sx2, 0.3);
     for (const m of MISSIONS) {
       if (m.ch !== s2.ch || m.view !== view2 || !mVisible(s2, m.id)) continue;
       const [x, y] = missionPos(m.id), done = !!s2.mis[m.id], run = s2.run?.id === m.id;
-      const pul = 0.6 + 0.4 * Math.sin(T8 * 2 + x);
+      const pul = 0.6 + 0.4 * Math.sin(T10 * 2 + x);
       c.strokeStyle = done ? "rgba(142,240,200,.7)" : run ? "rgba(242,166,90,.9)" : `rgba(242,166,90,${0.45 + 0.4 * pul})`;
       c.lineWidth = 1.6;
       c.beginPath();
@@ -7917,7 +9163,7 @@
   }
 
   // src/ui/detail.ts
-  function drawDetail(cv, s2, T8) {
+  function drawDetail(cv, s2, T10) {
     const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, hh = cv.clientHeight;
     if (!w || !hh) return;
     if (cv.width !== Math.round(w * dpr)) {
@@ -7931,13 +9177,15 @@
     c.font = `13px ${MONO}`;
     c.textAlign = "left";
     c.fillStyle = "#9aa6bd";
-    if (s2.ch === 1) cutaway(c, s2, T8, w, hh, X);
-    else if (s2.ch === 2) starCut(c, s2, T8, w, hh, X);
-    else if (s2.ch === 3) holeCut(c, s2, T8, w, hh, X);
-    else if (s2.ch === 5) groupCut(c, s2, T8, w, hh, X);
-    else if (s2.ch === 6) webCut(c, s2, T8, w, hh, X);
-    else if (s2.ch === 7) foamCut(c, s2, T8, w, hh, X);
-    else galaxyCut(c, s2, T8, w, hh, X);
+    if (s2.ch === 1) cutaway(c, s2, T10, w, hh, X);
+    else if (s2.ch === 2) starCut(c, s2, T10, w, hh, X);
+    else if (s2.ch === 3) holeCut(c, s2, T10, w, hh, X);
+    else if (s2.ch === 5) groupCut(c, s2, T10, w, hh, X);
+    else if (s2.ch === 6) webCut(c, s2, T10, w, hh, X);
+    else if (s2.ch === 7) foamCut(c, s2, T10, w, hh, X);
+    else if (s2.ch === 8) dawnCut(c, s2, T10, w, hh, X);
+    else if (s2.ch === 9) echoCut(c, s2, T10, w, hh, X);
+    else galaxyCut(c, s2, T10, w, hh, X);
   }
   var RS = null;
   function roundSoft(I) {
@@ -7956,8 +9204,8 @@
     g.fillRect(0, 0, I.width, I.height);
     return RS = cv;
   }
-  function holeCut(c, s2, T8, w, hh, X) {
-    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S3 = X.card;
+  function holeCut(c, s2, T10, w, hh, X) {
+    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S5 = X.card;
     const sz = Math.min(w * 0.55, hh - 30), x0 = 20, y0 = (hh - sz) / 2, cx = x0 + sz / 2, cy = y0 + sz / 2;
     const im = roundSoft(img("hole3"));
     if (im) {
@@ -7987,20 +9235,20 @@
       c.fillStyle = col;
       c.fillText(t, tx2, ty);
     };
-    lab(`${S3.hor} ${Math.round(2 * Mkm * (1 + Math.sqrt(1 - a * a)))} km`, cx + rh * 0.7, cy - rh * 0.7, cx + sz * 0.22, cy - sz * 0.3, "rgb(207,224,255)");
-    lab(`${S3.isco} ${Math.round(Mkm * iscoM(a))} km`, cx + isco, cy, cx + sz * 0.3, cy + sz * 0.26, "rgb(255,210,122)");
+    lab(`${S5.hor} ${Math.round(2 * Mkm * (1 + Math.sqrt(1 - a * a)))} km`, cx + rh * 0.7, cy - rh * 0.7, cx + sz * 0.22, cy - sz * 0.3, "rgb(207,224,255)");
+    lab(`${S5.isco} ${Math.round(Mkm * iscoM(a))} km`, cx + isco, cy, cx + sz * 0.3, cy + sz * 0.26, "rgb(255,210,122)");
     c.textAlign = "left";
     c.font = `600 11px ${SANS}`;
     c.fillStyle = "rgba(176,181,212,.9)";
-    c.fillText(S3.cut.toUpperCase(), 20, 24);
+    c.fillText(S5.cut.toUpperCase(), 20, 24);
     const ix = x0 + sz + 40, cw = Math.min(380, w - ix - 20);
     if (cw < 200) {
       c.textBaseline = "alphabetic";
       return;
     }
-    stageCard(c, s2, X, st, S3.sub, [[S3.spin, a.toFixed(3).replace(".", ",")], [S3.eta, pct(eta(s2))], [S3.flow, mass(mdot(s2)) + "/s"], [S3.edd, pct(power(s2) / eddMax(s2))], [S3.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 150), cw, S3.stage);
+    stageCard(c, s2, X, st, S5.sub, [[S5.spin, a.toFixed(3).replace(".", ",")], [S5.eta, pct(eta(s2))], [S5.flow, mass(mdot(s2)) + "/s"], [S5.edd, pct(power(s2) / eddMax(s2))], [S5.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 150), cw, S5.stage);
     c.textBaseline = "alphabetic";
-    void T8;
+    void T10;
   }
   var SOFT = {};
   function softSq(k, I, r0 = 0.6) {
@@ -8019,8 +9267,8 @@
     g.fillRect(0, 0, I.width, I.height);
     return SOFT[k] = cv;
   }
-  function groupCut(c, s2, T8, w, hh, X) {
-    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S3 = X.card;
+  function groupCut(c, s2, T10, w, hh, X) {
+    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S5 = X.card;
     const sz = Math.min(w * 0.55, hh - 30), x0 = 20, y0 = (hh - sz) / 2;
     const im = softSq("stream5", img("stream5"));
     if (im) {
@@ -8032,7 +9280,7 @@
     c.save();
     c.globalCompositeOperation = "lighter";
     for (let i = 0; i < 40; i++) {
-      const f = (T8 * 0.06 + i / 40) % 1, side = i % 2 ? 1 : -1, u = 0.5 + side * f * 0.42;
+      const f = (T10 * 0.06 + i / 40) % 1, side = i % 2 ? 1 : -1, u = 0.5 + side * f * 0.42;
       const x = x0 + sz * (0.56 + (u - 0.5) * 0.95), y = y0 + sz * (0.47 + (u - 0.5) * 0.7 + 0.04 * Math.sin(f * 9 + i));
       c.globalAlpha = (1 - f) * 0.7;
       c.fillStyle = i % 3 ? "#ffe2b0" : "#f2a65a";
@@ -8043,15 +9291,15 @@
     c.textAlign = "left";
     c.font = `600 11px ${SANS}`;
     c.fillStyle = "rgba(176,181,212,.9)";
-    c.fillText(S3.cut.toUpperCase(), 20, 24);
+    c.fillText(S5.cut.toUpperCase(), 20, 24);
     const ix = x0 + sz + 40, cw = Math.min(380, w - ix - 20);
     if (cw < 200) return;
     const left = SATS.filter((d) => live(s2, d)).length;
-    stageCard(c, s2, X, st, P2.n, [[S3.where, P2.where], [S3.joined, `${tapped(s2)} z ${SATS.length}`], [S3.orbit, String(joined(s2))], [S3.stars, `${num(s2.prog.S5 || 0)} M\u2609`], [S3.cap, pct(cap5(s2))], [S3.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cw, S3.stage);
+    stageCard(c, s2, X, st, P2.n, [[S5.where, P2.where], [S5.joined, `${tapped(s2)} z ${SATS.length}`], [S5.orbit, String(joined(s2))], [S5.stars, `${num(s2.prog.S5 || 0)} M\u2609`], [S5.cap, pct(cap5(s2))], [S5.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cw, S5.stage);
     c.textBaseline = "alphabetic";
   }
-  function webCut(c, s2, T8, w, hh, X) {
-    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S3 = X.card;
+  function webCut(c, s2, T10, w, hh, X) {
+    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S5 = X.card;
     const sz = Math.min(w * 0.55, hh - 30), x0 = 20, y0 = (hh - sz) / 2;
     const im = softSq("flow6", img("flow6"), 0.62);
     if (im) {
@@ -8064,7 +9312,7 @@
     c.save();
     c.globalCompositeOperation = "lighter";
     for (let i = 0; i < 70; i++) {
-      const a = rnd2(i) * 6.283, f = (T8 * 0.05 + rnd2(i + 99)) % 1, r = sz * 0.46 * (1 - f), wob = 0.25 * Math.sin(f * 5 + i);
+      const a = rnd2(i) * 6.283, f = (T10 * 0.05 + rnd2(i + 99)) % 1, r = sz * 0.46 * (1 - f), wob = 0.25 * Math.sin(f * 5 + i);
       const x = gx + Math.cos(a + wob * (1 - f)) * r, y = gy + Math.sin(a + wob * (1 - f)) * r;
       c.globalAlpha = Math.sin(f * Math.PI) * 0.8;
       c.fillStyle = f > 0.6 ? "#ffd9a0" : "#bcd4ff";
@@ -8075,14 +9323,55 @@
     c.textAlign = "left";
     c.font = `600 11px ${SANS}`;
     c.fillStyle = "rgba(176,181,212,.9)";
-    c.fillText(S3.cut.toUpperCase(), 20, 24);
+    c.fillText(S5.cut.toUpperCase(), 20, 24);
     const ix = x0 + sz + 40, cw = Math.min(380, w - ix - 20);
     if (cw < 200) return;
-    stageCard(c, s2, X, st, P2.n, [[S3.where, P2.where], [S3.linked, `${linked(s2)} z ${MAIN}`], [S3.loops, String(web(s2).loops)], [S3.cap, pct(cap6(s2))], [S3.fil, `${num(gasRate(s2))} M\u2609/s`], [S3.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cw, S3.stage);
+    stageCard(c, s2, X, st, P2.n, [[S5.where, P2.where], [S5.linked, `${linked(s2)} z ${MAIN}`], [S5.loops, String(web(s2).loops)], [S5.cap, pct(cap6(s2))], [S5.fil, `${num(gasRate(s2))} M\u2609/s`], [S5.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cw, S5.stage);
     c.textBaseline = "alphabetic";
   }
-  function foamCut(c, s2, T8, w, hh, X) {
-    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S3 = X.card;
+  function dawnCut(c, s2, T10, w, hh, X) {
+    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S5 = X.card;
+    const cw = Math.min(w * 0.5, (hh - 60) * 1.6), cs = cw / GW, x0 = 20, y0 = Math.max(40, hh / 2 - cs * GH / 2);
+    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+      c.fillStyle = RT8.cl[j * GW + i] ? "rgba(140,180,255,.55)" : "rgba(60,30,40,.8)";
+      c.fillRect(x0 + i * cs, y0 + j * cs, cs + 0.4, cs + 0.4);
+    }
+    c.textAlign = "left";
+    c.font = `600 11px ${SANS}`;
+    c.fillStyle = "rgba(176,181,212,.9)";
+    c.fillText(S5.cut.toUpperCase(), 20, 24);
+    const ix = x0 + cw + 30, cww = Math.min(380, w - ix - 20);
+    if (cww < 200) return;
+    const f = Math.round((s2.prog.fr8 || 0) / 10);
+    stageCard(c, s2, X, st, P2.n, [[S5.where, P2.where], [S5.frac, `${f} %`], [S5.z, `\u2248 ${(20 - 14 * f / 100).toFixed(1).replace(".", ",")}`], [S5.ign, String(s2.prog.ig8 || 0)], [S5.phot, `${num(photRate(s2))}/s`], [S5.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cww, S5.stage);
+    c.textBaseline = "alphabetic";
+  }
+  function echoCut(c, s2, T10, w, hh, X) {
+    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S5 = X.card;
+    const R3 = Math.min(w * 0.25, hh / 2 - 40), k = R3 / HR9, x0 = 20 + R3, y0 = hh / 2;
+    c.strokeStyle = "rgba(255,210,122,.3)";
+    c.beginPath();
+    c.arc(x0, y0, R3, 0, 7);
+    c.stroke();
+    for (const nd of NODES9) {
+      c.fillStyle = isAns(s2, nd.i) ? nd.type === "voice" ? "#8ef0c8" : nd.type === "hz" ? "#ffd27a" : "#e6ecff" : "rgba(140,150,180,.25)";
+      c.fillRect(x0 + (nd.x - CX9) * k - 1, y0 + (nd.y - CY9) * k - 1, 2.4, 2.4);
+    }
+    c.fillStyle = "#f2a65a";
+    c.beginPath();
+    c.arc(x0, y0, 3, 0, 7);
+    c.fill();
+    c.textAlign = "left";
+    c.font = `600 11px ${SANS}`;
+    c.fillStyle = "rgba(176,181,212,.9)";
+    c.fillText(S5.cut.toUpperCase(), 20, 24);
+    const ix = x0 + R3 + 30, cww = Math.min(380, w - ix - 20);
+    if (cww < 200) return;
+    stageCard(c, s2, X, st, P2.n, [[S5.where, P2.where], [S5.ans, `${answered(s2)} z ${NODES9.length}`], [S5.chords, `${chordsDone(s2)} z 5`], [S5.hz, `${s2.ans.hz || 0}\xD7`], [S5.echo, `${num(echoRate(s2))}/s`]], P2.t, ix, Math.max(40, hh / 2 - 170), cww, S5.stage);
+    c.textBaseline = "alphabetic";
+  }
+  function foamCut(c, s2, T10, w, hh, X) {
+    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S5 = X.card;
     const sz = Math.min(w * 0.55, (hh - 40) * 1.9), k = sz / (2 * FR), x0 = 20 + sz / 2, y0 = hh / 2 + sz * 0.26;
     c.save();
     c.globalCompositeOperation = "lighter";
@@ -8101,14 +9390,14 @@
     c.textAlign = "left";
     c.font = `600 11px ${SANS}`;
     c.fillStyle = "rgba(176,181,212,.9)";
-    c.fillText(S3.cut.toUpperCase(), 20, 24);
+    c.fillText(S5.cut.toUpperCase(), 20, 24);
     const ix = 20 + sz + 30, cw = Math.min(380, w - ix - 20);
     if (cw < 200) return;
-    stageCard(c, s2, X, st, P2.n, [[S3.where, P2.where], [S3.gals, num(galCount(s2))], [S3.walls, `${litWalls(s2)} z ${LIVE.length}`], [S3.voids, `${mappedVoids(s2)} z ${VOIDS.length}`], [S3.spec, `${num(specRate(s2))}/s`], [S3.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cw, S3.stage);
+    stageCard(c, s2, X, st, P2.n, [[S5.where, P2.where], [S5.gals, num(galCount(s2))], [S5.walls, `${litWalls(s2)} z ${LIVE.length}`], [S5.voids, `${mappedVoids(s2)} z ${VOIDS.length}`], [S5.spec, `${num(specRate(s2))}/s`], [S5.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cw, S5.stage);
     c.textBaseline = "alphabetic";
   }
-  function galaxyCut(c, s2, T8, w, hh, X) {
-    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S3 = X.card;
+  function galaxyCut(c, s2, T10, w, hh, X) {
+    const st = Math.min(s2.stage, X.phase.length - 1), P2 = X.phase[st], S5 = X.card;
     const iw = Math.min(w * 0.62, (hh - 40) * 1.79), ih = iw / 1.79, x0 = 10, y0 = (hh - ih) / 2;
     const cx = x0 + iw * 0.49, cy = y0 + ih * 0.49, half = iw * 0.44;
     const raw = soft("galaxySide");
@@ -8172,22 +9461,22 @@
     c.strokeStyle = "rgba(255,210,122,.9)";
     c.lineWidth = 1.2;
     c.beginPath();
-    c.arc(hx, hy, 6 + Math.sin(T8 * 2) * 1.2, 0, 7);
+    c.arc(hx, hy, 6 + Math.sin(T10 * 2) * 1.2, 0, 7);
     c.stroke();
     c.textBaseline = "middle";
     c.font = `13px ${MONO}`;
     c.textAlign = "center";
     c.fillStyle = "#ffd27a";
-    c.fillText(S3.home, hx, hy - ih * 0.16);
+    c.fillText(S5.home, hx, hy - ih * 0.16);
     c.strokeStyle = "rgba(255,210,122,.4)";
     c.beginPath();
     c.moveTo(hx, hy - 9);
     c.lineTo(hx, hy - ih * 0.16 + 9);
     c.stroke();
     if (s2.stage >= 5) {
-      const awake = !!s2.r.sgra, sy = cy - ih * 0.2;
-      c.fillStyle = awake ? "#cfe0ff" : "#9aa6bd";
-      c.fillText(S3.core, cx, sy);
+      const awake2 = !!s2.r.sgra, sy = cy - ih * 0.2;
+      c.fillStyle = awake2 ? "#cfe0ff" : "#9aa6bd";
+      c.fillText(S5.core, cx, sy);
       c.strokeStyle = "rgba(200,215,255,.35)";
       c.beginPath();
       c.moveTo(cx, sy + 9);
@@ -8195,17 +9484,17 @@
       c.stroke();
     }
     c.fillStyle = "rgba(142,240,200,.85)";
-    c.fillText(S3.reach + " " + lyOf(zr), (a + b) / 2, cy + ih * 0.15);
+    c.fillText(S5.reach + " " + lyOf(zr), (a + b) / 2, cy + ih * 0.15);
     c.textAlign = "left";
     c.font = `600 11px ${SANS}`;
     c.fillStyle = "rgba(176,181,212,.9)";
-    c.fillText(S3.cut.toUpperCase(), 20, 24);
+    c.fillText(S5.cut.toUpperCase(), 20, 24);
     const ix = x0 + iw + 28, cw = Math.min(380, w - ix - 20);
     if (cw < 200) {
       c.textBaseline = "alphabetic";
       return;
     }
-    stageCard(c, s2, X, st, P2.n, [[S3.where, P2.where], [S3.col, count(colCount(s2))], [S3.stars, count(starsOn(s2).v)], [S3.cap, pct(capture(s2))], [S3.reach, lyOf(zr)], [S3.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cw, S3.stage);
+    stageCard(c, s2, X, st, P2.n, [[S5.where, P2.where], [S5.col, count(colCount(s2))], [S5.stars, count(starsOn(s2).v)], [S5.cap, pct(capture(s2))], [S5.reach, lyOf(zr)], [S5.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cw, S5.stage);
     c.textBaseline = "alphabetic";
   }
   var NB = null;
@@ -8306,7 +9595,7 @@
     const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
   }
-  function cutaway(c, s2, T8, w, hh, X) {
+  function cutaway(c, s2, T10, w, hh, X) {
     const li = layerIdx(s2), R3 = Math.min(w * 0.2, hh * 0.34), cx = Math.min(w * 0.36, R3 * 1.3 + 70), cy = hh * 0.52;
     const A02 = -Math.PI / 2, A12 = 0.12;
     const halo = c.createRadialGradient(cx, cy, R3 * 0.6, cx, cy, R3 * 1.6);
@@ -8355,7 +9644,7 @@
       c.fillStyle = L.sp;
       for (let k = 0; k < 26; k++) {
         const a = A02 + (A12 - A02) * rnd2(i * 97 + k), r = r1 + (r0 - r1) * (0.15 + 0.7 * rnd2(i * 31 + k * 7));
-        const tw = open2 ? 0.55 + 0.45 * Math.sin(T8 * 2 + k) : 0.25;
+        const tw = open2 ? 0.55 + 0.45 * Math.sin(T10 * 2 + k) : 0.25;
         c.globalAlpha = tw * (i === li ? 1 : 0.6);
         c.beginPath();
         c.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1 + rnd2(k + i) * 1.6, 0, 7);
@@ -8378,7 +9667,7 @@
     c.lineTo(cx, cy);
     c.lineTo(cx + Math.cos(A12) * R3 * 1.04, cy + Math.sin(A12) * R3 * 1.04);
     c.stroke();
-    const rc = R3 * edge(li), pulse = 0.6 + 0.4 * Math.sin(T8 * 3);
+    const rc = R3 * edge(li), pulse = 0.6 + 0.4 * Math.sin(T10 * 3);
     c.save();
     c.shadowColor = "#ffb85a";
     c.shadowBlur = 14 * pulse;
@@ -8389,7 +9678,7 @@
     c.stroke();
     c.restore();
     const aL = A02 + (A12 - A02) * 0.42, tx0 = cx + Math.cos(aL) * R3 * 1.55, ty0 = cy + Math.sin(aL) * R3 * 1.55;
-    const tx1 = cx + Math.cos(aL) * rc, ty1 = cy + Math.sin(aL) * rc, fl = 0.75 + 0.25 * Math.sin(T8 * 37) * Math.sin(T8 * 13);
+    const tx1 = cx + Math.cos(aL) * rc, ty1 = cy + Math.sin(aL) * rc, fl = 0.75 + 0.25 * Math.sin(T10 * 37) * Math.sin(T10 * 13);
     c.save();
     c.globalCompositeOperation = "lighter";
     c.strokeStyle = `rgba(255,120,60,${0.35 * fl})`;
@@ -8413,7 +9702,7 @@
     c.arc(tx1, ty1, 18, 0, 7);
     c.fill();
     for (let k = 0; k < 7; k++) {
-      const ph = (T8 * 1.7 + k / 7) % 1, a = aL + Math.PI + (rnd2(k) - 0.5) * 1.8, d = ph * 34;
+      const ph = (T10 * 1.7 + k / 7) % 1, a = aL + Math.PI + (rnd2(k) - 0.5) * 1.8, d = ph * 34;
       c.fillStyle = `rgba(255,${180 + 60 * rnd2(k + 3)},120,${1 - ph})`;
       c.beginPath();
       c.arc(tx1 + Math.cos(a) * d, ty1 + Math.sin(a) * d, 1.4, 0, 7);
@@ -8477,11 +9766,11 @@
     if (line) c.fillText(line, x, y);
     return y + lh;
   }
-  function starCut(c, s2, T8, w, hh, X) {
-    const st = Math.min(s2.stage, SHELLS.length - 1), Ls = SHELLS[st], Lk = LOOK[st], P2 = X.phase[st], S3 = X.star;
+  function starCut(c, s2, T10, w, hh, X) {
+    const st = Math.min(s2.stage, SHELLS.length - 1), Ls = SHELLS[st], Lk = LOOK[st], P2 = X.phase[st], S5 = X.star;
     const R3 = Math.min(w * 0.19, hh * 0.36), cx = Math.min(w * 0.3, R3 * 1.45 + 60), cy = hh * 0.52;
     const A02 = -Math.PI / 2, A12 = 0, gl = Lk.glow.join(","), hot = [255, 238, 205];
-    const fin = st === 6 ? 1 + 0.03 * Math.sin(T8 * 9) : 1;
+    const fin = st === 6 ? 1 + 0.03 * Math.sin(T10 * 9) : 1;
     const halo = c.createRadialGradient(cx, cy, R3 * 0.8, cx, cy, R3 * 2.1);
     halo.addColorStop(0, `rgba(${gl},.42)`);
     halo.addColorStop(0.35, `rgba(${gl},.1)`);
@@ -8496,7 +9785,7 @@
     c.arc(cx, cy, R3 * 2, A12, A02 + Math.PI * 2);
     c.closePath();
     c.clip();
-    const sp2 = starSprite(st, R3, T8);
+    const sp2 = starSprite(st, R3, T10);
     if (sp2) {
       c.globalCompositeOperation = "screen";
       c.drawImage(sp2, cx - sp2.width / 2, cy - sp2.height / 2);
@@ -8532,7 +9821,7 @@
     c.clip();
     const env0 = Ls.length > 1 ? Ls[1][1] : 0;
     for (let j = 0; j < 9; j++) {
-      const rr2 = R3 * (env0 + (1 - env0) * ((j + 0.5) / 9)), sh = Math.sin(T8 * 0.3 + j * 1.7) * 0.08;
+      const rr2 = R3 * (env0 + (1 - env0) * ((j + 0.5) / 9)), sh = Math.sin(T10 * 0.3 + j * 1.7) * 0.08;
       c.strokeStyle = "rgba(255,255,255,.06)";
       c.lineWidth = 1;
       c.beginPath();
@@ -8546,7 +9835,7 @@
       c.arc(cx, cy, R3 * fr, A02, A12);
       c.stroke();
     }
-    const cr = R3 * Ls[Ls.length - 1][1] * (1 + 0.04 * Math.sin(T8 * 0.9)) * fin;
+    const cr = R3 * Ls[Ls.length - 1][1] * (1 + 0.04 * Math.sin(T10 * 0.9)) * fin;
     const cg = c.createRadialGradient(cx, cy, 0, cx, cy, cr * 1.6);
     cg.addColorStop(0, "rgba(255,255,245,.85)");
     cg.addColorStop(0.35, "rgba(255,230,190,.35)");
@@ -8591,13 +9880,13 @@
     c.font = `600 11px ${SANS}`;
     c.fillStyle = "rgba(176,181,212,.9)";
     c.textAlign = "left";
-    c.fillText(S3.cut.toUpperCase(), 20, 24);
+    c.fillText(S5.cut.toUpperCase(), 20, 24);
     const ix = Math.max(lx + 190, w * 0.62), iw = Math.min(380, w - ix - 20);
     if (iw < 200) {
       c.textBaseline = "alphabetic";
       return;
     }
-    stageCard(c, s2, X, st, P2.n, [[S3.burn, P2.burn], [S3.T, P2.T], [S3.R, S3.rsun.replace("{v}", P2.R)], [S3.L, S3.lsun.replace("{v}", P2.L)], [S3.real, P2.real], [S3.cov, pct(coverage(s2))]], P2.t, ix, Math.max(40, cy - 150), iw, S3.stage);
+    stageCard(c, s2, X, st, P2.n, [[S5.burn, P2.burn], [S5.T, P2.T], [S5.R, S5.rsun.replace("{v}", P2.R)], [S5.L, S5.lsun.replace("{v}", P2.L)], [S5.real, P2.real], [S5.cov, pct(coverage(s2))]], P2.t, ix, Math.max(40, cy - 150), iw, S5.stage);
     c.textBaseline = "alphabetic";
   }
 
@@ -8853,7 +10142,7 @@
 
   // src/ui/endings.ts
   var KEYS = ["a", "b", "c"];
-  var S2;
+  var S4;
   var SAVE;
   var PING;
   var START = () => false;
@@ -8861,7 +10150,7 @@
   var pulseT = 0;
   var timers = [];
   function initEnds(o) {
-    S2 = o.s;
+    S4 = o.s;
     SAVE = o.save;
     PING = o.ping;
     if (o.startSeg) START = o.startSeg;
@@ -8873,16 +10162,17 @@
     b.onclick = openDecision;
     document.body.appendChild(b);
     setInterval(() => {
-      const s2 = S2();
+      const s2 = S4();
       b.hidden = !!el || !waiting(s2);
       b.textContent = s2.prog.pick ? ENDS.seg[Math.max(0, (s2.prog.seg || 1) - 1)].n : ENDS.decT;
     }, 500);
   }
-  var P = () => S2().prog;
+  var P = () => S4().prog;
   function waiting(s2) {
     if (s2.prog.endC) return false;
     if (s2.ch === 6) return s2.prog.f6 === 3;
-    if (s2.ch === 7) return !!s2.r.edge7 && !(s2.prog.pick && s2.prog.seg === 1);
+    const fin = { 7: "edge7", 8: "type4", 9: "ans9" }[s2.ch];
+    if (fin) return !!s2.r[fin] && !(s2.prog.pick && s2.prog.seg === s2.ch - 6);
     return false;
   }
   var seenCount = (s2) => (s2.prog.endA ? 1 : 0) + (s2.prog.endB ? 1 : 0);
@@ -8942,7 +10232,7 @@
     timers.push(window.setTimeout(next, 900));
   }
   function openDecision() {
-    const s2 = S2(), p = P();
+    const s2 = S4(), p = P();
     if (p.endC) return;
     if (p.pick) {
       openSegment();
@@ -9025,7 +10315,7 @@
     return e;
   };
   var s;
-  var MECH = { 1: kamen, 2: hvezda, 3: diera, 4: galaxie, 5: skupina, 6: sit, 7: pena };
+  var MECH = { 1: kamen, 2: hvezda, 3: diera, 4: galaxie, 5: skupina, 6: sit, 7: pena, 8: usvit, 9: odpoved };
   var lastCuts = 0;
   var lastCrack = 0;
   var view = "body";
@@ -9046,7 +10336,7 @@
     if (cur === "energy") return si(v, "J");
     if (cur === "data") return si(v, "B");
     if (cur === "streams" || cur === "fil") return `${num(v)} M\u2609`;
-    if (cur === "spec") return num(v);
+    if (cur === "spec" || cur === "phot" || cur === "echo") return num(v);
     return count(v);
   }
   var curName = (cur) => UI.res[cur];
@@ -9086,14 +10376,14 @@
     if (s.ch === 4 && s.r.sgra) setTimeout(startTransition, 1500);
     if (s.ch === 5 && s.r.mw31) setTimeout(startTransition, 1500);
     if (s.ch === 6 && s.prog.f6 === 3) setTimeout(() => onEvent({ type: "end6" }), 1500);
-    if (s.ch === 7 && s.r.edge7 && s.prog.pick && s.prog.seg === 1) setTimeout(() => playEnding(), 1500);
+    if ((s.ch === 7 && s.r.edge7 || s.ch === 8 && s.r.type4 || s.ch === 9 && s.r.ans9) && s.prog.pick && s.prog.seg === s.ch - 6) setTimeout(() => playEnding(), 1500);
     initEnds({ s: () => s, save, ping: () => ping("chime", 392, 0.02, 3.2), startSeg: (k) => {
-      if (k === 1 && s.ch === 6) {
+      if (k === s.ch - 5 && trans <= 0) {
         trans = 3.2;
         boom();
         return true;
       }
-      return false;
+      return k === s.ch - 6;
     } });
     setVolumes({ master: s.opt.vol, noise: s.opt.noise ?? 0.7 });
     resize();
@@ -9193,7 +10483,7 @@
       $("tabs").appendChild(b);
     }
     UI.ladderCh.forEach((lab, i) => {
-      const v = ["body", "star", "star", "galaxy", "group", "laniakea", "foam"][i];
+      const v = ["body", "star", "star", "galaxy", "group", "laniakea", "foam", "dawn", "echo"][i];
       const b = h("button", "", lab);
       b.dataset.v = v;
       b.dataset.ch = String(i + 1);
@@ -9226,7 +10516,7 @@
     const left = W > 900 ? 330 : 0, right = W > 900 ? dockOpen ? 400 : 30 : 0, top = 64, bottom = 58;
     const aw = W - left - right, ah = H - top - bottom;
     fitView = view;
-    const sx2 = Math.min(aw / VW, ah / VH) * (view === "laniakea" ? 0.92 : view === "foam" ? 0.86 : 1.08);
+    const sx2 = Math.min(aw / VW, ah / VH) * (view === "laniakea" ? 0.92 : view === "foam" ? 0.86 : view === "dawn" ? 0.98 : view === "echo" ? 0.94 : 1.08);
     geo = { sx: sx2, ox: left + (aw - VW * sx2) / 2, oy: top + (ah - VH * sx2) / 2 };
   }
   function render() {
@@ -9255,7 +10545,9 @@
     else if (view === "group") skupina.draw(c, s, { ...V, passive: s.ch !== 5 || passive2 }, inp);
     else if (view === "laniakea") sit.draw(c, s, { ...V, passive: s.ch !== 6 || passive2 }, inp);
     else if (view === "foam") pena.draw(c, s, { ...V, passive: s.ch !== 7 || passive2 }, inp);
-    if (["system", "near", "galaxy", "group", "laniakea", "foam"].includes(view) && !(view === "laniakea" && s.r.cmb6)) {
+    else if (view === "dawn") usvit.draw(c, s, { ...V, passive: s.ch !== 8 || passive2 }, inp);
+    else if (view === "echo") odpoved.draw(c, s, { ...V, passive: s.ch !== 9 || passive2 }, inp);
+    if (["system", "near", "galaxy", "group", "laniakea", "foam", "dawn", "echo"].includes(view) && !(view === "laniakea" && s.r.cmb6)) {
       hoverMis = missionAt(s, view, inp.x, inp.y);
       drawMissions(c, s, view, T, geo.sx, hoverMis, tab === "map" || s.ch < 5);
     }
@@ -9276,7 +10568,9 @@
     if (v === "galaxy") return s.ch >= 4;
     if (v === "group") return s.ch === 5;
     if (v === "laniakea") return s.ch === 6;
-    if (v === "foam") return s.ch >= 7;
+    if (v === "foam") return s.ch === 7;
+    if (v === "dawn") return s.ch === 8;
+    if (v === "echo") return s.ch >= 9;
     return false;
   }
   function setView(v) {
@@ -9307,14 +10601,14 @@
   var listKey = "";
   function updateUI() {
     const C = chOf(s), X = tx(s.ch), P2 = power(s);
-    const kk = K(P2);
+    const kk = K2(P2);
     $("kval").textContent = kk < 0 ? UI.kBelow : `K ${fixed(kk, 2)}`;
     $("kpow").innerHTML = sx(si(P2, "W"));
     const ti = KTYPES.findIndex((t) => P2 < t.w), nt = KTYPES[ti];
     if (nt) {
       const base = ti > 0 ? KTYPES[ti - 1].w : 500;
       $("kbar").style.width = `${Math.max(0, Math.min(1, Math.log(P2 / base) / Math.log(nt.w / base))) * 100}%`;
-      setHTML($("kprog"), sx(UI.toType(nt.k, need2(nt.w / P2))));
+      setHTML($("kprog"), sx(UI.toType(nt.k, need3(nt.w / P2))));
     } else {
       $("kbar").style.width = "100%";
       $("kprog").textContent = UI.typeMax;
@@ -9329,7 +10623,7 @@
       const f = Math.max(0, Math.min(1, Math.log(P2 / prev) / Math.log(goal / prev)));
       $("goalBar").style.width = `${f * 100}%`;
       $("goalTxt").innerHTML = sx(`${UI.goal}: ${si(goal, "W")}`);
-      $("goalNeed").innerHTML = sx(UI.needMore(need2(goal / P2)));
+      $("goalNeed").innerHTML = sx(UI.needMore(need3(goal / P2)));
     } else if (s.ch === 6 && s.r.cmb6) {
       const L = s.prog.f6 || 0, f = L === 0 ? (1 - (s.prog.dp6 ?? 1)) / 3 : L === 1 ? (1 + (s.prog.fg6 || 0)) / 3 : (2 + (s.prog.rg6 || 0) / 7) / 3;
       $("goalBar").style.width = `${Math.min(1, f) * 100}%`;
@@ -9347,6 +10641,7 @@
     $("hint").hidden = view !== C.view || s.chT > 900 && s.stage >= C.lvl2 + 1;
     journal();
     document.querySelectorAll("#ladder button").forEach((b) => {
+      if (+b.dataset.ch >= 7) b.hidden = +b.dataset.ch > s.ch;
       const ch = +b.dataset.ch, o = !!b.dataset.v && viewOpen(b.dataset.v) && (ch === s.ch || ch === 1 && s.ch === 2), gone = ch < s.ch;
       setHTML(b, o || gone ? UI.ladderCh[ch - 1] : "???");
       b.disabled = !o;
@@ -9384,9 +10679,17 @@
       const j = linked(s), w = web(s);
       return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${MAIN}</b><div class="bar"><b style="width:${Math.max(0.5, j / MAIN * 100)}%"></b></div><small>Smy\u010Dky ${w.loops} \xB7 ustupuj\xEDc\xED kupy ${w.win} \xB7 zachycen\xE9 sv\u011Btlo ${pct(cap6(s))}</small></div>`;
     }
+    if (s.ch === 8) {
+      const f = Math.round((s.prog.fr8 || 0) / 10);
+      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${f} %</b><div class="bar"><b style="width:${Math.max(0.5, f)}%"></b></div><small>Rud\xFD posuv z \u2248 ${(20 - 14 * f / 100).toFixed(1).replace(".", ",")} \xB7 za\u017Eehnut\xE9 galaxie ${s.prog.ig8 || 0} \xB7 ${s.prog.perc8 ? "perkolace \u2713" : "nejdel\u0161\xED kask\xE1da " + RT8.best}</small></div>`;
+    }
+    if (s.ch === 9) {
+      const a = answered(s), all = NODES9.length;
+      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${a} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, a / all * 100)}%"></b></div><small>Ozvan\xE1 souhv\u011Bzd\xED ${chordsDone(s)} z 5 \xB7 cel\xFD horizont ${s.ans.hz || 0}\xD7</small></div>`;
+    }
     if (s.ch === 7) {
       const j = litWalls(s), all = LIVE.length;
-      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, j / all * 100)}%"></b></div><small>Zm\u011B\u0159en\xE9 galaxie ${num(galCount(s))} \xB7 zmapovan\xE9 pr\xE1zdnoty ${mappedVoids(s)} z ${VOIDS.length}</small></div>`;
+      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, j / all * 100)}%"></b></div><small>Zm\u011B\u0159en\xE9 galaxie ${num(galCount(s))} \xB7 pr\xE1zdnoty ${mappedVoids(s)} z ${VOIDS.length} \xB7 objevy ${rareFound(s)} z 8</small></div>`;
     }
     if (s.ch === 5) {
       const j = tapped(s), all = SATS.length;
@@ -9427,7 +10730,7 @@
     const m = Math.floor(t / 60);
     return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
   }
-  function need2(r) {
+  function need3(r) {
     return r >= 2 ? { big: true, v: times(r) } : { big: false, v: pct(Math.max(0, r - 1)) };
   }
   function bCat(id) {
@@ -9469,6 +10772,10 @@
       for (const id of ["weave6", "loop6", "save6"]) if (n(s, id)) autos3.push([id, UI.auto6[id]]);
     }
     if (s.ch === 7 && n(s, "tele7")) autos3.push(["tele7", UI.auto7.tele7]);
+    if (s.ch === 8) {
+      for (const id of ["auto8", "pump8"]) if (n(s, id)) autos3.push([id, UI.auto8[id]]);
+    }
+    if (s.ch === 9 && n(s, "auto9")) autos3.push(["auto9", UI.auto9.auto9]);
     const key = "b" + s.ch + ids.join(",") + "|" + autos3.map((a) => a[1]).join(",") + buyN;
     const box2 = $("dockBody");
     if (key !== listKey) {
@@ -9639,7 +10946,7 @@
           tl.appendChild(h("div", "st next", `<i>${i + 1}</i><b>???</b><small>${UI.stageHidden}</small>`));
           continue;
         }
-        tl.appendChild(h("div", "st " + st, sx(`<i>${st === "done" ? "\u2713" : i + 1}</i><b>${X.stages[i]}</b><small class="mono">${UI.goal}: ${si(g, "W")} \xB7 ${K(g) < 0 ? UI.kBelow : "K " + fixed(K(g), 2)}</small>${ex}${st === "now" ? `<div class="bar"><b id="tlBar"></b></div>` : ""}`)));
+        tl.appendChild(h("div", "st " + st, sx(`<i>${st === "done" ? "\u2713" : i + 1}</i><b>${X.stages[i]}</b><small class="mono">${UI.goal}: ${si(g, "W")} \xB7 ${K2(g) < 0 ? UI.kBelow : "K " + fixed(K2(g), 2)}</small>${ex}${st === "now" ? `<div class="bar"><b id="tlBar"></b></div>` : ""}`)));
       }
       box2.appendChild(tl);
     }
@@ -9707,6 +11014,13 @@
       }, UI.awakeNext), s.sat.m31?.g === 2 ? 1500 : 6500);
       return;
     }
+    if (s.ch === 8 || s.ch === 9) {
+      view = chOf(s).view;
+      setTab("build");
+      boom();
+      setTimeout(() => playEnding(), 2500);
+      return;
+    }
     if (s.ch === 7) {
       view = chOf(s).view;
       setTab("build");
@@ -9767,7 +11081,7 @@
   function showK() {
     const P2 = power(s);
     const items = KTYPES.filter((t) => t.ch <= s.ch).map((t) => `<li${P2 >= t.w ? ' class="ok"' : ""}>${UI.types[t.k]}</li>`).join("");
-    modal(UI.ktitle, `<p>${UI.kbody}</p><p class="mono big">K ${fixed(K(P2), 2)} \xB7 ${si(P2, "W")}</p><ul class="kt">${items}</ul><p class="dim">${UI.kmore}</p>`, false);
+    modal(UI.ktitle, `<p>${UI.kbody}</p><p class="mono big">K ${fixed(K2(P2), 2)} \xB7 ${si(P2, "W")}</p><ul class="kt">${items}</ul><p class="dim">${UI.kmore}</p>`, false);
   }
   function showSettings() {
     modal(UI.settings, `
