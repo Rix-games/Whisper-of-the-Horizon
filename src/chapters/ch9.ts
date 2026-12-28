@@ -10,10 +10,11 @@ import { R, ST } from "../core/types";
 import { n, has, did, gain, emit } from "../core/bus";
 
 export const T9 = {
-  goals: [1.3, 1.9, 3, 4.5, 7, 15],      // cíle stadií × výkon na startu (K ~4,05 → ~4,17); stadium k odkryje světla do 0,4 + 0,12·k poloměru
+  goals: [1.8, 4, 9, 20, 45, 130],      // cíle stadií × výkon na startu (K ~4,05 → ~4,17); stadium k odkryje světla do 0,4 + 0,12·k poloměru
   k: 0.012,                             // výkon za odpovězené světlo (× P0 × váha)
   w: { light: 1, amp: 2, voice: 4, hz: 6 } as Record<string, number>,
-  chord: 0.2, horizon: 1.3,             // souzvuk +20 % výkonu, celý horizont ×1,3
+  accord: 0.15,                          // akord z k souhvězdí naráz: +15 % výkonu za každé
+  chord: 0.35, horizon: 1.3,             // souzvuk +20 % výkonu, celý horizont ×1,3
   wave: 130, waveLv: 35, relay: 46, relayLv: 12, dir: 2.5, cone: 0.42, beat: 0.07, beatK: 1.6,
   glow: 2.5, glowLv: 1, cd: 1.4, speed: 170,
   echo: { light: 0.5, amp: 1, voice: 2, hz: 3 } as Record<string, number>,   // Ozvěny/s za svítící světlo
@@ -76,6 +77,13 @@ function relay(s: State, nd: N9) {
   if (nd.type === "amp") RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: 0, max: base * 2, big: true, dir: null });
   else if (nd.type !== "hz") RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: 0, max: base, big: false, dir: null });
 }
+function charge(s: State, nd: N9, w: { big: boolean; beat?: boolean }, k: number) {
+  const i = nd.i; if (isAns(s, i)) return;
+  RT9.ch[i] += k * (w.big ? T9.hit : T9.relayHit) * (w.beat ? 2 : 1) * Math.pow(1.25, n(s, "amp9"));
+  if (RT9.ch[i] >= need(nd)) { s.ans.n = setBit(s.ans.n, i, NODES9.length); gain(s, "echo", T9.burst * (s.stage + 1) * T9.w[nd.type]); emit("ans9", String(i)); }
+}
+/** Akord: kolik celých souhvězdí znělo naráz (rekord zvedá výkon natrvalo). */
+export const accord9 = (s: State) => s.prog.ak9 || 0;
 export function step9(s: State, dt: number) {
   RT9.cd = Math.max(0, RT9.cd - dt);
   // ozvěna Vesperu: vlna v rytmu pulsu
@@ -91,10 +99,10 @@ export function step9(s: State, dt: number) {
       if (RT9.lit[i] > 0 && s.t - RT9.hitT[i] < 0.15 && RT9.hitW[i] !== w.id && !RT9.resd[i]) {   // rezonance: dvě vlny skoro naráz
         RT9.resd[i] = 1; RT9.lit[i] = glow * 2; RT9.res++; gain(s, "echo", (s.stage + 1) * (has(s, "res9") ? 3 : 1)); emit("res9", String(i)); continue;
       }
-      if (RT9.lit[i] > 0) continue;
+      if (RT9.lit[i] > 0) { if (w.x === CX9 && w.y === CY9) charge(s, nd, w, 0.3); continue; }   // vlna z Vesperu nabíjí i svítící světlo, jen pomaleji
       RT9.hitT[i] = s.t; RT9.hitW[i] = w.id; RT9.resd[i] = 0;
       RT9.lit[i] = nd.type === "voice" ? glow * 3 : glow; RT9.casc++; RT9.best = Math.max(RT9.best, RT9.casc);
-      if (!isAns(s, i)) { RT9.ch[i] += (w.big ? T9.hit : T9.relayHit) * (w.beat ? 2 : 1) * Math.pow(1.25, n(s, "amp9")); if (RT9.ch[i] >= need(nd)) { s.ans.n = setBit(s.ans.n, i, NODES9.length); gain(s, "echo", T9.burst * (s.stage + 1) * T9.w[nd.type]); emit("ans9", String(i)); } }
+      charge(s, nd, w, 1);
       relay(s, nd);
       if (n(s, "relay9") && rnd() < 0.2 * n(s, "relay9")) RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: -T9.speed * 0.7, max: relayR(s) * 0.7, big: false, dir: null });   // druhá, opožděná vlna
     }
@@ -105,6 +113,8 @@ export function step9(s: State, dt: number) {
   if (inc) gain(s, "echo", inc * dt * echoMult(s));
   // souzvuk souhvězdí
   GROUPS9.forEach((m, g) => { if (!bit(s.ans.g, g) && m.every((i) => RT9.lit[i] > 0)) { s.ans.g = setBit(s.ans.g, g, 5); emit("chord9", String(g)); } });
+  // akord: víc souhvězdí naráz
+  { let k = 0; GROUPS9.forEach((m, g) => { if (bit(s.ans.g, g) && m.every((i) => RT9.lit[i] > 0)) k++; }); if (k >= 2 && k > accord9(s)) { s.prog.ak9 = k; gain(s, "echo", echoRate(s) * 60 * k); emit("akord9", String(k)); } }
   // celý horizont naráz
   if (s.stage >= 5 && HZ9.every((i) => RT9.lit[i] > 0)) { if (!s.prog.hzOn9) { s.prog.hzOn9 = 1; s.ans.hz = (s.ans.hz || 0) + 1; emit("hz9"); } }   // jen jednou za rozsvícení
   else s.prog.hzOn9 = 0;
@@ -115,13 +125,13 @@ export const echoMult = (s: State) => (did(s, "sun9") ? 1.5 : 1) * (has(s, "res9
 export function power9(s: State) {
   const P0 = s.prog.P9 || s.base;
   let sum = 0; for (const nd of NODES9) if (isAns(s, nd.i)) sum += T9.w[nd.type];
-  let m = (1 + T9.chord * chordsDone(s)) * (s.ans.hz ? T9.horizon : 1) * Math.pow(1.2, n(s, "amp9"));
+  let m = (1 + T9.chord * chordsDone(s) + T9.accord * accord9(s)) * (s.ans.hz ? T9.horizon : 1) * Math.pow(1.2, n(s, "amp9"));
   if (did(s, "m319")) m *= 1.3;
   if (did(s, "edge9")) m *= 1.3;
   m *= Math.pow(1.5, (s.prog.endA ? 1 : 0) + (s.prog.endB ? 1 : 0));
   return P0 * (1 + T9.k * sum * m);
 }
-export const echoRate = (s: State) => answered(s) * 0.15 * echoMult(s);
+export const echoRate = (s: State) => answered(s) * 0.4 * echoMult(s);
 
 const B = (o: Omit<BDef, "ch">): BDef => ({ ch: 9, ...o });
 export const BUILD9: BDef[] = [
@@ -130,8 +140,8 @@ export const BUILD9: BDef[] = [
   B({ id: "arch9", tier: 1, kind: "data", cur: "echo", c0: 150, g: 1.3, d: 8e20, req: (s) => n(s, "range9") >= 1 }),
   B({ id: "cd9", tier: 1, kind: "up", cur: "echo", c0: 400, g: 3, max: 5, req: (s) => answered(s) >= 25 }),
   B({ id: "amp9", tier: 1, kind: "mult", cur: "echo", c0: 1500, g: 2.3, req: (s) => s.stage >= 1 }),
-  B({ id: "auto9", tier: 2, kind: "auto", cur: "echo", c0: 2e4, g: 3, max: 3, req: R("auto9r") }),
-  B({ id: "relay9", tier: 2, kind: "up", cur: "echo", c0: 5e4, g: 3, max: 5, req: (s) => n(s, "auto9") >= 1 }),
+  B({ id: "auto9", tier: 2, kind: "auto", cur: "echo", c0: 4e3, g: 4, max: 3, req: R("auto9r") }),
+  B({ id: "relay9", tier: 2, kind: "up", cur: "echo", c0: 1e4, g: 4, max: 5, req: (s) => n(s, "auto9") >= 1 }),
   B({ id: "net9", tier: 2, kind: "data", cur: "echo", c0: 8e4, g: 1.3, d: 8e21, req: (s) => s.stage >= 3 }),
 ];
 const Rr = (o: Omit<RDef, "ch">): RDef => ({ ch: 9, ...o });
@@ -140,7 +150,7 @@ export const RESEARCH9: RDef[] = [
   Rr({ id: "res9", cost: 6e23, req: (s) => RT9.res >= 1 || s.stage >= 1 }),    // rezonance dává 3× víc
   Rr({ id: "auto9r", cost: 1.5e24, req: ST(2), lvl2: true }),                   // ozvěna Vesperu
   Rr({ id: "far9", cost: 5e24, req: ST(3) }),                                   // světla předají vlnu o 30 % dál
-  Rr({ id: "ans9", cost: 2e25, req: (s) => s.stage >= 6, final: true }),       // Odpověď – teplý konec
+  Rr({ id: "ans9", cost: 8e24, req: (s) => s.stage >= 6, final: true }),       // Odpověď – teplý konec
 ];
 const M = (o: Omit<MDef, "ch" | "view">): MDef => ({ ch: 9, view: "echo", ...o });
 export const MISSIONS9: MDef[] = [
@@ -184,11 +194,11 @@ export const CH9: ChapterDef = {
     if (id === "glow9") return `Světla svítí ${glowT(s).toFixed(1).replace(".", ",")} s → ${(glowT(s) + T9.glowLv).toFixed(1).replace(".", ",")} s`;
     if (id === "cd9") return `Dobíjení vlny ${cdMax(s).toFixed(2).replace(".", ",")} s → ${(T9.cd / (1 + 0.25 * (lv + 1))).toFixed(2).replace(".", ",")} s`;
     if (id === "amp9") return `Síla odpovědi ${x10(Math.pow(1.2, lv))} → ${x10(Math.pow(1.2, lv + 1))}, nabíjení ${x10(Math.pow(1.25, lv))} → ${x10(Math.pow(1.25, lv + 1))}`;
-    if (id === "auto9") return !lv ? "Vesper začne vysílat sám v rytmu pulsu" : `Ozvěna Vesperu ${lv} → ${lv + 1}`;
+    if (id === "auto9") return !lv ? "Vesper začne vysílat sám v rytmu pulsu" : `Vysílá každý ${Math.max(1, 4 - lv)}. puls → každý ${Math.max(1, 3 - lv)}. puls`;
     if (id === "relay9") return `Druhá vlna ze světla ${lv * 20} % → ${(lv + 1) * 20} %`;
     return undefined;
   },
   botValue(s, id) { if (["range9", "glow9", "cd9", "amp9", "relay9"].includes(id)) return 0.5; return undefined; },
-  simStart(s) { s.base = 1e46; s.res.data = 2e23; s.res.energy = 1e46 * 300; },
+  simStart(s) { s.base = 1e46; s.prog.endA = s.prog.endB = 1; s.res.data = 2e23; s.res.energy = 1e46 * 300; },
 };
 const x10 = (v: number) => (Math.round(v * 100) / 100).toString().replace(".", ",") + "×";

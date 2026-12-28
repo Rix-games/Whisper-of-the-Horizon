@@ -117,7 +117,7 @@ export const hvezda: Mech & any = {
     if (t < 0.3) { pw = 0.25; txt = "Smyčka povolila"; col = "#7d879c"; this.combo = 0; }
     else if (t < z0) { pw = 0.6; txt = "Slabá erupce"; col = "#f8c97c"; this.combo = 0; }
     else if (t <= z1) {
-      if (auto) { pw = 0.55 + 0.1 * lv(s, "anchor"); txt = "Kotva"; col = "#b8f5e0"; }
+      if (auto) { pw = 1 + 0.35 * lv(s, "anchor"); txt = "Kotva"; col = "#b8f5e0"; }
       else {
         this.combo++; pw = 1.5 * (1 + T2.flare.comboStep * Math.min(this.combo - 1, 8));
         txt = this.combo > 1 ? `Rezonance ×${this.combo}!` : "Řízená erupce!"; col = "#8ef0c8"; this.shake = 0.35;
@@ -219,7 +219,7 @@ export const hvezda: Mech & any = {
         gain(s, "plasma", v);
         const x = CX + Math.cos(J.a) * g.rings[2] * 1.15, y = CY + Math.sin(J.a) * g.rings[2] * 1.15;
         ftxt(x, y - 10, `${J.txt} +${mass(v)}`, J.col);
-        if (J.hits) ftxt(x, y + 10, `nabito ${count(Math.round(J.hits * Math.max(1, s.n / vis)))} kolektorů`, "#9aa6bd");
+        if (J.hits) ftxt(x, y + 10, `nabité kolektory: ${count(Math.round(J.hits * Math.max(1, s.n / vis)))}`, "#9aa6bd");
       }
     }
     this.jets = this.jets.filter((J) => J.t < 1.1);

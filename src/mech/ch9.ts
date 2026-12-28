@@ -15,6 +15,7 @@ on((e) => {
   if (e.type === "ans9") { const nd = NODES9[+e.id!]; sparks(nd.x, nd.y, nd.type === "voice" ? 14 : 6, `rgb(${COL[nd.type]})`, 90); }
   if (e.type === "res9" && lastS.t - resT > 1) { resT = lastS.t; const nd = NODES9[+e.id!]; ftxt(nd.x, nd.y - 12, X9().res, "#bcd4ff"); }
   if (e.type === "chord9") { const m = GROUPS9[+e.id!], x = m.reduce((a, i) => a + NODES9[i].x, 0) / m.length, y = m.reduce((a, i) => a + NODES9[i].y, 0) / m.length; ftxt(x, y - 24, X9().chord, "#8ef0c8"); sparks(x, y, 50, "#8ef0c8", 160); }
+  if (e.type === "akord9") { ftxt(CX9, CY9 + 60, X9().accord(+e.id!), "#ffd27a"); sparks(CX9, CY9, 60, "#ffd27a", 260); }
   if (e.type === "hz9") ftxt(CX9, CY9 - HR9 - 16, X9().hz, "#ffd27a");
 });
 

@@ -46,6 +46,7 @@ on((e) => {
     sit.pulse[d.i] = 1.6;
   }
   if (e.type === "loop6") { const d = NODES[+e.id!]; ftxt(d.x, d.y - 26, web(s).loops > loopMax(s) ? T.loopMax : `${T.loop} ×${(Math.round(T6.loop * 100) / 100).toString().replace(".", ",")}`, "#8ef0c8"); sit.loopFx = 1.4; }
+  if (e.type === "flow6") { const d = NODES[+e.id!]; ftxt(d.x, d.y - 30, T.chain(e.v), "#8ef0c8"); }
   if (e.type === "win6") { const d = NODES[+e.id!]; ftxt(d.x, d.y - 30, T.caught, "#ffb08a"); }
   if (e.type === "winclose6") { const d = NODES[+e.id!]; ftxt(d.x, d.y - 26, T.gone, "#c9a0a0"); }
 });

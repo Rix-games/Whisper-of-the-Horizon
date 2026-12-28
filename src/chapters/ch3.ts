@@ -24,8 +24,12 @@ export const T3 = {
   res: 2,                     // ×výnos při vypuštění v souzvuku se skvrnou
   full: 1.25,                 // ×výnos z plné pasti (přetlak)
   combo: 0.2,                 // +20 % za každý článek řetězu
-  comboMax: [8, 12],          // řetěz končí výbuchem disku
-  boomS: 30,                  // výbuch disku = energie a data za 30 s výroby
+  comboMax: [8, 12],          // strop násobku řetězu
+  // tep disku: souzvuk přidá teplo (PERIOD/pasti) a článek k; vypuštění dá T = teplo · min(max, 0,5 + 0,07·k) · heatK sekund výroby
+  heatK: 0.6, kUp: 0.07, kMax: [2.5, 3.2], precise: 0.35, minT: 4,
+  autoHeat: 0.5, autoK: 6, autoWait: 20, // ventil dá půl tepla; sám pustí vítr při k ≥ 6, když hráč 20 s nehraje
+  jet: 0.6, jetHalf: 600,                // výtrysky trvale: výkon ×(1 + 0,6·J/(J + 600))
+  drift: 0.15,                // samovolný přítok z mlhoviny (podíl plnění pasti)
   inj: 0.25,                  // injektor dodá ¼ plnění pasti, stále
   wind: 0.02,                 // lapač zachytí 2 % přítoku (vítr z disku)
   windFloor: 2e9,             // kg/s na lapač i bez přítoku
@@ -42,14 +46,14 @@ export const T3 = {
 const B = (o: Omit<BDef, "ch">): BDef => ({ ch: 3, ...o });
 export const BUILD3: BDef[] = [
   // 1. úroveň – hráč pouští magnetické pasti do disku v souzvuku s horkou skvrnou
-  B({ id: "lap", tier: 1, kind: "gen", cur: "mass", c0: 5e11, g: 1.2, req: () => true }),
-  B({ id: "clump", tier: 1, kind: "up", cur: "mass", c0: 2e12, g: 5, max: 14, maxAt: (s) => 4 + 2 * s.stage, req: (s) => n(s, "lap") >= 2 }),   // Silnější sběr
+  B({ id: "lap", tier: 1, kind: "gen", cur: "mass", c0: 6e11, g: 1.225, req: () => true }),
+  B({ id: "clump", tier: 1, kind: "up", cur: "mass", c0: 2.5e12, g: 5.6, max: 14, maxAt: (s) => 4 + 2 * s.stage, req: (s) => n(s, "lap") >= 2 }),   // Silnější sběr
   B({ id: "xray", tier: 1, kind: "data", cur: "mass", c0: 1e12, g: 1.45, d: 4e9, req: (s) => n(s, "clump") >= 1 }),
   B({ id: "pool", tier: 1, kind: "up", cur: "mass", c0: 1e13, g: 3.2, max: 5, req: (s) => n(s, "xray") >= 1 && s.hole.hits >= 8 }),   // další past (max 6)
   B({ id: "ring3", tier: 1, kind: "mult", cur: "mass", c0: 3e13, g: 1.6, req: (s) => n(s, "lap") >= 8 && n(s, "pool") >= 1 }),
   // 2. úroveň – automatika: remorkéry hází samy, rotace zvedá účinnost, magnetické pole prorazí mez
-  B({ id: "tug", tier: 2, kind: "unit", cur: "mass", c0: 2e15, g: 1.3, req: R("tugs") }),   // akreční injektor
-  B({ id: "auto3", tier: 2, kind: "up", cur: "mass", c0: 5e15, g: 2.4, max: 6, maxAt: (s) => traps(s), req: (s) => has(s, "tugs") && n(s, "tug") >= 2 }),   // automatický ventil
+  B({ id: "tug", tier: 2, kind: "unit", cur: "mass", c0: 4e13, g: 1.6, req: R("tugs") }),   // akreční injektor
+  B({ id: "auto3", tier: 2, kind: "up", cur: "mass", c0: 4e14, g: 4, max: 6, maxAt: (s) => traps(s), req: (s) => has(s, "tugs") && n(s, "tug") >= 2 }),   // automatický ventil
   B({ id: "spin", tier: 2, kind: "up", cur: "mass", c0: 4e16, g: 3.6, max: 6, maxAt: (s) => s.stage, req: R("spinup") }),
   B({ id: "field3", tier: 2, kind: "mult", cur: "mass", c0: 2e18, g: 2.2, max: 5, req: R("jets3") }),
 ];
@@ -108,7 +112,12 @@ export const spinA = (s: State) => T3.spinA[Math.min(n(s, "spin"), 6)];
 export const eddMax = (s: State) => T3.edd * (has(s, "jets3") ? T3.jets : 1) * Math.pow(T3.field, n(s, "field3"));
 /** Přítok do díry (kg/s). */
 export const mdot = (s: State) => s.hole.D / T3.tau;
-export const holePower = (s: State) => eta(s) * C2 * mdot(s);
+export const jetK = (s: State) => 1 + (T3.jet * s.hole.J) / (s.hole.J + T3.jetHalf);
+export const holePower = (s: State) => eta(s) * C2 * mdot(s) * jetK(s);
+/** Násobek řetězu při vypuštění a kolik sekund výroby je v disku nastřádáno. */
+export const kMax = (s: State) => T3.kMax[has(s, "chain3") ? 1 : 0];
+export const kMult = (s: State) => Math.min(kMax(s), 0.5 + T3.kUp * s.hole.k);
+export const ventT = (s: State) => s.hole.heat * kMult(s) * T3.heatK;
 /** Plnění jedné pasti (kg/s) a její kapacita (kg). */
 export const trapRate = (s: State) => T3.trap0 * Math.pow(T3.fillUp, n(s, "clump")) * (did(s, "belt3") ? 2 : 1);
 export const trapCap = (s: State) => trapRate(s) * T3.fillT;
@@ -118,7 +127,7 @@ export const comboMax = (s: State) => T3.comboMax[has(s, "chain3") ? 1 : 0];
 export const comboMult = (k: number) => 1 + T3.combo * k;
 /** Stálé proudy z misí (kg/s). */
 export function streams(s: State) {
-  let f = 0;
+  let f = has(s, "tugs") ? T3.drift * trapRate(s) : 0;   // po výzkumu injektorů část mlhoviny padá do disku sama
   if (did(s, "tauris3")) f += 0.5 * trapRate(s);
   if (did(s, "star3")) f += 4 * trapRate(s);
   return f;
@@ -129,7 +138,7 @@ export const lapRate = (s: State) => (T3.wind * mdot(s) + T3.windFloor) * Math.p
 /** Přidá hmotu do disku; nad Eddingtonovou mezí záření přebytek odfoukne. Vrací true, když disk vzplanul. */
 export function feed(s: State, kg: number) {
   s.hole.D += kg;
-  const Dmax = (eddMax(s) * T3.tau) / (eta(s) * C2);
+  const Dmax = (eddMax(s) * T3.tau) / (eta(s) * C2 * jetK(s));
   if (s.hole.D > Dmax) { s.hole.D = Dmax; return true; }
   return false;
 }

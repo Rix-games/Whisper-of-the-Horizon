@@ -89,7 +89,7 @@ export function playEnding(k = KEYS[(P().pick || 1) - 1]) {
     const kn = document.createElement("div"); kn.className = "know"; kn.innerHTML = `<span>${X.knowT}</span><b>${E.know}</b>`; col.appendChild(kn);
     if (k === "c") {
       const p = P(); p.endC = 1; p.pick = 0; SAVE();
-      btn(col, X.onward, () => { const c2 = open("end"); c2.innerHTML = `<h2>${X.endlessT}</h2><p class="on">${X.beyond}</p><p class="on dim">${X.endless}</p>`; btn(c2, "OK", close); });
+      btn(col, X.onward, () => { const c2 = open("end"); c2.innerHTML = `<h2>${X.endlessT}</h2><p class="on">${X.beyond}</p><p class="on dim">${X.endless}</p>`; btn(c2, "Pokračovat", close); });
       return;
     }
     btn(col, X.ret, () => {

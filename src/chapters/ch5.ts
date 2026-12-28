@@ -15,7 +15,8 @@ export const T5 = {
   swarm: 1.06,                // každý roj z proudů: zachycené světlo ×1,06
   capMax: 0.9,
   H: 0.02,                    // ruční sklizeň: podíl zbylých hvězd za s v pericentru (× slapy)
-  relay: 0.5,                 // relé sklízí poloviční rychlostí
+  relay: 1.2,                 // relé sklízí o něco rychleji než ruka, ale bez průletu pericentrem
+  tide: 0.4, tideMax: 3, tideT: 60, // slapová vlna: každý průlet pericentrem s rukou na galaxii = proudy +40 % na 60 s, nejvýš 3×
   peri: 0.03,                 // bonus za průlet nejbližším bodem při ruční sklizni (podíl zbylých hvězd)
   merge: 0.6,                 // splynutí: z proudů se zachytí 60 % zbylých hvězd (× grip – velké galaxie splynou celé), světlo všech
   gone: 0.06,                 // pod 6 % zbylých hvězd je galaxie pohlcená
@@ -102,7 +103,10 @@ export function cap5(s: State) {
 export const lumK = (s: State) => (has(s, "young5") ? 3 : 1);
 export const streamL = (s: State) => (s.prog.S5 || 0) * lumK(s);
 export const relayRate = (s: State) => T5.relay * (has(s, "relay2") ? 2 : 1);
-export const tailRate = (s: State) => T5.tail * (s.prog.S5 || 0) * yieldMult(s) * (1 + n(s, "tails5")) * (did(s, "void5") ? 2 : 1);
+/** Slapová vlna z ručních průletů pericentrem (kolik jich ještě běží). */
+export const tideN = (s: State) => ((s.prog.tt5 || 0) > s.t ? s.prog.tb5 || 0 : 0);
+export const tideK = (s: State) => 1 + T5.tide * tideN(s);
+export const tailRate = (s: State) => T5.tail * (s.prog.S5 || 0) * yieldMult(s) * (1 + n(s, "tails5")) * (did(s, "void5") ? 2 : 1) * tideK(s);
 
 /** Vytrhne hvězdy z galaxie: dm M☉ (podíl k ze zbylých). Vrátí získanou surovinu. */
 /** Hmotné galaxie drží hvězdy pevněji: podíl za průlet klesá s hmotou (LMC, Trojúhelník i Andromeda ~30× pomaleji než malé). */
@@ -149,7 +153,7 @@ export const BUILD5: BDef[] = [
   B({ id: "obs5", tier: 1, kind: "data", cur: "streams", c0: 6e6, g: 1.3, d: 2e13, req: (s) => n(s, "net5") >= 1 }),
   B({ id: "wide5", tier: 1, kind: "up", cur: "streams", c0: 2e7, g: 3.5, max: 5, maxAt: (s) => 1 + s.stage, req: (s) => tapped(s) >= 2 && n(s, "obs5") >= 1 }),
   // 2. úroveň – automatika: relé sklízejí samy, proudy dávají surovinu samy, navaděče srovnávají dráhy
-  B({ id: "relay5", tier: 2, kind: "auto", cur: "streams", c0: 5e8, g: 1.9, maxAt: (s) => Math.max(1, SATS.filter((d) => live(s, d)).length), req: R("relays5") }),
+  B({ id: "relay5", tier: 2, kind: "auto", cur: "streams", c0: 1e8, g: 2, maxAt: (s) => Math.max(1, SATS.filter((d) => live(s, d)).length), req: R("relays5") }),
   B({ id: "tails5", tier: 2, kind: "up", cur: "streams", c0: 2e9, g: 2.4, max: 8, maxAt: (s) => s.stage + 2, req: R("tails5r") }),
   B({ id: "pilot5", tier: 2, kind: "auto", cur: "streams", c0: 5e9, g: 2.2, max: 6, req: R("pilots5") }),
   B({ id: "radio5", tier: 2, kind: "data", cur: "streams", c0: 3e9, g: 1.3, d: 4e14, req: (s) => s.stage >= 3 && n(s, "relay5") >= 2 }),
@@ -158,7 +162,7 @@ const Rr = (o: Omit<RDef, "ch">): RDef => ({ ch: 5, ...o });
 export const RESEARCH5: RDef[] = [
   Rr({ id: "tide5", cost: 3e16, req: (s) => s.chT > 60 }),                                // sklizeň ×2
   Rr({ id: "maps5", cost: 1.2e17, req: (s) => tapped(s) >= 3 }),                            // sklizeň ×1,5
-  Rr({ id: "relays5", cost: 4e17, req: ST(2), lvl2: true }),                              // relé
+  Rr({ id: "relays5", cost: 2e17, req: ST(2), lvl2: true }),                              // relé
   Rr({ id: "tails5r", cost: 1e18, req: (s) => s.stage >= 2 && tapped(s) >= 6 }),         // Hvězdné proudy (pasivně)
   Rr({ id: "halo5", cost: 2e18, req: ST(3) }),                                            // zachycení ×1,5
   Rr({ id: "pilots5", cost: 4e18, req: (s) => s.stage >= 3 && n(s, "relay5") >= 3 }),    // navaděče
@@ -275,7 +279,7 @@ export const CH5: ChapterDef = {
     if (id === "wide5") return `Okno sklizně ${pct(T5.zone[0] + T5.zone[1] * lv)} dráhy → ${pct(T5.zone[0] + T5.zone[1] * (lv + 1))}`;
     if (id === "relay5") return !lv ? "První relé začne sklízet samo" : `${lv} relé ${lv === 1 ? "sklízí samo" : lv < 5 ? "sklízejí sama" : "sklízí samo"} · další na ${lv + 1}. galaxii`;
     if (id === "tails5") return `+${num(tailRate(s) / (1 + lv))} M☉/s z proudů kolem galaxie`;
-    if (id === "pilot5") return !lv ? "Navaděč začne srovnávat dráhy" : `Dráhy srovnává ${lv}× rychleji → ${lv + 1}×`;
+    if (id === "pilot5") return !lv ? "Navaděč začne srovnávat dráhy" : `Rychlost srovnávání ${lv}× → ${lv + 1}×`;
     return undefined;
   },
   botValue(s, id) {

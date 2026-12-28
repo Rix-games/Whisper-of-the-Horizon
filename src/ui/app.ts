@@ -304,7 +304,7 @@ function indicator() {
   const X = tx(s.ch);
   if (s.ch === 1) {
     const li = layerIdx(s);
-    return `<div class="ind"><span>Hloubka řezu</span><b>${(X as any).layer[li]}</b><small>Výnos rudy: ${count(oreMult(s))}× víc než na začátku</small></div>`;
+    return `<div class="ind"><span>Hloubka řezu</span><b>${(X as any).layer[li]}</b><small>Výnos rudy: ×${count(oreMult(s))} proti začátku</small></div>`;
   }
   if (s.ch === 2) {
     const cv = coverage(s);
@@ -324,18 +324,18 @@ function indicator() {
   }
   if (s.ch === 9) {
     const a = answered(s), all = NODES9.length;
-    return `<div class="ind"><span>${X.indicator}</span><b class="mono">${a} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, (a / all) * 100)}%"></b></div><small>Ozvaná souhvězdí ${chordsDone(s)} z 5 · celý horizont ${s.ans.hz || 0}×</small></div>`;
+    return `<div class="ind"><span>${X.indicator}</span><b class="mono">${a} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, (a / all) * 100)}%"></b></div><small>Souhvězdí v souzvuku ${chordsDone(s)} z 5 · celý horizont ${s.ans.hz || 0}×</small></div>`;
   }
   if (s.ch === 7) {
     const j = litWalls(s), all = LIVE7.length;
-    return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, (j / all) * 100)}%"></b></div><small>Změřené galaxie ${num(galCount(s))} · prázdnoty ${mappedVoids(s)} z ${VOIDS7.length} · objevy ${rareFound(s)} z 8</small></div>`;
+    return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, (j / all) * 100)}%"></b></div><small>Změřené galaxie ${num(galCount(s))} · prázdnoty ${mappedVoids(s)} z ${VOIDS7.length} · objevy ${rareFound(s)} z 8 · spojnice ${s.foam.l}</small></div>`;
   }
   if (s.ch === 5) {
     const j = tapped(s), all = SATS.length;
     return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, (j / all) * 100)}%"></b></div><small>Pohlcené ${joined(s)} · v proudech ${num(s.prog.S5 || 0)} M☉ · zachycené světlo ${pct(cap5(s))}</small></div>`;
   }
   const so = starsOn(s).v;
-  return `<div class="ind"><span>${X.indicator}</span><b class="mono">${count(so)} z 100 G</b><div class="bar"><b style="width:${Math.max(0.5, ((Math.log10(Math.max(so, 1)) - 4) / 7) * 100)}%"></b></div><small>Kolonie: ${colCount(s)} · zachycení světla ${pct(capture(s))}</small></div>`;
+  return `<div class="ind"><span>${X.indicator}</span><b class="mono">${count(so)} ze 100 G</b><div class="bar"><b style="width:${Math.max(0.5, ((Math.log10(Math.max(so, 1)) - 4) / 7) * 100)}%"></b></div><small>Kolonie: ${colCount(s)} · zachycené světlo ${pct(capture(s))}${s.prog.cb4 ? ` · rekordní vlna ${s.prog.cb4}` : ""}</small></div>`;
 }
 function statRows(): [string, string][] {
   const C = chOf(s), rows: [string, string][] = [[UI.power, si(E.power(s), "W")]];
@@ -389,8 +389,8 @@ function effect(id: string): string {
   if (d.kind === "gen" && s.ch === 1) return `+${si(genW(s, id), "W")} ${UI.perPiece}${ms}`;
   if (d.kind === "gen") return `+${mass(prodRate(s, id) * plasmaMult(s))}/s ${UI.perPiece}${ms}`;
   if (d.kind === "data") return `+${si(d.d! * mile(cnt(s, id)) * chOf(s).dataMult(s), "B")}/s ${UI.perPiece}${ms}`;
-  if (d.kind === "swarm") return `+${si(L_ALDRA * colArea(s) * salvo(s), "W")} za salvu ${count(salvo(s))}`;
-  if (d.kind === "unit") return `${count(cnt(s, id))} pracuje`;
+  if (d.kind === "swarm") return `+${si(L_ALDRA * colArea(s) * salvo(s), "W")} za salvu (${count(salvo(s))} ks)`;
+  if (d.kind === "unit") return `V provozu: ${count(cnt(s, id))}`;
   return find("b", id)?.d || "";
 }
 function buildList() {

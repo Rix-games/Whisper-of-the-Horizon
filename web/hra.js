@@ -75,7 +75,7 @@
       stT: 0,
       res: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0, phot: 0, echo: 0, energy: 0, data: 0 },
       tot: { ore: 0, plasma: 0, mass: 0, sails: 0, streams: 0, fil: 0, spec: 0, phot: 0, echo: 0 },
-      hole: { D: 0, combo: 0, flares: 0, hits: 0, perfect: 0, booms: 0 },
+      hole: { D: 0, combo: 0, flares: 0, hits: 0, perfect: 0, booms: 0, heat: 0, k: 0, J: 0 },
       b: {},
       r: {},
       mis: {},
@@ -94,8 +94,8 @@
       web: { n: "", e: "", loops: 0, win: 0, ex: [], wo: null, wt: 90, wv: 1 },
       best: { chainHand: 0, reson: 0 },
       stats: { cuts: 0, full: 0, flares: 0, perfect: 0, cme: 0, sweeps: 0 },
-      foam: { fv: 0, g: "", w: "", v: "", a: -Math.PI / 2 },
-      dawn: { r: [], on: "", q: "", j: {}, pump: 60 },
+      foam: { fv: 0, g: "", w: "", v: "", a: -Math.PI / 2, d: [], p: [], l: [] },
+      dawn: { r: [], on: "", q: "", j: {}, pump: 60, e: -1, fr: [] },
       ans: { n: "", g: "", hz: 0 },
       done: 0,
       last: Date.now(),
@@ -150,7 +150,7 @@
   __export(engine_exports, {
     BUILD: () => BUILD,
     JOURNAL: () => JOURNAL,
-    K: () => K2,
+    K: () => K,
     MISSIONS: () => MISSIONS,
     RESEARCH: () => RESEARCH,
     RT: () => RT,
@@ -225,8 +225,8 @@
     // ×ruda za rafinerii
     hand: 1.6,
     // ×ruční řez za úroveň Fokusace
-    drone: 0.7,
-    // dron dává ×0,7 ručního řezu
+    drone: 1.4,
+    // dron dává ×1,4 základního řezu; vylepšení ručního řezu platí i pro něj
     rich: [0.18, 0.4],
     // šance na bohatou žílu bez/po Termální mapě
     dockShare: [0.2, 0.08],
@@ -468,9 +468,9 @@
     B2({ id: "lift", tier: 1, kind: "gen", cur: "plasma", c0: 2e3, g: 1.17, req: R("lifting") }),
     B2({ id: "fact", tier: 2, kind: "auto", cur: "plasma", c0: 3e4, g: 1.3, req: R("replic") }),
     B2({ id: "fspeed", tier: 2, kind: "up", cur: "plasma", c0: 1e6, g: 4, max: 6, req: R("replic") }),
-    B2({ id: "accel", tier: 2, kind: "gen", cur: "plasma", c0: 1e6, g: 1.18, req: ST(2) }),
+    B2({ id: "accel", tier: 2, kind: "gen", cur: "plasma", c0: 3e5, g: 1.19, req: ST(2) }),
     B2({ id: "windc", tier: 2, kind: "gen", cur: "plasma", c0: 4e7, g: 1.2, req: ST(3) }),
-    B2({ id: "shell", tier: 2, kind: "gen", cur: "plasma", c0: 1e10, g: 1.2, req: ST(4) }),
+    B2({ id: "shell", tier: 2, kind: "gen", cur: "plasma", c0: 5e9, g: 1.2, req: ST(4) }),
     B2({ id: "wr", tier: 2, kind: "gen", cur: "plasma", c0: 15e11, g: 1.2, req: ST(5) }),
     B2({ id: "anchor", tier: 2, kind: "up", cur: "plasma", c0: 3e6, g: 5, max: 3, req: R("anchors") }),
     B2({ id: "nudet", tier: 2, kind: "data", cur: "plasma", c0: 1e10, g: 1.25, d: 2e7, req: ST(4) })
@@ -507,7 +507,7 @@
     // data ×2
     M2({ id: "light", cost: 5e23, dur: 150, req: ST(2), at: [560, 420], view: "near" }),
     // plocha ×2
-    M2({ id: "remnant", cost: 4e28, dur: 160, req: (s2) => s2.stage >= 3 && n(s2, "windc") >= 3, at: [1184, 276], view: "near" }),
+    M2({ id: "remnant", cost: 15e27, dur: 120, req: (s2) => s2.stage >= 3 && n(s2, "windc") >= 3, at: [1184, 276], view: "near" }),
     // plocha ×1,5
     M2({ id: "envelope", cost: 3e29, dur: 150, req: (s2) => s2.stage >= 4 && n(s2, "shell") >= 5, at: [700, 600], view: "near" }),
     // plazma ×1,5
@@ -534,12 +534,12 @@
     J2("c2_typeII", (s2) => s2.stage >= 4),
     J2("c2_anchor", (s2) => n(s2, "anchor") >= 1),
     J2("c2_remnant", (s2) => did(s2, "remnant")),
-    J2("c2_red", (s2) => s2.stage >= 5),
-    J2("f2_red", (s2) => s2.stage >= 5 && s2.stT > 90, "fact"),
+    J2("c2_red", (s2) => s2.stage >= 4),
+    J2("f2_red", (s2) => s2.stage >= 4 && s2.stT > 90, "fact"),
     J2("c2_envelope", (s2) => did(s2, "envelope")),
     J2("c2_neutr", (s2) => has(s2, "neutrino")),
     J2("c2_wind", (s2) => did(s2, "wind")),
-    J2("c2_last", (s2) => s2.stage >= 6)
+    J2("c2_last", (s2) => s2.stage >= 5)
   ];
   function areaMult(s2) {
     let m = Math.pow(T2.mirror, n(s2, "mirror"));
@@ -668,9 +668,9 @@
     }
     return `${sci(kg)} kg`;
   }
-  function duration(sec) {
-    sec = Math.max(0, Math.ceil(sec));
-    const h2 = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60;
+  function duration(sec2) {
+    sec2 = Math.max(0, Math.ceil(sec2));
+    const h2 = Math.floor(sec2 / 3600), m = Math.floor(sec2 % 3600 / 60), s2 = sec2 % 60;
     if (h2) return `${h2} h ${String(m).padStart(2, "0")} min`;
     if (m) return `${m} min ${String(s2).padStart(2, "0")} s`;
     return `${s2} s`;
@@ -722,9 +722,22 @@
     combo: 0.2,
     // +20 % za každý článek řetězu
     comboMax: [8, 12],
-    // řetěz končí výbuchem disku
-    boomS: 30,
-    // výbuch disku = energie a data za 30 s výroby
+    // strop násobku řetězu
+    // tep disku: souzvuk přidá teplo (PERIOD/pasti) a článek k; vypuštění dá T = teplo · min(max, 0,5 + 0,07·k) · heatK sekund výroby
+    heatK: 0.6,
+    kUp: 0.07,
+    kMax: [2.5, 3.2],
+    precise: 0.35,
+    minT: 4,
+    autoHeat: 0.5,
+    autoK: 6,
+    autoWait: 20,
+    // ventil dá půl tepla; sám pustí vítr při k ≥ 6, když hráč 20 s nehraje
+    jet: 0.6,
+    jetHalf: 600,
+    // výtrysky trvale: výkon ×(1 + 0,6·J/(J + 600))
+    drift: 0.15,
+    // samovolný přítok z mlhoviny (podíl plnění pasti)
     inj: 0.25,
     // injektor dodá ¼ plnění pasti, stále
     wind: 0.02,
@@ -747,17 +760,17 @@
   var B3 = (o) => ({ ch: 3, ...o });
   var BUILD3 = [
     // 1. úroveň – hráč pouští magnetické pasti do disku v souzvuku s horkou skvrnou
-    B3({ id: "lap", tier: 1, kind: "gen", cur: "mass", c0: 5e11, g: 1.2, req: () => true }),
-    B3({ id: "clump", tier: 1, kind: "up", cur: "mass", c0: 2e12, g: 5, max: 14, maxAt: (s2) => 4 + 2 * s2.stage, req: (s2) => n(s2, "lap") >= 2 }),
+    B3({ id: "lap", tier: 1, kind: "gen", cur: "mass", c0: 6e11, g: 1.225, req: () => true }),
+    B3({ id: "clump", tier: 1, kind: "up", cur: "mass", c0: 25e11, g: 5.6, max: 14, maxAt: (s2) => 4 + 2 * s2.stage, req: (s2) => n(s2, "lap") >= 2 }),
     // Silnější sběr
     B3({ id: "xray", tier: 1, kind: "data", cur: "mass", c0: 1e12, g: 1.45, d: 4e9, req: (s2) => n(s2, "clump") >= 1 }),
     B3({ id: "pool", tier: 1, kind: "up", cur: "mass", c0: 1e13, g: 3.2, max: 5, req: (s2) => n(s2, "xray") >= 1 && s2.hole.hits >= 8 }),
     // další past (max 6)
     B3({ id: "ring3", tier: 1, kind: "mult", cur: "mass", c0: 3e13, g: 1.6, req: (s2) => n(s2, "lap") >= 8 && n(s2, "pool") >= 1 }),
     // 2. úroveň – automatika: remorkéry hází samy, rotace zvedá účinnost, magnetické pole prorazí mez
-    B3({ id: "tug", tier: 2, kind: "unit", cur: "mass", c0: 2e15, g: 1.3, req: R("tugs") }),
+    B3({ id: "tug", tier: 2, kind: "unit", cur: "mass", c0: 4e13, g: 1.6, req: R("tugs") }),
     // akreční injektor
-    B3({ id: "auto3", tier: 2, kind: "up", cur: "mass", c0: 5e15, g: 2.4, max: 6, maxAt: (s2) => traps(s2), req: (s2) => has(s2, "tugs") && n(s2, "tug") >= 2 }),
+    B3({ id: "auto3", tier: 2, kind: "up", cur: "mass", c0: 4e14, g: 4, max: 6, maxAt: (s2) => traps(s2), req: (s2) => has(s2, "tugs") && n(s2, "tug") >= 2 }),
     // automatický ventil
     B3({ id: "spin", tier: 2, kind: "up", cur: "mass", c0: 4e16, g: 3.6, max: 6, maxAt: (s2) => s2.stage, req: R("spinup") }),
     B3({ id: "field3", tier: 2, kind: "mult", cur: "mass", c0: 2e18, g: 2.2, max: 5, req: R("jets3") })
@@ -825,7 +838,11 @@
   var spinA = (s2) => T3.spinA[Math.min(n(s2, "spin"), 6)];
   var eddMax = (s2) => T3.edd * (has(s2, "jets3") ? T3.jets : 1) * Math.pow(T3.field, n(s2, "field3"));
   var mdot = (s2) => s2.hole.D / T3.tau;
-  var holePower = (s2) => eta(s2) * C2 * mdot(s2);
+  var jetK = (s2) => 1 + T3.jet * s2.hole.J / (s2.hole.J + T3.jetHalf);
+  var holePower = (s2) => eta(s2) * C2 * mdot(s2) * jetK(s2);
+  var kMax = (s2) => T3.kMax[has(s2, "chain3") ? 1 : 0];
+  var kMult = (s2) => Math.min(kMax(s2), 0.5 + T3.kUp * s2.hole.k);
+  var ventT = (s2) => s2.hole.heat * kMult(s2) * T3.heatK;
   var trapRate = (s2) => T3.trap0 * Math.pow(T3.fillUp, n(s2, "clump")) * (did(s2, "belt3") ? 2 : 1);
   var trapCap = (s2) => trapRate(s2) * T3.fillT;
   var traps = (s2) => 1 + n(s2, "pool");
@@ -833,7 +850,7 @@
   var comboMax = (s2) => T3.comboMax[has(s2, "chain3") ? 1 : 0];
   var comboMult = (k) => 1 + T3.combo * k;
   function streams(s2) {
-    let f = 0;
+    let f = has(s2, "tugs") ? T3.drift * trapRate(s2) : 0;
     if (did(s2, "tauris3")) f += 0.5 * trapRate(s2);
     if (did(s2, "star3")) f += 4 * trapRate(s2);
     return f;
@@ -842,7 +859,7 @@
   var lapRate = (s2) => (T3.wind * mdot(s2) + T3.windFloor) * Math.pow(T3.ring, n(s2, "ring3"));
   function feed(s2, kg) {
     s2.hole.D += kg;
-    const Dmax = eddMax(s2) * T3.tau / (eta(s2) * C2);
+    const Dmax = eddMax(s2) * T3.tau / (eta(s2) * C2 * jetK(s2));
     if (s2.hole.D > Dmax) {
       s2.hole.D = Dmax;
       return true;
@@ -897,7 +914,7 @@
   // src/chapters/ch4.ts
   var L_SUN = 3828e23;
   var T4 = {
-    goals: [5e31, 4e32, 3e33, 3e34, 6e35, 52e35],
+    goals: [35e30, 45e31, 6e33, 6e34, 7e35, 52e35],
     // Typ III ≈ 5·10³⁶ W (Mléčná dráha); 6 stadií
     base0: 26e30,
     // výkon díry, se kterým počítají cíle stadií
@@ -918,8 +935,25 @@
     // kolečka cen staveb: ×první cena, +zdražení za kus
     zone: [0.5, 0.7, 0.9, 1.1, 1.35, 1.7, 2.2],
     // hranice dosahu sond od domova (souřadnice galaxie) podle stadia
-    need: [3, 0.46],
-    // doba osídlení (s při síle 1) = 3·(hvězdy/10⁴ + 1)^0,46
+    need: [4, 0.46],
+    // doba nabití hvězdy (s při síle 1) = 4·(hvězdy/10⁴ + 1)^0,46
+    charge: 0.95,
+    // svazek hvězdu jen nabije; osídlí ji zažehnutí (puštění) nebo samovolné šíření
+    waveR: [0.1, 0.012],
+    // dosah impulsu osídlené hvězdy (podíl poloměru galaxie) + za úroveň dosahu
+    imp: 0.15,
+    impUp: 0.06,
+    impMax: 0.45,
+    // impuls sousedům, s délkou vlny C sílí
+    waveMax: 40,
+    waveS: 2,
+    waveP: 1.3,
+    // nejdelší vlna; zárodky = 2 s výroby · C^1,3
+    rec: 0.012,
+    // rekordní vlna: výkon +1,2 % za každou soustavu rekordu
+    ripe: 0.04,
+    ripeMax: 0.5,
+    // kolonie z vlny C začíná zralejší o 4 % za soustavu
     probe: [0.5, 0.4],
     // sondy: ×šance na šíření a ×rychlost za úroveň
     beacon: 0.3,
@@ -957,7 +991,7 @@
     // svazek ×1,5 (magnetická brzda)
     Rr4({ id: "probes", cost: 2e14, req: ST(2), lvl2: true }),
     // sondy
-    Rr4({ id: "beacons", cost: 1e15, req: (s2) => n(s2, "probe") >= 1 }),
+    Rr4({ id: "beacons", cost: 5e14, req: (s2) => n(s2, "probe") >= 1 }),
     // majáky
     Rr4({ id: "gaia", cost: 6e15, req: ST(3) }),
     // šíření ×1,5, data ×2
@@ -1074,6 +1108,7 @@
     if (has(s2, "jets")) c *= 2;
     return Math.min(T4.capMax, c);
   }
+  var recK = (s2) => 1 + T4.rec * (s2.prog.cb4 || 0);
   function sailMult(s2) {
     let m = Math.pow(T4.loom, n(s2, "loom"));
     if (has(s2, "sailcloth")) m *= 2;
@@ -1104,7 +1139,7 @@
     research: RESEARCH4,
     missions: MISSIONS4,
     journal: JOURNAL4,
-    power: (s2) => s2.base + starsOn(s2).v * L_SUN * capture(s2),
+    power: (s2) => s2.base + starsOn(s2).v * L_SUN * capture(s2) * recK(s2),
     passive: sailPassive,
     dataMult: (s2) => (did(s2, "kilonova") ? 3 : 1) * (has(s2, "gaia") ? 2 : 1) * (did(s2, "pulsar") ? 2 : 1) * (did(s2, "fermi") ? 2 : 1),
     onStart(s2) {
@@ -1140,8 +1175,12 @@
     capMax: 0.9,
     H: 0.02,
     // ruční sklizeň: podíl zbylých hvězd za s v pericentru (× slapy)
-    relay: 0.5,
-    // relé sklízí poloviční rychlostí
+    relay: 1.2,
+    // relé sklízí o něco rychleji než ruka, ale bez průletu pericentrem
+    tide: 0.4,
+    tideMax: 3,
+    tideT: 60,
+    // slapová vlna: každý průlet pericentrem s rukou na galaxii = proudy +40 % na 60 s, nejvýš 3×
     peri: 0.03,
     // bonus za průlet nejbližším bodem při ruční sklizni (podíl zbylých hvězd)
     merge: 0.6,
@@ -1230,7 +1269,9 @@
   var lumK = (s2) => has(s2, "young5") ? 3 : 1;
   var streamL = (s2) => (s2.prog.S5 || 0) * lumK(s2);
   var relayRate = (s2) => T5.relay * (has(s2, "relay2") ? 2 : 1);
-  var tailRate = (s2) => T5.tail * (s2.prog.S5 || 0) * yieldMult(s2) * (1 + n(s2, "tails5")) * (did(s2, "void5") ? 2 : 1);
+  var tideN = (s2) => (s2.prog.tt5 || 0) > s2.t ? s2.prog.tb5 || 0 : 0;
+  var tideK = (s2) => 1 + T5.tide * tideN(s2);
+  var tailRate = (s2) => T5.tail * (s2.prog.S5 || 0) * yieldMult(s2) * (1 + n(s2, "tails5")) * (did(s2, "void5") ? 2 : 1) * tideK(s2);
   var grip = (m) => Math.min(1, Math.max(0.03, Math.pow(2e7 / m, 0.7)));
   function rip(s2, d, k) {
     const o = sat(s2, d), dm = d.m * o.st * Math.min(1, k * grip(d.m));
@@ -1277,7 +1318,7 @@
     B5({ id: "obs5", tier: 1, kind: "data", cur: "streams", c0: 6e6, g: 1.3, d: 2e13, req: (s2) => n(s2, "net5") >= 1 }),
     B5({ id: "wide5", tier: 1, kind: "up", cur: "streams", c0: 2e7, g: 3.5, max: 5, maxAt: (s2) => 1 + s2.stage, req: (s2) => tapped(s2) >= 2 && n(s2, "obs5") >= 1 }),
     // 2. úroveň – automatika: relé sklízejí samy, proudy dávají surovinu samy, navaděče srovnávají dráhy
-    B5({ id: "relay5", tier: 2, kind: "auto", cur: "streams", c0: 5e8, g: 1.9, maxAt: (s2) => Math.max(1, SATS.filter((d) => live(s2, d)).length), req: R("relays5") }),
+    B5({ id: "relay5", tier: 2, kind: "auto", cur: "streams", c0: 1e8, g: 2, maxAt: (s2) => Math.max(1, SATS.filter((d) => live(s2, d)).length), req: R("relays5") }),
     B5({ id: "tails5", tier: 2, kind: "up", cur: "streams", c0: 2e9, g: 2.4, max: 8, maxAt: (s2) => s2.stage + 2, req: R("tails5r") }),
     B5({ id: "pilot5", tier: 2, kind: "auto", cur: "streams", c0: 5e9, g: 2.2, max: 6, req: R("pilots5") }),
     B5({ id: "radio5", tier: 2, kind: "data", cur: "streams", c0: 3e9, g: 1.3, d: 4e14, req: (s2) => s2.stage >= 3 && n(s2, "relay5") >= 2 })
@@ -1288,7 +1329,7 @@
     // sklizeň ×2
     Rr5({ id: "maps5", cost: 12e16, req: (s2) => tapped(s2) >= 3 }),
     // sklizeň ×1,5
-    Rr5({ id: "relays5", cost: 4e17, req: ST(2), lvl2: true }),
+    Rr5({ id: "relays5", cost: 2e17, req: ST(2), lvl2: true }),
     // relé
     Rr5({ id: "tails5r", cost: 1e18, req: (s2) => s2.stage >= 2 && tapped(s2) >= 6 }),
     // Hvězdné proudy (pasivně)
@@ -1432,7 +1473,7 @@
       if (id === "wide5") return `Okno sklizn\u011B ${pct(T5.zone[0] + T5.zone[1] * lv6)} dr\xE1hy \u2192 ${pct(T5.zone[0] + T5.zone[1] * (lv6 + 1))}`;
       if (id === "relay5") return !lv6 ? "Prvn\xED rel\xE9 za\u010Dne skl\xEDzet samo" : `${lv6} rel\xE9 ${lv6 === 1 ? "skl\xEDz\xED samo" : lv6 < 5 ? "skl\xEDzej\xED sama" : "skl\xEDz\xED samo"} \xB7 dal\u0161\xED na ${lv6 + 1}. galaxii`;
       if (id === "tails5") return `+${num(tailRate(s2) / (1 + lv6))} M\u2609/s z proud\u016F kolem galaxie`;
-      if (id === "pilot5") return !lv6 ? "Navad\u011B\u010D za\u010Dne srovn\xE1vat dr\xE1hy" : `Dr\xE1hy srovn\xE1v\xE1 ${lv6}\xD7 rychleji \u2192 ${lv6 + 1}\xD7`;
+      if (id === "pilot5") return !lv6 ? "Navad\u011B\u010D za\u010Dne srovn\xE1vat dr\xE1hy" : `Rychlost srovn\xE1v\xE1n\xED ${lv6}\xD7 \u2192 ${lv6 + 1}\xD7`;
       return void 0;
     },
     botValue(s2, id) {
@@ -1613,7 +1654,10 @@
 
   // src/chapters/ch6.ts
   var T6 = {
-    goals: [3, 15, 80, 400, 2e3, 8e3],
+    chain: 0.15,
+    chainT: 60,
+    // trasa přes 3 a víc nových kup: +15 % výkonu a Vláken za každou další, 60 s po doletu
+    goals: [3, 15, 80, 400, 1900, 5200],
     // cíle stadií jako násobek výkonu na startu (≈ 5·10³⁷ W → 5·10⁴¹ W, K 3,17 → 3,56)
     w: [0.25, 0.8, 1.15, 3, 9],
     // světlo kupy podle oblasti (stadia), násobek výkonu na startu
@@ -1811,6 +1855,8 @@
     }
     return Math.max(1.5, t);
   }
+  var chain6 = (s2, p) => Math.max(0, gainOf(s2, p).nn - 2);
+  var flowK6 = (s2) => 1 + ((s2.prog.ft6 || 0) > s2.t ? s2.prog.fl6 || 0 : 0);
   function check(s2, p, auto = false) {
     if (p.length < 2) return "known";
     for (const i of p) if (!nodeOn(s2, i) && !visible(s2, NODES[i])) return "hidden";
@@ -1826,6 +1872,14 @@
     s2.res.fil -= routeCost(s2, p);
     web(s2).ex.push({ p: p.slice(), t: 0, d: flightTime(s2, p), a: auto ? 1 : void 0 });
     s2.prog.ex6 = (s2.prog.ex6 || 0) + 1;
+    if (!auto) {
+      const c = chain6(s2, p);
+      if (c > 0) {
+        s2.prog.fl6 = Math.max(flowK6(s2) - 1, T6.chain * c);
+        s2.prog.ft6 = s2.t + flightTime(s2, p) + T6.chainT;
+        emit("flow6", String(p[p.length - 1]), s2.prog.fl6);
+      }
+    }
     emit("ex6", String(p[p.length - 1]), auto);
     return true;
   }
@@ -1880,12 +1934,12 @@
     if (did(s2, "wall")) m *= 1.3;
     m *= Math.pow(T6.ring, s2.prog.rg6 || 0);
     m *= Math.pow(1.5, (s2.prog.endA ? 1 : 0) + (s2.prog.endB ? 1 : 0));
-    return P0 * (1 + sum * m);
+    return P0 * (1 + sum * m) * flowK6(s2);
   }
   function gasRate(s2) {
     let L = 0;
     for (const e of EDGES) if (edgeOn(s2, e.i)) L += e.len * e.th;
-    let r = (L + 60) * T6.gas * Math.pow(1.25, n(s2, "gas6"));
+    let r = (L + 60) * flowK6(s2) * T6.gas * Math.pow(1.25, n(s2, "gas6"));
     if (has(s2, "whim6")) r *= 2;
     if (did(s2, "void6")) r *= 1.5;
     if (did(s2, "mag6")) r *= 1.5;
@@ -1921,7 +1975,7 @@
     // tok: po proudu rychleji, kupy po proudu ×1,25
     Rr6({ id: "bao6", cost: 4e20, req: ST(3) }),
     // dosah ×1,5
-    Rr6({ id: "loops6r", cost: 15e19, req: (s2) => s2.stage >= 2 && web(s2).loops >= 1 }),
+    Rr6({ id: "loops6r", cost: 15e19, req: (s2) => s2.stage >= 2 && (web(s2).loops >= 1 || n(s2, "weave6") >= 2) }),
     // uzávěry smyček
     Rr6({ id: "saves6r", cost: 25e19, req: (s2) => s2.stage >= 2 && has(s2, "red6") }),
     // záchranné výpravy
@@ -1946,7 +2000,7 @@
     // odemkne výzkum Zóna zastínění
     M6({ id: "shap", cost: 1e43, dur: 160, at: [1520, 470], req: ST(4) }),
     // výkon ×1,5
-    M6({ id: "wall", cost: 8e43, dur: 150, at: [760, 930], req: (s2) => s2.stage >= 5 && s2.stT > 240 }),
+    M6({ id: "wall", cost: 8e43, dur: 150, at: [760, 930], req: (s2) => s2.stage >= 5 && s2.stT > 60 }),
     // výkon ×1,3
     M6({ id: "dip", cost: 5e43, dur: 160, at: [800, 130], req: ST(5) })
     // data ×2, rozjede finále
@@ -2005,9 +2059,9 @@
         }
       } else if (w.win < EDGE.length && (w.wt -= dt) <= 0) {
         const free = EDGE.filter((i) => !nodeOn(s2, i) && NODES[i].adj.some((ei) => nodeOn(s2, other(EDGES[ei], i))));
-        w.wt = T6.winEvery[0] + Math.random() * (T6.winEvery[1] - T6.winEvery[0]);
+        w.wt = T6.winEvery[0] + rnd() * (T6.winEvery[1] - T6.winEvery[0]);
         if (free.length) {
-          w.wo = { i: free[Math.floor(Math.random() * free.length)], t: T6.winOpen };
+          w.wo = { i: free[Math.floor(rnd() * free.length)], t: T6.winOpen };
           RT6.saveT = 9 / Math.max(1, n(s2, "save6"));
           emit("winopen6", String(w.wo.i));
         }
@@ -2208,6 +2262,10 @@
   var SLOAN = wallKey.get("sloan");
   WALLS[SHAP].name = "shap";
   WALLS[SLOAN].name = "sloan";
+  var WC7 = WALLS.map((w) => w.g.length ? [w.g.reduce((a, i) => a + GALS[i].x, 0) / w.g.length, w.g.reduce((a, i) => a + GALS[i].y, 0) / w.g.length] : [0, 0]);
+  var BAO = 144;
+  var BAO_W = 17;
+  var BAO_ADJ = WALLS.map((w) => w.g.length < 7 ? [] : LIVE.filter((v) => v.i !== w.i && Math.abs(Math.hypot(WC7[v.i][0] - WC7[w.i][0], WC7[v.i][1] - WC7[w.i][1]) - BAO) < BAO_W).map((v) => v.i));
   var VOIDS = [];
   seeds.forEach(([x, y], k) => {
     if (!inFan(x, y)) return;
@@ -2227,9 +2285,9 @@
 
   // src/chapters/ch7.ts
   var T7 = {
-    goals: [2, 8, 20, 45, 95, 195],
+    goals: [2.2, 10, 34, 95, 210, 400],
     // cíle stadií jako násobek výkonu na startu (K ~3,6 → ~3,8)
-    k: 65e-4,
+    k: 26e-4,
     // světlo stěny na galaxii (násobek výkonu na startu)
     far: 3,
     // vzdálené stěny svítí víc: × (1 + far·(r/FR)²)
@@ -2246,16 +2304,31 @@
     reach0: 0.22,
     reachLv: 0.13,
     // dosah přehlídky (podíl poloměru vějíře)
-    exp: 0.5,
+    exp: 0.3,
     hold: 4,
     // rychlost odkrývání; držením myši 4× rychleji (a užší clona)
     dw: 0.075,
     // poloviční hloubka clony (podíl poloměru vějíře)
-    streak: 0.06,
-    streakMax: 30,
-    // sledování stěny: +6 % rychlosti za každou galaxii téže stěny po sobě
-    pulse: 0.35,
-    // puls každých 7,3 s odkryje, co zasáhne (+35 % odkrytí)
+    plate: 40,
+    plateLv: 1.25,
+    read: 0.9,
+    // deska pojme tolik galaxií (×1,25 za úroveň vláken); vyčtení trvá s
+    pure: 25,
+    pureMax: 3,
+    // výnos desky ×min(3; 1 + galaxie z nejčastější stěny / 25)
+    deepMax: 5,
+    deepW: 40,
+    deepG: 2.1,
+    deepL: 1.35,
+    // prohloubení stěny: práce 40·2,1^úroveň (galaxie × s), světlo ×1,35
+    deepAuto: 3,
+    // dalekohledy samy prohlubují jen do 2. úrovně
+    ruler: 25,
+    link: 0.03,
+    linkMax: 20,
+    // pravítko: kruh svítí 25 s, spojnice +3 % výkonu, nejvýš 20
+    pulse: 0.05,
+    // puls každých 7,3 s trochu pomůže s měřením
     rare: 0.06,
     // každý vzácný objekt v katalogu: výkon +6 %
     auto: 0.6,
@@ -2283,15 +2356,23 @@
       f.g = "";
       f.w = "";
       f.v = "";
+      f.d = [];
+      f.p = [];
+      f.l = [];
       f.fv = FV;
     }
     return f;
   }
-  var RT7 = { e: new Float32Array(GALS.length), auto: [], chainT: 0, chain: 0, wallSeen: new Int16Array(WALLS.length), ready: false, botT: 0, botR: 200, sw: -1, swT: 0, streak: 0, pr: -1, lastB: 0 };
+  var RT7 = { e: new Float32Array(GALS.length), auto: [], chainT: 0, chain: 0, wallSeen: new Int16Array(WALLS.length), ready: false, botT: 0, botR: 200, sw: -1, swT: 0, pr: -1, lastB: 0, plate: [], pw: {}, readT: 0, ring: -1, ringT: 0, linkCh: 0, gain: 0 };
   var rareFound = (s2) => RARE.filter((i) => bit2(foam(s2).g, i)).length;
   function syncSeen(s2) {
     const f = foam(s2);
     RT7.wallSeen.fill(0);
+    RT7.e.fill(0);
+    RT7.plate = [];
+    RT7.pw = {};
+    RT7.ring = -1;
+    RT7.readT = 0;
     for (const g of GALS) if (bit2(f.g, g.i)) {
       RT7.e[g.i] = 1;
       if (g.w >= 0) RT7.wallSeen[g.w]++;
@@ -2310,7 +2391,20 @@
   };
   var halfW = (s2) => T7.hw0 + T7.hwLv * n(s2, "wide7");
   var depthW = (s2) => FR * T7.dw * (1 + 0.25 * n(s2, "wide7"));
-  var streakK = () => 1 + Math.min(RT7.streak, T7.streakMax) * T7.streak;
+  var plateCap = (s2) => Math.round(T7.plate * Math.pow(T7.plateLv, n(s2, "fiber7")));
+  var plateTop = () => {
+    let b = 0;
+    for (const k in RT7.pw) b = Math.max(b, RT7.pw[k]);
+    return b;
+  };
+  var plateMult = () => Math.min(T7.pureMax, 1 + plateTop() / T7.pure);
+  var depthOf = (s2, w) => s2.foam.d[w] || 0;
+  var deepNeed = (s2, w) => T7.deepW * Math.pow(T7.deepG, depthOf(s2, w));
+  function ringTargets(s2) {
+    if (RT7.ring < 0) return [];
+    const f = foam(s2), a = RT7.ring, R3 = reach(s2);
+    return BAO_ADJ[a].filter((b) => WALLS[b].r < R3 && !f.l.includes(Math.min(a, b) + "-" + Math.max(a, b)) && (!wallOn(s2, b) || depthOf(s2, b) < T7.deepMax));
+  }
   var reach = (s2) => FR * Math.min(1, T7.reach0 + T7.reachLv * n(s2, "deep7"));
   var lyOf2 = (px) => {
     const v = px * LY7;
@@ -2326,14 +2420,70 @@
   }
   var expSpeed = (s2) => T7.exp * Math.pow(1.3, n(s2, "fiber7")) * (has(s2, "photz7") ? 1.5 : 1);
   var specMult = (s2) => (has(s2, "photz7") ? 2 : 1) * (did(s2, "boot7") ? 1.5 : 1) * Math.pow(1.25, n(s2, "arch7r"));
-  function aperture(s2, cr, hold2) {
-    const k = hold2 ? 0.55 : 1;
+  function aperture(s2, cr, hold) {
+    const k = hold ? 0.55 : 1;
     return { hw: halfW(s2) * k, dw: depthW(s2) * k, cr: Math.max(20, Math.min(reach(s2), cr)) };
   }
-  function survey(s2, dt, a, cr, hold2) {
+  function commit(s2, i, mult, hand) {
+    const f = foam(s2), g = GALS[i];
+    RT7.e[i] = 1;
+    f.g = setBit2(f.g, i, GALS.length);
+    if (RARE.includes(i)) emit("rare7", String(RARE.indexOf(i)));
+    if (g.w >= 0) {
+      RT7.wallSeen[g.w]++;
+      const W2 = WALLS[g.w];
+      if (!wallOn(s2, W2.i) && RT7.wallSeen[W2.i] >= W2.g.length * T7.lit) lightWall(s2, W2.i, hand);
+    }
+    return T7.spec * (1 + T7.specFar * g.r / FR) * mult;
+  }
+  function readout(s2) {
+    if (!RT7.plate.length) return;
+    const m = plateMult(), top = plateTop(), k = RT7.plate.length;
+    let sg = 0;
+    const P2 = RT7.plate;
+    RT7.plate = [];
+    RT7.pw = {};
+    RT7.readT = T7.read;
+    for (const i of P2) sg += commit(s2, i, m, true);
+    RT7.gain = sg * specMult(s2);
+    gain(s2, "spec", RT7.gain);
+    s2.prog.pl7 = (s2.prog.pl7 || 0) + 1;
+    emit("plate7r", String(k), { m, top, v: RT7.gain });
+  }
+  function deepen(s2, w, work, hand) {
+    const f = foam(s2);
+    f.p[w] = (f.p[w] || 0) + work;
+    if (f.p[w] < deepNeed(s2, w)) return;
+    f.p[w] = 0;
+    f.d[w] = (f.d[w] || 0) + 1;
+    gain(s2, "spec", WALLS[w].g.length * T7.spec * (1 + T7.specFar * WALLS[w].r / FR) * f.d[w] * 2 * specMult(s2) * (hand ? 1 : 0.2));
+    emit("deep7w", String(w), { d: f.d[w], hand });
+    if (hand) ruler(s2, w);
+  }
+  function ruler(s2, w) {
+    if (!has(s2, "bao7")) return;
+    const f = foam(s2), key = Math.min(RT7.ring, w) + "-" + Math.max(RT7.ring, w);
+    if (RT7.ring >= 0 && RT7.ring !== w && BAO_ADJ[RT7.ring].includes(w) && !f.l.includes(key)) {
+      f.l.push(key);
+      RT7.linkCh++;
+      gain(s2, "spec", 60 * RT7.linkCh * (1 + WALLS[w].r / FR) * specMult(s2));
+      emit("link7", String(w), RT7.linkCh);
+    } else RT7.linkCh = 0;
+    RT7.ring = w;
+    RT7.ringT = T7.ruler;
+  }
+  function survey(s2, dt, a, cr, hold) {
     if (!RT7.ready) syncSeen(s2);
-    const f = foam(s2), hw0 = halfW(s2), Rr10 = reach(s2), sp2 = expSpeed(s2), ap = aperture(s2, cr, hold2), sk = streakK();
+    const hw0 = halfW(s2), Rr10 = reach(s2), sp2 = expSpeed(s2), ap = aperture(s2, cr, hold), cap = plateCap(s2);
     const autoK = T7.auto * Math.pow(1.35, n(s2, "plate7"));
+    if (RT7.readT > 0) {
+      RT7.readT -= dt;
+      hold = false;
+    }
+    if (RT7.ringT > 0) {
+      RT7.ringT -= dt;
+      if (RT7.ringT <= 0) RT7.ring = -1;
+    }
     const b = s2.t % 7.3 / 7.3;
     if (b < RT7.lastB) {
       RT7.pr = 0;
@@ -2345,46 +2495,62 @@
       RT7.pr += dt * FR / 2.2;
       if (RT7.pr > Rr10) RT7.pr = -1;
     }
-    let got = 0, sg = 0;
+    let sg = 0;
+    const deep = {};
     for (const g of GALS) {
-      if (RT7.e[g.i] >= 1) continue;
-      let k = 0;
-      if (g.r < Rr10 && Math.abs(g.r - ap.cr) < ap.dw) {
+      if (g.r >= Rr10) continue;
+      const done = RT7.e[g.i] >= 1;
+      let near = false;
+      if (hold && Math.abs(g.r - ap.cr) < ap.dw) {
         let d = g.a - a;
         d = Math.atan2(Math.sin(d), Math.cos(d));
-        if (Math.abs(d) < ap.hw) k = (hold2 ? T7.hold : 1) * sk;
+        near = Math.abs(d) < ap.hw;
       }
-      for (const w of RT7.auto) if (inWedge(g, w.a, hw0, Rr10)) k = Math.max(k, autoK);
+      if (done) {
+        if (near && g.w >= 0 && wallOn(s2, g.w) && depthOf(s2, g.w) < T7.deepMax) deep[g.w] = (deep[g.w] || 0) + 1;
+        continue;
+      }
+      let k = 0;
+      for (const w of RT7.auto) if (inWedge(g, w.a, hw0, Rr10)) {
+        k = autoK;
+        break;
+      }
+      if (near) k = Math.max(k, T7.hold);
       if (k) RT7.e[g.i] += dt * sp2 * k / (0.5 + 1.5 * g.r / FR);
-      if (pr0 >= 0 && g.r < Rr10 && g.r > pr0 && g.r <= RT7.pr) RT7.e[g.i] += T7.pulse;
+      if (pr0 >= 0 && g.r > pr0 && g.r <= RT7.pr) RT7.e[g.i] += T7.pulse;
       if (RT7.e[g.i] >= 1) {
-        RT7.e[g.i] = 1;
-        f.g = setBit2(f.g, g.i, GALS.length);
-        got++;
-        if (g.w >= 0 && k) {
-          if (g.w === RT7.sw && s2.t - RT7.swT < 1.5) RT7.streak++;
-          else RT7.streak = 1;
-          RT7.sw = g.w;
-          RT7.swT = s2.t;
-        }
-        if (RARE.includes(g.i)) emit("rare7", String(RARE.indexOf(g.i)));
-        sg += T7.spec * (1 + T7.specFar * g.r / FR);
-        if (g.w >= 0) {
-          RT7.wallSeen[g.w]++;
-          const W2 = WALLS[g.w];
-          if (!wallOn(s2, W2.i) && RT7.wallSeen[W2.i] >= W2.g.length * T7.lit) lightWall(s2, W2.i);
+        if (near) {
+          RT7.e[g.i] = 1;
+          RT7.plate.push(g.i);
+          if (g.w >= 0) RT7.pw[g.w] = (RT7.pw[g.w] || 0) + 1;
+        } else sg += commit(s2, g.i, 1, false) * specMult(s2);
+      }
+    }
+    if (sg) gain(s2, "spec", sg);
+    let bw = -1;
+    for (const k in deep) if (bw < 0 || deep[k] > deep[bw]) bw = +k;
+    RT7.sw = bw;
+    if (bw >= 0) deepen(s2, bw, dt * deep[bw] * sp2 * T7.hold / (0.5 + 1.5 * WALLS[bw].r / FR), true);
+    const lim = Math.min(T7.deepMax, T7.deepAuto + Math.floor(n(s2, "plate7") / 2));
+    if (RT7.auto.length) {
+      for (const w of LIVE) if (wallOn(s2, w.i) && depthOf(s2, w.i) < lim) {
+        const [x, y] = WC7[w.i], q = { r: w.r, a: Math.atan2(y - OY, x - OX) };
+        for (const t of RT7.auto) if (inWedge(q, t.a, hw0, Rr10)) {
+          deepen(s2, w.i, dt * Math.min(20, w.g.length * 0.5) * sp2 * autoK * 0.4, false);
+          break;
         }
       }
     }
-    if (sg) gain(s2, "spec", sg * specMult(s2));
-    return got;
+    if (RT7.plate.length >= cap) readout(s2);
   }
-  function lightWall(s2, i) {
+  function lightWall(s2, i, hand) {
     const f = foam(s2);
     f.w = setBit2(f.w, i, WALLS.length);
     RT7.chain = RT7.chainT > 0 ? RT7.chain + 1 : 1;
     RT7.chainT = T7.chain;
     s2.prog.wl7 = (s2.prog.wl7 || 0) + 1;
+    gain(s2, "spec", WALLS[i].g.length * T7.spec * 0.5 * Math.min(RT7.chain, 6) * specMult(s2));
+    if (hand) ruler(s2, i);
     emit("wall7", String(i), RT7.chain);
     for (const v of VOIDS) if (!voidOn(s2, v.i) && v.walls.every((wi) => wallOn(s2, wi))) {
       f.v = setBit2(f.v, v.i, VOIDS.length);
@@ -2400,11 +2566,11 @@
   function power7(s2) {
     const P0 = s2.prog.P7 || s2.base;
     let sum = 0;
-    for (const w of LIVE) if (wallOn(s2, w.i)) sum += wallLum(w);
+    for (const w of LIVE) if (wallOn(s2, w.i)) sum += wallLum(w) * Math.pow(T7.deepL, depthOf(s2, w.i));
     let m = Math.pow(1.2, n(s2, "stack7")) * (1 + mappedVoids(s2) * (has(s2, "void7r") ? T7.voidR : T7.void));
     if (did(s2, "relay7")) m *= 1.3;
     if (did(s2, "sloan7")) m *= 1.3;
-    if (has(s2, "bao7")) m *= 1.25;
+    m *= 1 + T7.link * Math.min(T7.linkMax, s2.foam.l.length);
     m *= 1 + T7.rare * rareFound(s2);
     m *= Math.pow(1.5, (s2.prog.endA ? 1 : 0) + (s2.prog.endB ? 1 : 0));
     return P0 * (1 + T7.k * sum * m);
@@ -2418,15 +2584,15 @@
   var BUILD7 = [
     // 1. úroveň – hráč míří výsečí přehlídky
     B7({ id: "fiber7", tier: 1, kind: "mult", cur: "spec", c0: 30, g: 1.7, req: () => true }),
-    B7({ id: "deep7", tier: 1, kind: "up", cur: "spec", c0: 300, g: 4.2, max: 6, maxAt: (s2) => s2.stage + 1, req: (s2) => galCount(s2) >= 25 }),
+    B7({ id: "deep7", tier: 1, kind: "up", cur: "spec", c0: 300, g: 3.4, max: 6, maxAt: (s2) => s2.stage + 1, req: (s2) => galCount(s2) >= 25 }),
     B7({ id: "arch7", tier: 1, kind: "data", cur: "spec", c0: 250, g: 1.3, d: 3e18, req: (s2) => n(s2, "deep7") >= 1 }),
     B7({ id: "wide7", tier: 1, kind: "up", cur: "spec", c0: 900, g: 6, max: 4, maxAt: (s2) => 1 + s2.stage, req: (s2) => litWalls(s2) >= 3 && n(s2, "arch7") >= 1 }),
     B7({ id: "stack7", tier: 1, kind: "mult", cur: "spec", c0: 3e3, g: 2.3, req: (s2) => s2.stage >= 1 && n(s2, "wide7") >= 1 }),
     // 2. úroveň – automatické dalekohledy přehlížejí oblohu samy
-    B7({ id: "tele7", tier: 2, kind: "auto", cur: "spec", c0: 6e4, g: 3.2, max: 5, req: R("tele7r") }),
-    B7({ id: "plate7", tier: 2, kind: "up", cur: "spec", c0: 15e4, g: 2.8, max: 6, req: (s2) => n(s2, "tele7") >= 1 }),
-    B7({ id: "radio7", tier: 2, kind: "data", cur: "spec", c0: 2e5, g: 1.3, d: 4e19, req: (s2) => s2.stage >= 3 && n(s2, "tele7") >= 1 }),
-    B7({ id: "arch7r", tier: 2, kind: "up", cur: "spec", c0: 5e5, g: 3, max: 5, req: (s2) => s2.stage >= 3 && n(s2, "plate7") >= 1 })
+    B7({ id: "tele7", tier: 2, kind: "auto", cur: "spec", c0: 6e3, g: 3.2, max: 5, req: R("tele7r") }),
+    B7({ id: "plate7", tier: 2, kind: "up", cur: "spec", c0: 12e3, g: 2.8, max: 6, req: (s2) => n(s2, "tele7") >= 1 }),
+    B7({ id: "radio7", tier: 2, kind: "data", cur: "spec", c0: 2e4, g: 1.3, d: 4e19, req: (s2) => s2.stage >= 3 && n(s2, "tele7") >= 1 }),
+    B7({ id: "arch7r", tier: 2, kind: "up", cur: "spec", c0: 25e3, g: 3, max: 5, req: (s2) => s2.stage >= 3 && n(s2, "plate7") >= 1 })
   ];
   var Rr7 = (o) => ({ ch: 7, ...o });
   var RESEARCH7 = [
@@ -2436,9 +2602,9 @@
     // prázdnoty +8 %
     Rr7({ id: "tele7r", cost: 6e21, req: ST(2), lvl2: true }),
     // automatické dalekohledy
-    Rr7({ id: "bao7", cost: 2e22, req: ST(3) }),
-    // výkon ×1,25
-    Rr7({ id: "edge7", cost: 1e23, req: (s2) => s2.stage >= 6, final: true })
+    Rr7({ id: "bao7", cost: 4e21, req: ST(2) }),
+    // pravítko: spojnice stěn
+    Rr7({ id: "edge7", cost: 9e22, req: (s2) => s2.stage >= 6, final: true })
     // konec úseku
   ];
   var M7 = (o) => ({ ch: 7, view: "foam", ...o });
@@ -2513,14 +2679,17 @@
       s2.res.spec = 0;
       s2.res.data = Math.min(s2.res.data, 2e21);
       s2.res.energy = Math.min(s2.res.energy, s2.base * T7.energyCapS);
+      s2.foam.d = [];
+      s2.foam.p = [];
+      s2.foam.l = [];
       foam(s2);
       RT7.ready = false;
     },
     effect(s2, id) {
       const lv6 = n(s2, id);
-      if (id === "fiber7") return `Odkr\xFDv\xE1n\xED ${x102(Math.pow(1.3, lv6))} \u2192 ${x102(Math.pow(1.3, lv6 + 1))}`;
+      if (id === "fiber7") return `M\u011B\u0159en\xED ${x102(Math.pow(1.3, lv6))} \u2192 ${x102(Math.pow(1.3, lv6 + 1))}, deska ${plateCap(s2)} \u2192 ${Math.round(T7.plate * Math.pow(T7.plateLv, lv6 + 1))} galaxi\xED`;
       if (id === "deep7") return `Dosah p\u0159ehl\xEDdky ${lyOf2(reach(s2))} \u2192 ${lyOf2(Math.min(FR, reach(s2) + FR * T7.reachLv))}`;
-      if (id === "wide7") return `\u0160\xED\u0159ka v\xFDse\u010De ${deg(2 * halfW(s2))} \u2192 ${deg(2 * (halfW(s2) + T7.hwLv))}`;
+      if (id === "wide7") return `\u0160\xED\u0159ka clony ${deg(2 * halfW(s2))} \u2192 ${deg(2 * (halfW(s2) + T7.hwLv))}`;
       if (id === "stack7") return `Sv\u011Btlo st\u011Bn ${x102(Math.pow(1.2, lv6))} \u2192 ${x102(Math.pow(1.2, lv6 + 1))}`;
       if (id === "tele7") return !lv6 ? "Prvn\xED dalekohled za\u010Dne p\u0159ehl\xED\u017Eet oblohu s\xE1m" : `Automatick\xE9 v\xFDse\u010De ${lv6} \u2192 ${lv6 + 1}`;
       if (id === "plate7") return `Automatick\xE9 v\xFDse\u010De odkr\xFDvaj\xED ${x102(Math.pow(1.35, lv6))} \u2192 ${x102(Math.pow(1.35, lv6 + 1))}`;
@@ -2547,33 +2716,53 @@
 
   // src/chapters/ch8.ts
   var T8 = {
-    goals: [2, 6, 14, 30, 50, 75],
-    // cíle stadií × výkon na startu (K ~3,83 → ~4,05)
-    k: 16,
-    // výkon za plně průhledný vesmír (× P0) – podíl průhledné plochy²
+    goals: [2.3, 8.5, 25, 66, 170, 480],
+    // cíle stadií × výkon na startu
+    w: [2, 5, 7, 8, 10, 14],
+    // výkon za plně průhlednou epochu (× P0, podíl²)
     over: 1.5,
     // překryv bublin (Lyman-alfa světlo) přidává
-    grow: 3,
-    pump: 5,
-    rMax: 90,
-    qMax: 160,
-    // růst bubliny (px/s), pumpování ×5, největší bublina / kvasar
+    grow: 1,
+    rMax: 105,
+    rLv: 5,
+    qMax: 170,
+    // růst bubliny sám od sebe (px/s), největší bublina / kvasar
+    clus: 0.25,
+    // síť S spojených bublin roste ×(1 + clus·log₂S)
     dens: 0.45,
-    // hustá vlákna mlhy brzdí růst (0..1)
+    dens2: 0.65,
+    // hustá vlákna mlhy brzdí růst (0..1), v epoše 2 víc
     pump0: 60,
-    pumpLv: 40,
-    regen0: 8,
-    regenLv: 4,
-    pumpCost: 14,
+    pumpLv: 30,
+    regen0: 9,
+    regenLv: 2.5,
+    cost: 20,
+    cIgn: 12,
+    // cena komína a ručního zažehnutí ze zásobníku
+    charge: 1.5,
+    z0: 0.78,
+    z1: 0.96,
+    pMax: 1.3,
+    // tlak: s do plna, zelené pásmo, samovolné puštění
+    jump0: 12,
+    jump: 30,
+    comboStep: 0.1,
+    comboMax: 5,
+    mJump: 5,
+    mJumpMax: 34,
+    // skok sítě při sloučení: mJump·√(menší síť) px
+    hot: 1.4,
+    hotP: 0.45,
+    // čerstvě zažehnutá galaxie: s, počáteční tlak
     jet: 420,
     jetV: 320,
-    // délka a rychlost výtrysku kvasaru
-    photon: 0.5,
-    // Fotony/s za 1 % průhledné plochy
-    burst: 4,
-    // Fotony za zažehnutí (× stadium + 1)
-    wake: 70,
-    // kvasar se probudí každých 70 s (Kvasarové pole rychleji)
+    photon: 14,
+    epK: 2.6,
+    // Fotony/s za průhlednou epochu × epK^epocha
+    burst: 2,
+    // Fotony za zažehnutí / sloučení (× epK^epocha)
+    wake: 45,
+    // s mezi probuzením kvasarů
     energyCapS: 300,
     price: { k: 1, g: 0 }
   };
@@ -2591,60 +2780,131 @@
       return ((r ^ r >>> 14) >>> 0) / 4294967296;
     };
   }
-  var Rg = rng2(8800);
-  var K = [[6e-3 + Rg() * 4e-3, Rg() * 6], [8e-3 + Rg() * 6e-3, Rg() * 6], [4e-3 + Rg() * 4e-3, Rg() * 6]];
-  var dens = (x, y) => {
-    const v = Math.sin(x * K[0][0] + y * 4e-3 + K[0][1]) + Math.sin(y * K[1][0] - x * 3e-3 + K[1][1]) + Math.sin((x + y) * K[2][0] + K[2][1]);
-    return Math.max(0, Math.min(1, 0.5 + v / 4));
-  };
-  var BAND = (x) => Math.min(5, Math.floor(x / (W8 / 6)));
-  var GAL8 = [];
-  for (let k = 0; k < 9e3 && GAL8.length < 200; k++) {
-    const x = 30 + Rg() * (W8 - 60), y = 30 + Rg() * (H8 - 60);
-    if (Rg() < dens(x, y) ** 2 && GAL8.every((g) => Math.hypot(g.x - x, g.y - y) > 26)) GAL8.push({ i: GAL8.length, x, y, st: Math.max(0, BAND(x) - 1), q: false });
-  }
-  for (let b = 0; b < 9; b++) {
-    const c = GAL8.filter((g) => !g.q && Math.abs(g.x - (b + 0.5) * W8 / 9) < 90);
-    if (c.length) c[Math.floor(Rg() * c.length)].q = true;
-  }
-  var QUAS = GAL8.filter((g) => g.q).map((g) => g.i);
+  var COUNT = [40, 46, 50, 54, 56, 60];
+  var EP = COUNT.map((cnt, e) => {
+    const g = rng2(8800 + e * 17), K2 = [[6e-3 + g() * 4e-3, g() * 6], [8e-3 + g() * 6e-3, g() * 6], [4e-3 + g() * 4e-3, g() * 6]];
+    const dens = (x, y) => {
+      const v = Math.sin(x * K2[0][0] + y * 4e-3 + K2[0][1]) + Math.sin(y * K2[1][0] - x * 3e-3 + K2[1][1]) + Math.sin((x + y) * K2[2][0] + K2[2][1]);
+      return Math.max(0, Math.min(1, 0.5 + v / 4));
+    };
+    const gal = [];
+    let sep = 118;
+    for (let k = 0; k < 2e4 && gal.length < cnt; k++) {
+      const x = 50 + g() * (W8 - 100), y = 50 + g() * (H8 - 100);
+      if (k % 400 === 399) sep *= 0.94;
+      if (g() < 0.25 + dens(x, y) && gal.every((h2) => Math.hypot(h2.x - x, h2.y - y) > sep)) gal.push({ i: gal.length, x, y, q: false });
+    }
+    const quas = [];
+    if (e >= 3) for (let b = 0; b < 4; b++) {
+      const c = gal.filter((h2) => !h2.q && Math.abs(h2.x - (b + 0.5) * W8 / 4) < 150 && Math.abs(h2.y - H8 / 2) < 330);
+      if (c.length) {
+        const h2 = c[Math.floor(g() * c.length)];
+        h2.q = true;
+        quas.push(h2.i);
+      }
+    }
+    const clouds = [];
+    if (e === 4) for (let b = 0; b < 4; b++) clouds.push({ x: 260 + b * 360, y: 280 + g() * 440, r: 130 + g() * 40 });
+    return { gal, quas, dens, clouds };
+  });
   var bit3 = (str, i) => str.charCodeAt(i) === 49;
   function setBit3(str, i, len) {
     const a = str.padEnd(len, "0").split("");
     a[i] = "1";
     return a.join("");
   }
+  var RT8 = {
+    cl: new Uint8Array(GW * GH),
+    over: 0,
+    gt: 0,
+    casc: 0,
+    cascT: 0,
+    best: 0,
+    jets: [],
+    jetKey: "",
+    wakeT: 25,
+    autoT: 0,
+    pumpT: 0,
+    botT: 0,
+    botP: 0.87,
+    aim: -1,
+    hold: -1,
+    p: 0,
+    combo: 0,
+    net: [],
+    size: [],
+    hot: {},
+    add: []
+  };
+  function clearRun() {
+    Object.assign(RT8, { over: 0, gt: 0, casc: 0, cascT: 0, jets: [], jetKey: "", wakeT: 25, hold: -1, aim: -1, p: 0, net: [], size: [], hot: {}, add: [] });
+    RT8.cl.fill(0);
+  }
+  var resetRun = clearRun;
+  var epOf = (s2) => Math.min(5, s2.stage);
   function dawn(s2) {
-    const d = s2.dawn;
-    if (!d.r || d.r.length !== GAL8.length) {
-      d.r = GAL8.map(() => 0);
+    const d = s2.dawn, e = epOf(s2), N = EP[e].gal.length;
+    if (d.e !== e || !d.r || d.r.length !== N) {
+      const was = d.e;
+      for (let k = 0; k < e; k++) d.fr[k] = Math.max(d.fr[k] || 0, 0.8);
+      d.e = e;
+      d.r = EP[e].gal.map(() => 0);
       d.on = "";
       d.q = "";
       d.j = {};
-      d.pump = T8.pump0;
+      d.pump = pumpMax(s2);
+      s2.prog.fr8 = Math.round((d.fr[e] || 0) * 1e3);
+      clearRun();
+      if (was >= 0 && was < e) emit("epoch8", String(e));
     }
     return d;
   }
-  var visible2 = (s2, g) => g.st <= s2.stage + 1;
+  var gals = (s2) => EP[epOf(s2)].gal;
   var isOn2 = (s2, i) => bit3(dawn(s2).on, i);
   var awake = (s2, i) => bit3(dawn(s2).q, i);
-  var RT8 = { cl: new Uint8Array(GW * GH), frac: 0, over: 0, gt: 0, casc: 0, cascT: 0, best: 0, jets: [], jetKey: "", wakeT: 0, autoT: 0, perc: false, botT: 0, aim: -1 };
   var pumpMax = (s2) => T8.pump0 + T8.pumpLv * n(s2, "tank8");
-  var growK = (s2) => T8.grow * Math.pow(1.2, n(s2, "pop8")) * (has(s2, "wind8") ? 1.3 : 1);
-  var reachK = (s2) => 1 + 0.1 * n(s2, "wind8b") + (has(s2, "wind8") ? 0.2 : 0);
+  var regen = (s2) => T8.regen0 + T8.regenLv * n(s2, "tank8");
+  var growK = (s2) => T8.grow * Math.pow(1.15, n(s2, "pop8")) * (has(s2, "wind8") ? 1.3 : 1);
+  var jumpK = (s2) => 1 + 0.08 * n(s2, "pop8") + (has(s2, "wind8") ? 0.3 : 0);
+  var reachK = (s2) => 1 + 0.06 * n(s2, "wind8b") + (has(s2, "wind8") ? 0.1 : 0);
+  var rMax = (s2, g) => (g.q && awake(s2, g.i) ? T8.qMax : T8.rMax) + T8.rLv * n(s2, "pop8");
+  var chargeK = (s2) => epOf(s2) === 1 ? 2 : 1;
+  var epP = (e) => Math.pow(T8.epK, e);
+  function ease(s2, x, y) {
+    const e = epOf(s2), E = EP[e];
+    let k = 1 - (e === 2 ? T8.dens2 : T8.dens) * E.dens(x, y);
+    for (const c of E.clouds) if (Math.hypot(c.x - x, c.y - y) < c.r && !pierced(s2, c)) k *= 0.5;
+    return k;
+  }
+  function pierced(s2, c) {
+    return RT8.jets.some((j) => Math.hypot(j.x - c.x, j.y - c.y) < c.r * 0.8);
+  }
   function ignite(s2, i, casc) {
-    const d = dawn(s2);
+    const d = dawn(s2), N = gals(s2).length;
     if (bit3(d.on, i)) return;
-    d.on = setBit3(d.on, i, GAL8.length);
-    d.r[i] = 5;
-    gain(s2, "phot", T8.burst * (s2.stage + 1) * (casc ? 1 + Math.min(RT8.casc, 20) * 0.15 : 1));
+    d.on = setBit3(d.on, i, N);
+    d.r[i] = 10;
     if (casc) {
       RT8.casc = RT8.cascT > 0 ? RT8.casc + 1 : 1;
       RT8.cascT = 1.5;
       RT8.best = Math.max(RT8.best, RT8.casc);
+      RT8.hot[i] = T8.hot;
     }
+    gain(s2, "phot", T8.burst * epP(epOf(s2)) * photMult(s2) * (casc ? 1 + Math.min(RT8.casc, 20) * 0.15 : 1));
     s2.prog.ig8 = (s2.prog.ig8 || 0) + 1;
     emit("ign8", String(i), casc ? RT8.casc : 0);
+  }
+  function igniteHand(s2, i) {
+    const d = dawn(s2);
+    if (bit3(d.on, i)) return false;
+    const c = d.on.includes("1") ? T8.cIgn : 0;
+    if (d.pump < c) {
+      emit("dry8", String(i));
+      return false;
+    }
+    d.pump -= c;
+    ignite(s2, i, false);
+    return true;
   }
   function fireJet(s2, i, a) {
     const d = dawn(s2);
@@ -2653,47 +2913,106 @@
     s2.prog.jet8 = (s2.prog.jet8 || 0) + 1;
     emit("jet8", String(i));
   }
-  function step8(s2, dt, pump) {
-    const d = dawn(s2);
-    d.pump = Math.min(pumpMax(s2), d.pump + dt * (T8.regen0 + T8.regenLv * n(s2, "tank8")));
+  function press(s2, i) {
+    if (dawn(s2).pump < T8.cost) {
+      emit("dry8", String(i));
+      return;
+    }
+    RT8.hold = i;
+    RT8.p = RT8.hot[i] > 0 ? T8.hotP : 0;
+  }
+  var quality = (p) => p >= T8.z0 && p <= T8.z1 ? 1 : p < T8.z0 ? 0.7 * p : 0.6;
+  var jumpOf = (s2, i, q) => {
+    const g = gals(s2)[i];
+    return (T8.jump0 + T8.jump * q) * jumpK(s2) * (1 + T8.comboStep * RT8.combo) * (epOf(s2) === 1 ? 0.7 : 1) * (0.35 + 0.65 * ease(s2, g.x, g.y));
+  };
+  function chimney(s2, i, q, hand) {
+    const d = dawn(s2), g = gals(s2)[i], m = rMax(s2, g), room = m - d.r[i], j = jumpOf(s2, i, q);
+    RT8.add[i] = (RT8.add[i] || 0) + Math.min(Math.max(0, room), j);
+    gain(s2, "phot", T8.burst * epP(epOf(s2)) * photMult(s2) * q * (hand ? 1 : 0.3) * (room < j * 0.5 ? 3 : 1));
+    if (hand) s2.prog.ch8 = (s2.prog.ch8 || 0) + 1;
+  }
+  function release(s2) {
+    const i = RT8.hold;
+    if (i < 0) return;
+    RT8.hold = -1;
+    if (RT8.p < 0.12) return;
+    const d = dawn(s2), q = quality(RT8.p), good = q === 1;
+    d.pump = Math.max(0, d.pump - T8.cost);
+    chimney(s2, i, q, true);
+    RT8.combo = good ? Math.min(T8.comboMax, RT8.combo + 1) : Math.max(0, RT8.combo - 1);
+    if (good) s2.prog.pc8 = (s2.prog.pc8 || 0) + 1;
+    emit("chim8", String(i), good ? RT8.combo : 0);
+  }
+  function step8(s2, dt) {
+    const d = dawn(s2), e = epOf(s2), G = gals(s2), N = G.length;
+    d.pump = Math.min(pumpMax(s2), d.pump + dt * regen(s2));
     if (RT8.cascT > 0) {
       RT8.cascT -= dt;
       if (RT8.cascT <= 0) RT8.casc = 0;
     }
-    RT8.wakeT += dt * (1 + 0.5 * n(s2, "qfield8"));
-    if (RT8.wakeT > T8.wake) {
-      RT8.wakeT = 0;
-      const q = QUAS.find((i) => !awake(s2, i) && visible2(s2, GAL8[i]));
-      if (q !== void 0) {
-        d.q = setBit3(d.q, q, GAL8.length);
-        emit("wake8", String(q));
+    for (const k in RT8.hot) if ((RT8.hot[k] -= dt) <= 0) delete RT8.hot[k];
+    if (RT8.hold >= 0) {
+      RT8.p += dt / T8.charge * chargeK(s2);
+      if (RT8.p >= T8.pMax) release(s2);
+    }
+    const Q = EP[e].quas;
+    if (Q.length) {
+      RT8.wakeT += dt * (1 + 0.5 * n(s2, "qfield8"));
+      if (RT8.wakeT > T8.wake) {
+        RT8.wakeT = 0;
+        const q = Q.find((i) => !bit3(d.q, i));
+        if (q !== void 0) {
+          d.q = setBit3(d.q, q, N);
+          emit("wake8", String(q));
+        }
       }
     }
     const au = s2.auto.auto8 === false ? 0 : n(s2, "auto8");
     if (au) {
       RT8.autoT += dt * au;
-      if (RT8.autoT > 6) {
+      if (RT8.autoT > 14) {
         RT8.autoT = 0;
-        const c = GAL8.filter((g) => visible2(s2, g) && !isOn2(s2, g.i));
-        if (c.length) {
-          c.sort((a, b) => dens(a.x, a.y) - dens(b.x, b.y));
-          ignite(s2, c[0].i, false);
+        let b = -1, bv = 9;
+        for (const g of G) if (!bit3(d.on, g.i)) {
+          const v = EP[e].dens(g.x, g.y);
+          if (v < bv) {
+            bv = v;
+            b = g.i;
+          }
         }
+        if (b >= 0) ignite(s2, b, false);
       }
     }
     const ap = s2.auto.pump8 === false ? 0 : n(s2, "pump8");
+    if (ap) {
+      RT8.pumpT += dt * ap;
+      if (RT8.pumpT > 9) {
+        RT8.pumpT = 0;
+        let b = -1, bv = 1e9;
+        for (const g of G) if (bit3(d.on, g.i) && d.r[g.i] < bv) {
+          bv = d.r[g.i];
+          b = g.i;
+        }
+        if (b >= 0) {
+          chimney(s2, b, 0.5, false);
+          emit("achim8", String(b));
+        }
+      }
+    }
     const gk = growK(s2), rk = reachK(s2);
-    for (const g of GAL8) {
+    for (const g of G) {
       if (!bit3(d.on, g.i)) continue;
-      let k = 1;
-      if (g.i === pump && d.pump > 0) {
-        k = T8.pump;
-        d.pump = Math.max(0, d.pump - T8.pumpCost * dt);
-      } else if (ap) k = 1 + 0.35 * ap;
-      const qq = g.q && bit3(d.q, g.i), max = qq ? T8.qMax : T8.rMax, dd = 1 - T8.dens * dens(g.x, g.y);
-      d.r[g.i] = Math.min(max, d.r[g.i] + dt * gk * k * dd * (qq ? 2 : 1) / (1 + d.r[g.i] / 140));
+      const m = rMax(s2, g), S5 = RT8.size[g.i] || 1;
+      let dr = dt * gk * (1 + T8.clus * Math.log2(S5)) * ease(s2, g.x, g.y) * (g.q && bit3(d.q, g.i) ? 2.5 : 1);
+      if (RT8.add[g.i] > 0) {
+        const a = Math.min(RT8.add[g.i], Math.max(4, RT8.add[g.i] * 6) * dt * 1.5);
+        RT8.add[g.i] -= a;
+        dr += a;
+      }
+      if (d.r[g.i] < m) d.r[g.i] = Math.min(m, d.r[g.i] + dr);
       const reach2 = d.r[g.i] * rk;
-      for (const h2 of GAL8) if (!bit3(d.on, h2.i) && visible2(s2, h2) && Math.abs(h2.x - g.x) < reach2 && Math.hypot(h2.x - g.x, h2.y - g.y) < reach2) ignite(s2, h2.i, true);
+      for (const h2 of G) if (!bit3(d.on, h2.i) && Math.abs(h2.x - g.x) < reach2 && Math.hypot(h2.x - g.x, h2.y - g.y) < reach2) ignite(s2, h2.i, true);
     }
     let jk = "";
     for (const key in d.j) {
@@ -2701,90 +3020,136 @@
       const nl = Math.min(T8.jet, l + dt * T8.jetV);
       d.j[key] = [a, nl];
       jk += key + ":" + Math.round(nl) + ",";
-      const g = GAL8[+key];
-      for (const h2 of GAL8) if (!bit3(d.on, h2.i) && visible2(s2, h2)) {
+      const g = G[+key];
+      for (const h2 of G) if (!bit3(d.on, h2.i)) {
         const dx = h2.x - g.x, dy = h2.y - g.y, t = dx * Math.cos(a) + dy * Math.sin(a), perp = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a));
-        if (Math.abs(t) < nl && perp < 22) ignite(s2, h2.i, true);
+        if (Math.abs(t) < nl && perp < 46) ignite(s2, h2.i, true);
       }
     }
     if (jk !== RT8.jetKey) {
       RT8.jetKey = jk;
       RT8.jets = [];
       for (const key in d.j) {
-        const [a, l] = d.j[key], g = GAL8[+key];
-        for (let t = 14; t <= l; t += 14) for (const sg of [1, -1]) RT8.jets.push({ x: g.x + Math.cos(a) * t * sg, y: g.y + Math.sin(a) * t * sg, r: 20 });
+        const [a, l] = d.j[key], g = G[+key];
+        for (let t = 14; t <= l; t += 14) for (const sg of [1, -1]) RT8.jets.push({ x: g.x + Math.cos(a) * t * sg, y: g.y + Math.sin(a) * t * sg, r: 24 });
       }
     }
+    for (let k = 0; k < e; k++) d.fr[k] = Math.min(0.97, (d.fr[k] || 0) + dt * 4e-4 * (1 + ap));
     RT8.gt -= dt;
     if (RT8.gt <= 0) {
       RT8.gt = 0.2;
-      let nn = 0, ov = 0;
-      const bubbles = GAL8.filter((g) => bit3(d.on, g.i)).map((g) => [g.x, g.y, d.r[g.i]]).concat(RT8.jets.map((j) => [j.x, j.y, j.r]));
-      RT8.cl.fill(0);
-      for (const [bx, by, br] of bubbles) {
-        const i0 = Math.max(0, Math.floor((bx - br) / RES8)), i1 = Math.min(GW - 1, Math.floor((bx + br) / RES8)), j0 = Math.max(0, Math.floor((by - br) / RES8)), j1 = Math.min(GH - 1, Math.floor((by + br) / RES8));
-        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-          const x = i * RES8 + RES8 / 2, y = j * RES8 + RES8 / 2;
-          if ((x - bx) ** 2 + (y - by) ** 2 < br * br && RT8.cl[j * GW + i] < 2) RT8.cl[j * GW + i]++;
+      networks(s2);
+      grid(s2);
+    }
+  }
+  function networks(s2) {
+    const d = dawn(s2), G = gals(s2), old = RT8.net, first = !old.length, net = G.map(() => -1), size = G.map(() => 0);
+    for (const g0 of G) {
+      if (!bit3(d.on, g0.i) || net[g0.i] >= 0) continue;
+      const st = [g0.i], mem = [];
+      net[g0.i] = g0.i;
+      while (st.length) {
+        const k = st.pop(), g = G[k];
+        mem.push(k);
+        for (const h2 of G) if (net[h2.i] < 0 && bit3(d.on, h2.i) && Math.hypot(h2.x - g.x, h2.y - g.y) < d.r[k] + d.r[h2.i]) {
+          net[h2.i] = g0.i;
+          st.push(h2.i);
         }
       }
-      for (let k = 0; k < RT8.cl.length; k++) {
-        if (RT8.cl[k]) nn++;
-        if (RT8.cl[k] > 1) ov++;
+      for (const k of mem) size[k] = mem.length;
+      if (first) continue;
+      const parts = {};
+      for (const k of mem) if ((old[k] ?? -1) >= 0) parts[old[k]] = (parts[old[k]] || 0) + 1;
+      const p = Object.values(parts).sort((a, b) => b - a);
+      if (p.length < 2) continue;
+      const small = p.slice(1).reduce((a, b) => a + b, 0);
+      gain(s2, "phot", T8.burst * epP(epOf(s2)) * photMult(s2) * small * Math.sqrt(mem.length));
+      const jump = Math.min(T8.mJumpMax, T8.mJump * Math.sqrt(small));
+      for (const k of mem) RT8.add[k] = Math.min(60, (RT8.add[k] || 0) + jump);
+      s2.prog.mg8 = Math.max(s2.prog.mg8 || 0, small);
+      emit("merge8", String(g0.i), { small, big: p[0], mem });
+    }
+    RT8.net = net;
+    RT8.size = size;
+  }
+  function grid(s2) {
+    const d = dawn(s2), e = epOf(s2);
+    let nn = 0, ov = 0;
+    const bubbles = gals(s2).filter((g) => bit3(d.on, g.i)).map((g) => [g.x, g.y, d.r[g.i]]).concat(RT8.jets.map((j) => [j.x, j.y, j.r]));
+    RT8.cl.fill(0);
+    for (const [bx, by, br] of bubbles) {
+      const i0 = Math.max(0, Math.floor((bx - br) / RES8)), i1 = Math.min(GW - 1, Math.floor((bx + br) / RES8)), j0 = Math.max(0, Math.floor((by - br) / RES8)), j1 = Math.min(GH - 1, Math.floor((by + br) / RES8));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x = i * RES8 + RES8 / 2, y = j * RES8 + RES8 / 2;
+        if ((x - bx) ** 2 + (y - by) ** 2 < br * br && RT8.cl[j * GW + i] < 2) RT8.cl[j * GW + i]++;
       }
-      RT8.frac = nn / RT8.cl.length;
-      RT8.over = ov / RT8.cl.length;
-      s2.prog.fr8 = Math.max(s2.prog.fr8 || 0, Math.round(RT8.frac * 1e3));
-      if (!s2.prog.perc8 && RT8.frac > 0.25) {
-        const seen = new Uint8Array(GW * GH), st = [];
-        for (let j = 0; j < GH; j++) if (RT8.cl[j * GW]) {
-          seen[j * GW] = 1;
-          st.push(j * GW);
+    }
+    for (let k = 0; k < RT8.cl.length; k++) {
+      if (RT8.cl[k]) nn++;
+      if (RT8.cl[k] > 1) ov++;
+    }
+    RT8.over = ov / RT8.cl.length;
+    d.fr[e] = Math.max(d.fr[e] || 0, nn / RT8.cl.length);
+    s2.prog.fr8 = Math.round(d.fr[e] * 1e3);
+    if (e === 5 && !s2.prog.perc8) {
+      const seen = new Uint8Array(GW * GH), st = [];
+      for (let j = 0; j < GH; j++) if (RT8.cl[j * GW]) {
+        seen[j * GW] = 1;
+        st.push(j * GW);
+      }
+      while (st.length) {
+        const k = st.pop(), i = k % GW, j = (k - i) / GW;
+        if (i === GW - 1) {
+          s2.prog.perc8 = 1;
+          emit("perc8");
+          break;
         }
-        while (st.length) {
-          const k = st.pop(), i = k % GW, j = (k - i) / GW;
-          if (i === GW - 1) {
-            s2.prog.perc8 = 1;
-            emit("perc8");
-            break;
-          }
-          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const a = i + di, b = j + dj;
-            if (a < 0 || b < 0 || a >= GW || b >= GH) continue;
-            const kk = b * GW + a;
-            if (!seen[kk] && RT8.cl[kk]) {
-              seen[kk] = 1;
-              st.push(kk);
-            }
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const a = i + di, b = j + dj;
+          if (a < 0 || b < 0 || a >= GW || b >= GH) continue;
+          const kk = b * GW + a;
+          if (!seen[kk] && RT8.cl[kk]) {
+            seen[kk] = 1;
+            st.push(kk);
           }
         }
       }
     }
   }
+  var zOf = (s2) => {
+    const Z = [22, 16, 12.5, 9.5, 7.5, 6.2, 5.6], e = epOf(s2);
+    return Z[e] + (Z[e + 1] - Z[e]) * Math.min(1, s2.dawn.fr[e] || 0);
+  };
   function power8(s2) {
-    const P0 = s2.prog.P8 || s2.base, fr = (s2.prog.fr8 || 0) / 1e3;
+    const P0 = s2.prog.P8 || s2.base;
+    let sum = 0;
+    for (let k = 0; k < 6; k++) sum += T8.w[k] * (s2.dawn.fr[k] || 0) ** 2;
     let m = Math.pow(1.2, n(s2, "lya8")) * (1 + T8.over * Math.min(0.3, RT8.over));
     if (s2.prog.perc8) m *= 1.5;
     if (did(s2, "qso8")) m *= 1.3;
     if (did(s2, "hudf8")) m *= 1.3;
     if (has(s2, "cmb8")) m *= 1.25;
     m *= Math.pow(1.5, (s2.prog.endA ? 1 : 0) + (s2.prog.endB ? 1 : 0));
-    return P0 * (1 + T8.k * fr * fr * m);
+    return P0 * (1 + sum * m);
   }
-  var photMult = (s2) => (has(s2, "lyf8") ? 2 : 1) * (did(s2, "jades8") ? 1.5 : 1);
-  var photRate = (s2) => T8.photon * ((s2.prog.fr8 || 0) / 10) * photMult(s2) * Math.pow(1.3, n(s2, "lyb8"));
+  var photMult = (s2) => (has(s2, "lyf8") ? 2 : 1) * (did(s2, "jades8") ? 1.5 : 1) * Math.pow(1.3, n(s2, "lyb8"));
+  var photRate = (s2) => {
+    let f = 0;
+    for (let k = 0; k < 6; k++) f += (s2.dawn.fr[k] || 0) * epP(k);
+    return T8.photon * f * photMult(s2);
+  };
   var B8 = (o) => ({ ch: 8, ...o });
   var BUILD8 = [
     B8({ id: "pop8", tier: 1, kind: "mult", cur: "phot", c0: 30, g: 1.75, req: () => true }),
     B8({ id: "tank8", tier: 1, kind: "up", cur: "phot", c0: 80, g: 2.6, max: 8, req: (s2) => (s2.prog.ig8 || 0) >= 4 }),
     B8({ id: "lab8", tier: 1, kind: "data", cur: "phot", c0: 200, g: 1.3, d: 6e19, req: (s2) => n(s2, "tank8") >= 1 }),
     B8({ id: "wind8b", tier: 1, kind: "up", cur: "phot", c0: 600, g: 3.5, max: 5, maxAt: (s2) => 1 + s2.stage, req: (s2) => (s2.prog.ig8 || 0) >= 12 }),
-    B8({ id: "lya8", tier: 1, kind: "mult", cur: "phot", c0: 2500, g: 2.3, req: (s2) => s2.stage >= 1 }),
-    B8({ id: "auto8", tier: 2, kind: "auto", cur: "phot", c0: 4e4, g: 3, max: 5, req: R("auto8r") }),
-    B8({ id: "pump8", tier: 2, kind: "auto", cur: "phot", c0: 9e4, g: 3, max: 5, req: (s2) => n(s2, "auto8") >= 1 }),
-    B8({ id: "qfield8", tier: 2, kind: "up", cur: "phot", c0: 15e4, g: 3, max: 4, req: (s2) => s2.stage >= 3 && n(s2, "auto8") >= 1 }),
-    B8({ id: "lyb8", tier: 2, kind: "up", cur: "phot", c0: 3e5, g: 3, max: 5, req: (s2) => s2.stage >= 3 && n(s2, "pump8") >= 1 }),
-    B8({ id: "h21", tier: 2, kind: "data", cur: "phot", c0: 2e5, g: 1.3, d: 6e20, req: (s2) => s2.stage >= 3 })
+    B8({ id: "lya8", tier: 1, kind: "mult", cur: "phot", c0: 1500, g: 3, req: (s2) => s2.stage >= 1 }),
+    B8({ id: "auto8", tier: 2, kind: "auto", cur: "phot", c0: 5e3, g: 3, max: 5, req: R("auto8r") }),
+    B8({ id: "pump8", tier: 2, kind: "auto", cur: "phot", c0: 12e3, g: 3, max: 5, req: (s2) => n(s2, "auto8") >= 1 }),
+    B8({ id: "qfield8", tier: 2, kind: "up", cur: "phot", c0: 4e4, g: 3, max: 4, req: (s2) => s2.stage >= 3 && n(s2, "auto8") >= 1 }),
+    B8({ id: "lyb8", tier: 2, kind: "up", cur: "phot", c0: 8e4, g: 3.4, max: 5, req: (s2) => s2.stage >= 3 && n(s2, "pump8") >= 1 }),
+    B8({ id: "h21", tier: 2, kind: "data", cur: "phot", c0: 5e4, g: 1.3, d: 6e20, req: (s2) => s2.stage >= 3 })
   ];
   var Rr8 = (o) => ({ ch: 8, ...o });
   var RESEARCH8 = [
@@ -2796,7 +3161,7 @@
     // hvězdotvorné vlny
     Rr8({ id: "cmb8", cost: 6e23, req: ST(3) }),
     // výkon ×1,25
-    Rr8({ id: "type4", cost: 25e23, req: (s2) => s2.stage >= 6, final: true })
+    Rr8({ id: "type4", cost: 22e23, req: (s2) => s2.stage >= 6, final: true })
     // konec úseku
   ];
   var M8 = (o) => ({ ch: 8, view: "dawn", ...o });
@@ -2855,16 +3220,18 @@
       s2.res.phot = 0;
       s2.res.data = Math.min(s2.res.data, 2e22);
       s2.res.energy = Math.min(s2.res.energy, s2.base * T8.energyCapS);
+      s2.dawn = { r: [], on: "", q: "", j: {}, pump: T8.pump0, e: -1, fr: [] };
+      delete s2.prog.perc8;
       dawn(s2);
     },
     effect(s2, id) {
       const lv6 = n(s2, id);
-      if (id === "pop8") return `R\u016Fst bublin ${x103(Math.pow(1.2, lv6))} \u2192 ${x103(Math.pow(1.2, lv6 + 1))}`;
+      if (id === "pop8") return `Skok kom\xEDna ${x103(1 + 0.08 * lv6)} \u2192 ${x103(1 + 0.08 * (lv6 + 1))}, v\u011Bt\u0161\xED bubliny`;
       if (id === "tank8") return `Z\xE1sobn\xEDk z\xE1\u0159en\xED ${pumpMax(s2)} \u2192 ${pumpMax(s2) + T8.pumpLv}`;
-      if (id === "wind8b") return `Dosah kask\xE1dy ${x103(reachK(s2))} \u2192 ${x103(reachK(s2) + 0.1)}`;
+      if (id === "wind8b") return `Dosah kask\xE1dy ${x103(reachK(s2))} \u2192 ${x103(reachK(s2) + 0.06)}`;
       if (id === "lya8") return `Sv\u011Btlo pr\u016Fhledn\xE9ho vesm\xEDru ${x103(Math.pow(1.2, lv6))} \u2192 ${x103(Math.pow(1.2, lv6 + 1))}`;
-      if (id === "auto8") return !lv6 ? "Galaxie se za\u010Dnou za\u017Eehovat samy" : `Hv\u011Bzdotvorn\xE9 vlny ${lv6} \u2192 ${lv6 + 1}`;
-      if (id === "pump8") return !lv6 ? "Bubliny rostou i bez pumpov\xE1n\xED rychleji" : `Automatick\xE9 pumpy ${lv6} \u2192 ${lv6 + 1}`;
+      if (id === "auto8") return !lv6 ? "Galaxie se za\u010Dnou za\u017Eehovat samy" : `Nov\xE1 galaxie ka\u017Ed\xFDch ${sec(14 / lv6)} \u2192 ${sec(14 / (lv6 + 1))} s`;
+      if (id === "pump8") return !lv6 ? "Kom\xEDny se za\u010Dnou otev\xEDrat samy" : `Kom\xEDn ka\u017Ed\xFDch ${sec(9 / lv6)} \u2192 ${sec(9 / (lv6 + 1))} s`;
       if (id === "qfield8") return `Kvasary se probouzej\xED ${x103(1 + 0.5 * lv6)} \u2192 ${x103(1 + 0.5 * (lv6 + 1))} rychleji`;
       if (id === "lyb8") return `Fotony ${x103(Math.pow(1.3, lv6))} \u2192 ${x103(Math.pow(1.3, lv6 + 1))}`;
       return void 0;
@@ -2874,21 +3241,25 @@
       return void 0;
     },
     simStart(s2) {
-      s2.base = 1e45;
+      s2.base = 21e43;
+      s2.prog.endA = 1;
       s2.res.data = 2e22;
-      s2.res.energy = 1e45 * 300;
+      s2.res.energy = 21e43 * 300;
     }
   };
+  var sec = (v) => (Math.round(v * 10) / 10).toString().replace(".", ",");
   var x103 = (v) => (Math.round(v * 100) / 100).toString().replace(".", ",") + "\xD7";
 
   // src/chapters/ch9.ts
   var T9 = {
-    goals: [1.3, 1.9, 3, 4.5, 7, 15],
+    goals: [1.8, 4, 9, 20, 45, 130],
     // cíle stadií × výkon na startu (K ~4,05 → ~4,17); stadium k odkryje světla do 0,4 + 0,12·k poloměru
     k: 0.012,
     // výkon za odpovězené světlo (× P0 × váha)
     w: { light: 1, amp: 2, voice: 4, hz: 6 },
-    chord: 0.2,
+    accord: 0.15,
+    // akord z k souhvězdí naráz: +15 % výkonu za každé
+    chord: 0.35,
     horizon: 1.3,
     // souzvuk +20 % výkonu, celý horizont ×1,3
     wave: 130,
@@ -2925,18 +3296,18 @@
       return ((r ^ r >>> 14) >>> 0) / 4294967296;
     };
   }
-  var Rg2 = rng3(9900);
+  var Rg = rng3(9900);
   var NODES9 = [];
   var add = (x, y, type, grp = -1) => NODES9.push({ i: NODES9.length, x, y, type, grp, f: Math.hypot(x - CX9, y - CY9) / HR9 });
   for (let k = 0; k < 6e3 && NODES9.length < 150; k++) {
-    const r = Math.sqrt(0.02 + Rg2() * 0.86) * HR9, a = Rg2() * 6.283, x = CX9 + Math.cos(a) * r, y = CY9 + Math.sin(a) * r;
-    if (NODES9.every((n2) => Math.hypot(n2.x - x, n2.y - y) > 26)) add(x, y, Rg2() < 0.14 ? "amp" : "light");
+    const r = Math.sqrt(0.02 + Rg() * 0.86) * HR9, a = Rg() * 6.283, x = CX9 + Math.cos(a) * r, y = CY9 + Math.sin(a) * r;
+    if (NODES9.every((n2) => Math.hypot(n2.x - x, n2.y - y) > 26)) add(x, y, Rg() < 0.14 ? "amp" : "light");
   }
   var GROUPS9 = [];
   for (let g = 0; g < 5; g++) {
     const a = g / 5 * 6.283 + 0.4, r = HR9 * (0.42 + 0.09 * g), gx = CX9 + Math.cos(a) * r, gy = CY9 + Math.sin(a) * r, m = [];
     for (let j = 0; j < 4 + g % 2; j++) {
-      const aa = j / (4 + g % 2) * 6.283 + Rg2(), rr2 = 34 + Rg2() * 22;
+      const aa = j / (4 + g % 2) * 6.283 + Rg(), rr2 = 34 + Rg() * 22;
       add(gx + Math.cos(aa) * rr2, gy + Math.sin(aa) * rr2, "voice", g);
       m.push(NODES9.length - 1);
     }
@@ -2987,6 +3358,17 @@
     if (nd.type === "amp") RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: 0, max: base * 2, big: true, dir: null });
     else if (nd.type !== "hz") RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: 0, max: base, big: false, dir: null });
   }
+  function charge(s2, nd, w, k) {
+    const i = nd.i;
+    if (isAns(s2, i)) return;
+    RT9.ch[i] += k * (w.big ? T9.hit : T9.relayHit) * (w.beat ? 2 : 1) * Math.pow(1.25, n(s2, "amp9"));
+    if (RT9.ch[i] >= need(nd)) {
+      s2.ans.n = setBit4(s2.ans.n, i, NODES9.length);
+      gain(s2, "echo", T9.burst * (s2.stage + 1) * T9.w[nd.type]);
+      emit("ans9", String(i));
+    }
+  }
+  var accord9 = (s2) => s2.prog.ak9 || 0;
   function step9(s2, dt) {
     RT9.cd = Math.max(0, RT9.cd - dt);
     const b = beatOf(s2);
@@ -3021,23 +3403,19 @@
           emit("res9", String(i));
           continue;
         }
-        if (RT9.lit[i] > 0) continue;
+        if (RT9.lit[i] > 0) {
+          if (w.x === CX9 && w.y === CY9) charge(s2, nd, w, 0.3);
+          continue;
+        }
         RT9.hitT[i] = s2.t;
         RT9.hitW[i] = w.id;
         RT9.resd[i] = 0;
         RT9.lit[i] = nd.type === "voice" ? glow2 * 3 : glow2;
         RT9.casc++;
         RT9.best = Math.max(RT9.best, RT9.casc);
-        if (!isAns(s2, i)) {
-          RT9.ch[i] += (w.big ? T9.hit : T9.relayHit) * (w.beat ? 2 : 1) * Math.pow(1.25, n(s2, "amp9"));
-          if (RT9.ch[i] >= need(nd)) {
-            s2.ans.n = setBit4(s2.ans.n, i, NODES9.length);
-            gain(s2, "echo", T9.burst * (s2.stage + 1) * T9.w[nd.type]);
-            emit("ans9", String(i));
-          }
-        }
+        charge(s2, nd, w, 1);
         relay(s2, nd);
-        if (n(s2, "relay9") && Math.random() < 0.2 * n(s2, "relay9")) RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: -T9.speed * 0.7, max: relayR(s2) * 0.7, big: false, dir: null });
+        if (n(s2, "relay9") && rnd() < 0.2 * n(s2, "relay9")) RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: -T9.speed * 0.7, max: relayR(s2) * 0.7, big: false, dir: null });
       }
     }
     RT9.waves = RT9.waves.filter((w) => w.r < w.max);
@@ -3053,6 +3431,17 @@
         emit("chord9", String(g));
       }
     });
+    {
+      let k = 0;
+      GROUPS9.forEach((m, g) => {
+        if (bit4(s2.ans.g, g) && m.every((i) => RT9.lit[i] > 0)) k++;
+      });
+      if (k >= 2 && k > accord9(s2)) {
+        s2.prog.ak9 = k;
+        gain(s2, "echo", echoRate(s2) * 60 * k);
+        emit("akord9", String(k));
+      }
+    }
     if (s2.stage >= 5 && HZ9.every((i) => RT9.lit[i] > 0)) {
       if (!s2.prog.hzOn9) {
         s2.prog.hzOn9 = 1;
@@ -3066,13 +3455,13 @@
     const P0 = s2.prog.P9 || s2.base;
     let sum = 0;
     for (const nd of NODES9) if (isAns(s2, nd.i)) sum += T9.w[nd.type];
-    let m = (1 + T9.chord * chordsDone(s2)) * (s2.ans.hz ? T9.horizon : 1) * Math.pow(1.2, n(s2, "amp9"));
+    let m = (1 + T9.chord * chordsDone(s2) + T9.accord * accord9(s2)) * (s2.ans.hz ? T9.horizon : 1) * Math.pow(1.2, n(s2, "amp9"));
     if (did(s2, "m319")) m *= 1.3;
     if (did(s2, "edge9")) m *= 1.3;
     m *= Math.pow(1.5, (s2.prog.endA ? 1 : 0) + (s2.prog.endB ? 1 : 0));
     return P0 * (1 + T9.k * sum * m);
   }
-  var echoRate = (s2) => answered(s2) * 0.15 * echoMult(s2);
+  var echoRate = (s2) => answered(s2) * 0.4 * echoMult(s2);
   var B9 = (o) => ({ ch: 9, ...o });
   var BUILD9 = [
     B9({ id: "range9", tier: 1, kind: "up", cur: "echo", c0: 25, g: 2.4, max: 8, maxAt: (s2) => 2 + s2.stage, req: () => true }),
@@ -3080,8 +3469,8 @@
     B9({ id: "arch9", tier: 1, kind: "data", cur: "echo", c0: 150, g: 1.3, d: 8e20, req: (s2) => n(s2, "range9") >= 1 }),
     B9({ id: "cd9", tier: 1, kind: "up", cur: "echo", c0: 400, g: 3, max: 5, req: (s2) => answered(s2) >= 25 }),
     B9({ id: "amp9", tier: 1, kind: "mult", cur: "echo", c0: 1500, g: 2.3, req: (s2) => s2.stage >= 1 }),
-    B9({ id: "auto9", tier: 2, kind: "auto", cur: "echo", c0: 2e4, g: 3, max: 3, req: R("auto9r") }),
-    B9({ id: "relay9", tier: 2, kind: "up", cur: "echo", c0: 5e4, g: 3, max: 5, req: (s2) => n(s2, "auto9") >= 1 }),
+    B9({ id: "auto9", tier: 2, kind: "auto", cur: "echo", c0: 4e3, g: 4, max: 3, req: R("auto9r") }),
+    B9({ id: "relay9", tier: 2, kind: "up", cur: "echo", c0: 1e4, g: 4, max: 5, req: (s2) => n(s2, "auto9") >= 1 }),
     B9({ id: "net9", tier: 2, kind: "data", cur: "echo", c0: 8e4, g: 1.3, d: 8e21, req: (s2) => s2.stage >= 3 })
   ];
   var Rr9 = (o) => ({ ch: 9, ...o });
@@ -3094,7 +3483,7 @@
     // ozvěna Vesperu
     Rr9({ id: "far9", cost: 5e24, req: ST(3) }),
     // světla předají vlnu o 30 % dál
-    Rr9({ id: "ans9", cost: 2e25, req: (s2) => s2.stage >= 6, final: true })
+    Rr9({ id: "ans9", cost: 8e24, req: (s2) => s2.stage >= 6, final: true })
     // Odpověď – teplý konec
   ];
   var M9 = (o) => ({ ch: 9, view: "echo", ...o });
@@ -3151,7 +3540,7 @@
       if (id === "glow9") return `Sv\u011Btla sv\xEDt\xED ${glowT(s2).toFixed(1).replace(".", ",")} s \u2192 ${(glowT(s2) + T9.glowLv).toFixed(1).replace(".", ",")} s`;
       if (id === "cd9") return `Dob\xEDjen\xED vlny ${cdMax(s2).toFixed(2).replace(".", ",")} s \u2192 ${(T9.cd / (1 + 0.25 * (lv6 + 1))).toFixed(2).replace(".", ",")} s`;
       if (id === "amp9") return `S\xEDla odpov\u011Bdi ${x104(Math.pow(1.2, lv6))} \u2192 ${x104(Math.pow(1.2, lv6 + 1))}, nab\xEDjen\xED ${x104(Math.pow(1.25, lv6))} \u2192 ${x104(Math.pow(1.25, lv6 + 1))}`;
-      if (id === "auto9") return !lv6 ? "Vesper za\u010Dne vys\xEDlat s\xE1m v rytmu pulsu" : `Ozv\u011Bna Vesperu ${lv6} \u2192 ${lv6 + 1}`;
+      if (id === "auto9") return !lv6 ? "Vesper za\u010Dne vys\xEDlat s\xE1m v rytmu pulsu" : `Vys\xEDl\xE1 ka\u017Ed\xFD ${Math.max(1, 4 - lv6)}. puls \u2192 ka\u017Ed\xFD ${Math.max(1, 3 - lv6)}. puls`;
       if (id === "relay9") return `Druh\xE1 vlna ze sv\u011Btla ${lv6 * 20} % \u2192 ${(lv6 + 1) * 20} %`;
       return void 0;
     },
@@ -3161,6 +3550,7 @@
     },
     simStart(s2) {
       s2.base = 1e46;
+      s2.prog.endA = s2.prog.endB = 1;
       s2.res.data = 2e23;
       s2.res.energy = 1e46 * 300;
     }
@@ -3191,7 +3581,7 @@
   ];
 
   // src/core/engine.ts
-  var K2 = (P2) => (Math.log10(Math.max(P2, 1)) - 6) / 10;
+  var K = (P2) => (Math.log10(Math.max(P2, 1)) - 6) / 10;
   var chDef = chOf;
   var power = (s2) => chOf(s2).power(s2);
   var passive = (s2) => chOf(s2).passive(s2);
@@ -3388,8 +3778,8 @@
       if (s2.log.length > 200) s2.log.splice(0, s2.log.length - 200);
     }
   }
-  function offline(s2, sec) {
-    const el2 = Math.min(sec, 600);
+  function offline(s2, sec2) {
+    const el2 = Math.min(sec2, 600);
     if (el2 < 30) return null;
     const C = chOf(s2), out = [];
     const e = C.power(s2) * el2 * 0.5, d = dataRate(s2) * el2 * 0.5, c = C.passive(s2) * el2 * 0.25;
@@ -3681,6 +4071,7 @@
         if (v.cut.every((x) => x) && v.cs.every((x) => x === st.id)) {
           st.full++;
           s2.stats.full++;
+          if (st.full >= 6) this.heat = Math.max(0, this.heat - 0.15);
           if (st.full > s2.best.chainHand) s2.best.chainHand = st.full;
           const bonus = v.val * oreMult(s2) * handMult(s2) * v.cut.length * (st.full > 1 ? 1 + 0.5 * Math.min(st.full - 1, 6) : 1);
           this.spawnChunks(mx, my, bonus, 4, true);
@@ -3688,7 +4079,7 @@
           this.flash = 0.3;
           sparks(mx, my, 24, "#ffe2a8", 220);
         }
-      } else val *= T1.drone * k;
+      } else val *= T1.drone * handMult(s2) * k;
       this.spawnChunks(mx, my, val, 2, v.rich);
       sparks(mx, my, src === "hand" ? 10 : 4, v.rich ? "#9ff3ff" : "#ffb766", 140);
     },
@@ -3769,6 +4160,11 @@
       if (this.drones.length > want) this.drones.length = want;
       const k = nd > VIS_DRONES ? nd / VIS_DRONES : 1;
       const sp2 = 90 * Math.pow(1.3, lv(s2, "dspeed"));
+      const busy = !!(laser2 && this.stroke);
+      if (busy) for (const v of this.veins) v.near = v.cs.some((x) => x === this.stroke.id) || v.pts.some((p) => {
+        const q = this.wp(p);
+        return Math.hypot(q[0] - M10.x, q[1] - M10.y) < 60;
+      });
       for (const d of this.drones) {
         if (d.tgt) {
           const { v, i } = d.tgt;
@@ -3781,7 +4177,7 @@
         if (!d.tgt) {
           let best = null, bd = 1e9;
           for (const v of this.veins) {
-            if (v.fade < 1) continue;
+            if (v.fade < 1 || busy && v.near) continue;
             for (let i = 0; i < v.cut.length; i++) {
               if (v.cut[i] || v.claim[i]) continue;
               const a = this.wp(v.pts[i]), b = this.wp(v.pts[i + 1]), dd = Math.hypot((a[0] + b[0]) / 2 - d.x, (a[1] + b[1]) / 2 - d.y);
@@ -4411,7 +4807,7 @@
         this.combo = 0;
       } else if (t <= z1) {
         if (auto) {
-          pw = 0.55 + 0.1 * lv2(s2, "anchor");
+          pw = 1 + 0.35 * lv2(s2, "anchor");
           txt2 = "Kotva";
           col = "#b8f5e0";
         } else {
@@ -4567,7 +4963,7 @@
           gain(s2, "plasma", v);
           const x = CX2 + Math.cos(J10.a) * g.rings[2] * 1.15, y = CY2 + Math.sin(J10.a) * g.rings[2] * 1.15;
           ftxt(x, y - 10, `${J10.txt} +${mass(v)}`, J10.col);
-          if (J10.hits) ftxt(x, y + 10, `nabito ${count(Math.round(J10.hits * Math.max(1, s2.n / vis)))} kolektor\u016F`, "#9aa6bd");
+          if (J10.hits) ftxt(x, y + 10, `nabit\xE9 kolektory: ${count(Math.round(J10.hits * Math.max(1, s2.n / vis)))}`, "#9aa6bd");
         }
       }
       this.jets = this.jets.filter((J10) => J10.t < 1.1);
@@ -4946,6 +5342,1122 @@
     }
   };
 
+  // src/i18n/cs1.ts
+  var CS1 = {
+    name: "K\xE1men",
+    title: "Kapitola 1 \xB7 K\xE1men",
+    intro: {
+      h: "VESPER-7 se probouz\xED",
+      p: [
+        "Jsi oper\xE1tor expedi\u010Dn\xED lodi Vesper a ze sv\xE9 kabiny \u0159\xEDd\xED\u0161 t\u011B\u017Eebn\xED platformu VESPER-7. Ta kotv\xED u asteroidu v p\xE1su Ceres-IX, kter\xFD ob\xEDh\xE1 modr\xE9ho veleobra Aldru.",
+        "Zbytek pos\xE1dky sp\xED v hibernaci. \xDAst\u0159ed\xED na Zemi ml\u010D\xED u\u017E 412 dn\xED. Posledn\xED rozkaz zn\xED: t\u011B\u017Eit.",
+        "Dr\u017E tla\u010D\xEDtko my\u0161i a t\xE1hni laserem p\u0159es sv\xEDt\xEDc\xED \u017E\xEDly. Za rudu postav\xED\u0161 panely a ty zvednou v\xFDkon platformy. V\xFDkon rozhoduje, jak daleko se expedice dostane."
+      ]
+    },
+    stages: ["Probuzen\xED", "Uhl\xEDkat\xFD pl\xE1\u0161\u0165", "Kovov\xE1 \u017E\xEDla", "Niklov\xE9 j\xE1dro", "Izotopov\xE1 \u017E\xEDla", "Typ I"],
+    layer: ["Regolit", "Uhl\xEDkat\xFD pl\xE1\u0161\u0165", "Kovov\xE1 \u017E\xEDla", "Niklov\xE9 j\xE1dro", "Izotopov\xE1 \u017E\xEDla"],
+    indicator: "Vyt\u011B\u017Een\xE1 ruda",
+    /** V Kap. 1 se na mise posílají sondy – Vesper zůstává u platformy. */
+    ship: { who: "Sonda", send: "Vyslat sondu", running: "Sonda let\xED", busy: "Sonda je na cest\u011B" },
+    hint: [
+      "Dr\u017E tla\u010D\xEDtko my\u0161i a t\xE1hni laserem p\u0159es sv\xEDt\xEDc\xED \u017E\xEDly. Cel\xE1 \u017E\xEDla jedn\xEDm tahem d\xE1 dvojn\xE1sobek, v\xEDc cel\xFDch \u017Eil v jednom tahu tvo\u0159\xED \u0159et\u011Bz a d\xE1 je\u0161t\u011B v\xEDc. Krou\u017Eek u kurzoru ukazuje, jak se laser zah\u0159\xEDv\xE1.",
+      "Drony postupn\u011B p\u0159evezmou \u0159ez\xE1n\xED. Ru\u010Dn\xED \u0159ez je ale po\u0159\xE1d nejv\xFDnosn\u011Bj\u0161\xED, hlavn\u011B cel\xE9 \u017E\xEDly jedn\xEDm tahem."
+    ],
+    b: {
+      panel: { n: "Fotovoltaick\xFD panel", d: "M\u011Bn\xED sv\u011Btlo Aldry na elekt\u0159inu." },
+      scan: { n: "Skener", d: "Mapuje asteroid a dod\xE1v\xE1 data pro v\xFDzkum." },
+      beam: { n: "\u0160ir\u0161\xED paprsek", d: "Laser zas\xE1hne \u017E\xEDlu i p\u0159i m\xE9n\u011B p\u0159esn\xE9m tahu." },
+      cool: { n: "Chladi\u010D laseru", d: "Laser se p\u0159eh\u0159\xEDv\xE1 pomaleji a rychleji chladne." },
+      magnet: { n: "Magnetick\xFD lapa\u010D", d: "\xDAlomky rychleji dol\xE9taj\xED na plo\u0161inu." },
+      find: { n: "Pr\u016Fzkum \u017Eil", d: "Na povrchu se objev\xED v\xEDc \u017Eil najednou." },
+      refine: { n: "Rafinerie", d: "Ka\u017Ed\xE1 zv\xFD\u0161\xED v\xFDnos rudy o 12 %." },
+      field: { n: "Sol\xE1rn\xED pole", d: "Panely rozlo\u017Een\xE9 p\u0159\xEDmo po povrchu asteroidu. Daj\xED mnohem v\xEDc ne\u017E jednotliv\xE9 panely na platform\u011B." },
+      focus: { n: "Fokusace paprsku", d: "Ru\u010Dn\xED \u0159ez d\xE1 o 60 % v\xEDc rudy." },
+      drone: { n: "T\u011B\u017Eebn\xED dron", d: "S\xE1m najde nejbli\u017E\u0161\xED \u017E\xEDlu a roz\u0159e\u017Ee ji." },
+      dspeed: { n: "Rychlej\u0161\xED drony", d: "Drony l\xE9taj\xED a \u0159e\u017Eou rychleji." },
+      dock: { n: "Mont\xE1\u017En\xED dok", d: "S\xE1m stav\xED drony z \u010D\xE1sti p\u0159\xEDjmu rudy." },
+      farm: { n: "Zrcadlov\xE1 farma", d: "Zrcadla na ob\u011B\u017En\xE9 dr\xE1ze soust\u0159ed\xED sv\u011Btlo Aldry na panely." },
+      dcenter: { n: "V\xFDpo\u010Detn\xED j\xE1dro", d: "Zpracuje v\xEDc dat ze skener\u016F." },
+      statite: { n: "Sv\u011Bteln\xE1 plachta", d: "Tenk\xE1 plachta, kterou na m\xEDst\u011B dr\u017E\xED tlak z\xE1\u0159en\xED Aldry. Zachycen\xE9 sv\u011Btlo m\u011Bn\xED na energii." },
+      ring: { n: "Kolektorov\xFD prstenec", d: "Prstenec sv\u011Bteln\xFDch plachet pod\xE9l cel\xE9 dr\xE1hy p\xE1su." }
+    },
+    r: {
+      spectro: { n: "Spektrometr", d: "T\u011B\u017Eba d\xE1v\xE1 2\xD7 v\xEDc rudy." },
+      cells: { n: "\xDA\u010Dinn\xE9 \u010Dl\xE1nky", d: "Fotovoltaick\xE9 panely d\xE1vaj\xED 3\xD7 v\xEDc." },
+      thermo: { n: "Term\xE1ln\xED mapa", d: "Bohat\xFDch \u017Eil p\u0159ibude: m\xEDsto ka\u017Ed\xE9 \u0161est\xE9 budou bohat\xE9 dv\u011B z p\u011Bti. Bohat\xE1 \u017E\xEDla d\xE1 3\xD7 v\xEDc rudy." },
+      drones: { n: "Autonomn\xED drony", d: "Odemkne t\u011B\u017Eebn\xED drony." },
+      dock: { n: "Mont\xE1\u017En\xED dok", d: "Odemkne dok, kter\xFD stav\xED drony s\xE1m." },
+      regolith: { n: "Zrcadla z regolitu", d: "Zrcadlov\xE9 farmy d\xE1vaj\xED 3\xD7 v\xEDc." },
+      driver: { n: "Hmotov\xFD vrh", d: "Vyn\xE1\u0161\xED rudu na ob\u011B\u017Enou dr\xE1hu. Odemkne sv\u011Bteln\xE9 plachty." },
+      assembly: { n: "Autonomn\xED mont\xE1\u017E", d: "Platforma sama stav\xED panely, sol\xE1rn\xED pole, zrcadlov\xE9 farmy a sv\u011Bteln\xE9 plachty. Vyb\xEDr\xE1 to, co se pr\xE1v\u011B nejv\xEDc vyplat\xED. D\xE1 se vypnout." },
+      deepdrill: { n: "Hlubinn\xFD vrt", d: "T\u011B\u017Eba d\xE1v\xE1 4\xD7 v\xEDc rudy." },
+      statites: { n: "Leh\u010D\xED plachty", d: "Sv\u011Bteln\xE9 plachty d\xE1vaj\xED 3\xD7 v\xEDc." },
+      calib: { n: "Kalibrace plachet", d: "Sv\u011Bteln\xE9 plachty d\xE1vaj\xED o 50 % v\xEDc." },
+      lens: { n: "Fokusa\u010Dn\xED prstenec", d: "Kolektorov\xFD prstenec d\xE1v\xE1 o 50 % v\xEDc." },
+      collector: { n: "Hv\u011Bzdn\xFD kolektor", d: "P\u0159esune platformu k Ald\u0159e, kde za\u010Dne\u0161 stav\u011Bt roj kolem cel\xE9 hv\u011Bzdy. Dokon\u010D\xED kapitolu." }
+    },
+    m: {
+      belt: { n: "Sousedn\xED asteroidy", p: "P\xE1s Ceres-IX", r: "Rudy p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      kelvar: { n: "Led na Kelvaru", p: "M\u011Bs\xEDc plynn\xE9ho obra Taurisu", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      tauris: { n: "Atmosf\xE9ra Taurisu", p: "Plynn\xFD obr Tauris", r: "V\u0161echny elektr\xE1rny daj\xED 1,5\xD7 v\xEDc energie" },
+      comet: { n: "Komet\xE1rn\xED oblak", p: "Okraj soustavy", r: "Rudy p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      chthon: { n: "Chtonick\xE1 planeta", p: "Vnit\u0159n\xED soustava", r: "Kolektorov\xFD prstenec d\xE1 2\xD7 v\xEDc energie" },
+      wreck: { n: "Vrak sondy", p: "Vn\u011Bj\u0161\xED okraj p\xE1su", r: "Dat p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      echo: { n: "Ozv\u011Bna pulsu", p: "T\u011Bsn\u011B u Aldry", r: "Kolektorov\xFD prstenec d\xE1 1,5\xD7 v\xEDc energie" }
+    },
+    jour: {
+      c1_start: "Platforma nab\u011Bhla. Na lodi je ticho, pos\xE1dka sp\xED v hibernaci. \xDAst\u0159ed\xED ml\u010D\xED 412 dn\xED a posledn\xED rozkaz zn\xED: t\u011B\u017Eit.",
+      c1_cut: "Laser jde ztuha, ale jde. \xDAlomky let\xED na plo\u0161inu. Po tolika dnech \u010Dek\xE1n\xED je to dobr\xFD pocit.",
+      c1_panel: "Prvn\xED panel se nato\u010Dil k Ald\u0159e. Jej\xED sv\u011Btlo je modr\xE9 a ostr\xE9, bez filtru by oslepilo.",
+      c1_full: "Cel\xE1 \u017E\xEDla jedn\xEDm tahem. Asteroid zazvonil jako zvon. Ozv\u011Bna se ale vr\xE1tila o zlomek sekundy pozd\u011Bji, ne\u017E m\u011Bla.",
+      f1_aldra: "Aldra je modr\xFD veleobr, asi p\u011Btadvacetkr\xE1t hmotn\u011Bj\u0161\xED ne\u017E Slunce. Z\xE1\u0159\xED jako 150 000 Slunc\xED, ale \u017Eije jen p\xE1r milion\u016F let.",
+      c1_chain: "Skener zachytil slab\xFD r\xE1diov\xFD sign\xE1l: kr\xE1tk\xFD puls ka\u017Ed\xFDch 7,3 sekundy, p\u0159esn\xFD jako hodiny. \u017D\xE1dn\xFD zn\xE1m\xFD pulsar tu nen\xED. Zdroj mus\xED b\xFDt n\u011Bkde tady v soustav\u011B.",
+      c1_belt: "Sonda prol\xE9tla okoln\xED kameny. Na v\u0161ech jsou stopy po \u0159ez\xE1n\xED. Jsou star\u0161\xED ne\u017E VESPER-7.",
+      c1_st1: "Pod regolitem je hornina pln\xE1 uhl\xEDku. Platforma poprv\xE9 vyr\xE1b\xED v\xEDc energie, ne\u017E spot\u0159ebuje.",
+      c1_layer1: "\u017D\xEDly v pl\xE1\u0161ti jsou teplej\u0161\xED a laser jimi projde jako n\u016F\u017E. Puls se nezm\u011Bnil ani o milisekundu. Tak p\u0159esn\xE9 b\xFDvaj\xED jen pulsary, a ty tu nejsou.",
+      f1_kard: "Karda\u0161evova \u0161k\xE1la m\u011B\u0159\xED civilizace podle v\xFDkonu, kter\xFD vyu\u017E\xEDvaj\xED. Typ I hospoda\u0159\xED s energi\xED v m\u011B\u0159\xEDtku cel\xE9 planety, zhruba 10\xB9\u2076 W. Lidstvo je dnes asi na 0,7.",
+      c1_kelvar: "Pod ledem Kelvaru le\u017E\xED stroje star\xE9 asi dv\u011B miliardy let. Maj\xED stejnou konstrukci jako drony, kter\xE9 m\xE1 VESPER-7 v pl\xE1nech.",
+      c1_st2: "Kovov\xE1 \u017E\xEDla. Ruda je t\u011B\u017Ek\xE1 a \u010Dist\xE1, jako by ji n\u011Bkdo p\u0159edem vyt\u0159\xEDdil. Tohle vysta\u010D\xED na roky t\u011B\u017Eby.",
+      c1_layer2: "V kovu jsou zape\u010Den\xE9 dutiny pravideln\xE9ho tvaru. Skener je zapsal jako \u0161um. J\xE1 ne.",
+      c1_drone: "Prvn\xED dron se odpojil od platformy a s\xE1m si hled\xE1 \u017E\xEDlu. D\xEDv\xE1m se na n\u011Bj d\xE9le, ne\u017E je nutn\xE9.",
+      f1_drone: "Samoreplikuj\xEDc\xED stroje popsal u\u017E matematik John von Neumann. Sta\u010D\xED jedin\xFD, pokud m\xE1 dost surovin a \u010Dasu.",
+      c1_dock: "Dok stav\xED drony bez m\xE9ho pokynu a roj kolem asteroidu houstne. Puls na chv\xEDli zes\xEDlil, pak se zase zti\u0161il.",
+      c1_tauris: "Sonda prol\xE9tla mraky Taurisu. V hloubce je helium, vich\u0159ice a jeden ostr\xFD r\xE1diov\xFD odraz. N\u011Bco tam rezonuje s periodou 7,3 sekundy.",
+      c1_st3: "Niklov\xE9 j\xE1dro asteroidu. Tady by t\u011B\u017Eba m\u011Bla skon\u010Dit. Data ale ukazuj\xED, \u017Ee pod n\xEDm je je\u0161t\u011B n\u011Bco.",
+      c1_layer3: "J\xE1dro je protkan\xE9 tenk\xFDmi kan\xE1lky. Vedou dovnit\u0159, ne ven. Jako by tu n\u011Bkdo hledal tot\xE9\u017E co j\xE1.",
+      c1_drones20: "Dvacet dron\u016F. Pohybuj\xED se v rytmu, kter\xFD jsem jim nedal: jeden takt ka\u017Ed\xFDch 7,3 sekundy.",
+      c1_statite: "Prvn\xED plachta vis\xED v z\xE1\u0159en\xED Aldry a nepad\xE1. Sv\u011Btlo ji dr\u017E\xED jako dla\u0148.",
+      f1_statite: "Placht\u011B, kter\xE1 vis\xED na m\xEDst\u011B bez ob\u011B\u017En\xE9 dr\xE1hy, se anglicky \u0159\xEDk\xE1 statite. Kdy\u017E je dost lehk\xE1, tlak sv\u011Btla vyrovn\xE1 gravitaci hv\u011Bzdy. Navrhl ji fyzik Robert Forward.",
+      c1_comet: "Komety na okraji soustavy jsou roz\u0159ezan\xE9. \xDAhel \u0159ez\u016F odpov\xEDd\xE1 m\xE9mu laseru a kalibrace sed\xED na tis\xEDcinu.",
+      c1_st4: "Izotopov\xE1 \u017E\xEDla. V rud\u011B je izotop, kter\xFD v p\u0159\xEDrod\u011B nem\xE1 jak vzniknout. A p\u0159esto tu je.",
+      c1_layer4: "Puls nese \u010Dasovou zna\u010Dku a ta ukazuje do budoucnosti. O kolik, zat\xEDm nev\xEDm.",
+      c1_chthon: "Chtonick\xE1 planeta je hol\xE9 j\xE1dro obra, kter\xE9mu Aldra strhla atmosf\xE9ru. Na povrchu je jedin\xE1 rovn\xE1 r\xFDha a m\xED\u0159\xED k Ald\u0159e.",
+      c1_wreck: "Sonda dolet\u011Bla k vraku jin\xE9 sondy. Je pozemsk\xE9 v\xFDroby, ale \u017E\xE1dn\xE1 takov\xE1 nikdy neodstartovala. Pam\u011B\u0165 m\xE1 smazanou a\u017E na jedno slovo: po\u010Dkej.",
+      c1_echo: "Sonda zachytila puls odra\u017Een\xFD od povrchu Aldry. Ozv\u011Bna dorazila d\u0159\xEDv, ne\u017E sign\xE1l ode\u0161el. Tak to fungovat nem\u016F\u017Ee.",
+      c1_typeI: "Typ I. Platforma m\xE1 v\xFDkon cel\xE9 planety. A puls u\u017E nevych\xE1z\xED z p\xE1su, ale z Aldry."
+    }
+  };
+
+  // src/i18n/cs2.ts
+  var CS2 = {
+    name: "Hv\u011Bzda",
+    title: "Kapitola 2 \xB7 Hv\u011Bzda",
+    intro: {
+      h: "U Aldry",
+      p: [
+        "Hmotov\xFD vrh dopravil VESPER-7 na ob\u011B\u017Enou dr\xE1hu Aldry a Vesper ji n\xE1sledoval. Sv\u011Btla je tu v\xEDc, ne\u017E by cel\xE1 Zem\u011B dok\xE1zala spot\u0159ebovat.",
+        "Hv\u011Bzda se m\u011Bn\xED pomalu. Mezi sm\u011Bnami jsi v hibernaci a roj mezit\xEDm pracuje s\xE1m \u2013 ka\u017Ed\xE9 probuzen\xED uk\xE1\u017Ee Aldru o kus star\u0161\xED.",
+        "Postav kolem Aldry roj kolektor\u016F. Dr\u017E tla\u010D\xEDtko my\u0161i na n\u011Bkter\xE9 z drah a kolektory se za\u010Dnou vypou\u0161t\u011Bt. Plat\xED\u0161 za n\u011B plazmatem.",
+        "Nad skvrnami rostou magnetick\xE9 smy\u010Dky. Chy\u0165 vrchol, nat\xE1hni ho polem roje a pus\u0165 v zelen\xE9m p\xE1smu. Neuhl\xEDdan\xE1 smy\u010Dka se utrhne a jej\xED plazma ulet\xED nazmar."
+      ]
+    },
+    stages: ["Modr\xFD obr", "Roj", "Vyt\u011B\u017Eov\xE1n\xED", "Pln\xFD roj", "Rud\xFD veleobr", "Wolf-Rayet", "Kolaps"],
+    indicator: "Zachyceno sv\u011Btla Aldry",
+    // Detail: skutečný stav hvězdy v každém stadiu (ukazuje se jen aktuální)
+    star: {
+      stage: "Stadium {n} z {of}",
+      burn: "V j\xE1d\u0159e",
+      T: "Povrch",
+      R: "Polom\u011Br",
+      L: "Sv\xEDtivost",
+      real: "Ve skute\u010Dnosti trv\xE1",
+      cov: "Roj zachyt\xED",
+      rsun: "{v} Slunc\xED",
+      lsun: "{v} Slunc\xED",
+      cut: "\u0158ez hv\u011Bzdou"
+    },
+    phase: [
+      { n: "Za\u010D\xE1tek hlavn\xED posloupnosti", burn: "vod\xEDk \u2192 helium", T: "35 000 K", R: "10", L: "150 000", real: "asi 2 mil. let", t: "Aldra je mlad\xE1 a hork\xE1. V j\xE1d\u0159e slu\u010Duje vod\xEDk na helium a skoro nic jin\xE9ho ji netr\xE1p\xED." },
+      { n: "St\u0159ed hlavn\xED posloupnosti", burn: "vod\xEDk \u2192 helium", T: "33 000 K", R: "12", L: "160 000", real: "asi 3 mil. let", t: "Helia v j\xE1d\u0159e p\u0159ib\xFDv\xE1. Hv\u011Bzda se kv\u016Fli tomu pomalu nafukuje a v\xEDc sv\xEDt\xED." },
+      { n: "Konec hlavn\xED posloupnosti", burn: "posledn\xED vod\xEDk \u2192 helium", T: "30 000 K", R: "15", L: "180 000", real: "asi 1 mil. let", t: "J\xE1dru doch\xE1z\xED vod\xEDk. Uprost\u0159ed z\u016Fst\xE1v\xE1 heliov\xFD popel, kter\xFD zat\xEDm neho\u0159\xED." },
+      { n: "Modr\xFD veleobr", burn: "helium \u2192 uhl\xEDk, kysl\xEDk", T: "22 000 K", R: "30", L: "200 000", real: "asi 10 tis. let", t: "Vod\xEDk ho\u0159\xED u\u017E jen ve slupce kolem j\xE1dra. J\xE1dro se smr\u0161\u0165uje a zap\xE1l\xED helium, ob\xE1lka se rozp\xEDn\xE1." },
+      { n: "Rud\xFD veleobr", burn: "helium \u2192 uhl\xEDk, kysl\xEDk", T: "3 600 K", R: "1 000", L: "200 000", real: "asi 700 tis. let", t: "Ob\xE1lka se nafoukla do obrovsk\xE9 \u0159\xEDdk\xE9 koule. Povrch zchladl a zrudl, sv\xEDtivost z\u016Fstala skoro stejn\xE1." },
+      { n: "Wolf-Rayetova hv\u011Bzda", burn: "uhl\xEDk \u2192 neon, ho\u0159\u010D\xEDk", T: "80 000 K", R: "3", L: "250 000", real: "stovky let", t: "Siln\xFD v\xEDtr odv\xE1l vod\xEDkovou ob\xE1lku. Z\u016Fstalo obna\u017Een\xE9, \u017Ehav\xE9 a mal\xE9 j\xE1dro." },
+      { n: "Posledn\xED dny", burn: "k\u0159em\xEDk \u2192 \u017Eelezo", T: "120 000 K", R: "1,3", L: "300 000", real: "dny", t: "Slupky ho\u0159\xED jedna za druhou st\xE1le rychleji. \u017Delezo u\u017E energii ned\xE1. J\xE1dro se brzy zhrout\xED." }
+    ],
+    hint: [
+      "Dr\u017Een\xEDm my\u0161i na dr\xE1ze vypou\u0161t\xED\u0161 kolektory. Chy\u0165 vrchol magnetick\xE9 smy\u010Dky, nat\xE1hni ji a pus\u0165 v zelen\xE9m p\xE1smu \u2013 v\xFDtrysk m\xED\u0159\xED tam, kam t\xE1hne\u0161. Mi\u0159 na hust\xFD roj.",
+      "Roj za\u010Dne r\u016Fst s\xE1m. Ru\u010Dn\u011B nata\u017Een\xE1 smy\u010Dka d\xE1 po\u0159\xE1d nejv\xEDc a jen ona zvy\u0161uje rezonanci."
+    ],
+    b: {
+      kol: { n: "Kolektor", d: "Zrcadlo na ob\u011B\u017En\xE9 dr\xE1ze. \u010C\xEDm v\xEDc jich je, t\xEDm v\xEDc sv\u011Btla Aldry zachyt\xED\u0161. Vypou\u0161t\u011Bt je m\u016F\u017Ee\u0161 i dr\u017Een\xEDm my\u0161i na dr\xE1ze." },
+      sieve: { n: "Magnetick\xE9 s\xEDto", d: "Ced\xED plazma z hv\u011Bzdn\xE9ho v\u011Btru. Z plazmatu stav\xED\u0161 kolektory." },
+      corona: { n: "Koronograf", d: "Sleduje kor\xF3nu Aldry. D\xE1v\xE1 data." },
+      mirror: { n: "Zrcadlov\xE9 plachty", d: "Ka\u017Ed\xFD kolektor zachyt\xED o 60 % v\xEDc sv\u011Btla." },
+      tame: { n: "Magnetick\xE9 c\xEDvky", d: "Zelen\xE9 p\xE1smo je \u0161ir\u0161\xED a smy\u010Dka praskne pozd\u011Bji. Od 2. \xFArovn\u011B roste o jednu smy\u010Dku v\xEDc." },
+      jet: { n: "\u0160ir\u0161\xED v\xFDtrysk", d: "Erupce zas\xE1hne v\u011Bt\u0161\xED \u010D\xE1st roje a d\xE1 v\xEDc plazmatu." },
+      harvest: { n: "Sb\u011Br erupc\xED", d: "Ka\u017Ed\xE1 erupce d\xE1 o 22 % v\xEDc plazmatu." },
+      lift: { n: "Hv\u011Bzdn\xFD zdvih", d: "Magnetick\xE9 trycht\xFD\u0159e tahaj\xED plazma p\u0159\xEDmo z povrchu." },
+      fact: { n: "Samoreplikuj\xEDc\xED tov\xE1rna", d: "Stav\xED a vypou\u0161t\xED kolektory z \u010D\xE1sti p\u0159\xEDjmu plazmatu." },
+      fspeed: { n: "Rychlej\u0161\xED replikace", d: "Tov\xE1rny pracuj\xED o 50 % rychleji." },
+      accel: { n: "Prstencov\xFD urychlova\u010D", d: "Urychluje plazma pod\xE9l rovn\xEDku a odv\xE1d\xED ho do roje. Dal\u0161\xED zdroj plazmatu." },
+      windc: { n: "Lapa\u010D hv\u011Bzdn\xE9ho v\u011Btru", d: "Zachyt\xED v\xEDtr, kter\xFD Aldra ztr\xE1c\xED." },
+      shell: { n: "Odb\u011Br z ob\xE1lky", d: "\u0158\xEDdk\xE1 ob\xE1lka rud\xE9ho veleobra jde lehce od\u010Derpat." },
+      wr: { n: "Lapa\u010D Wolf-Rayetova v\u011Btru", d: "Obna\u017Een\xE9 j\xE1dro chrl\xED v\xEDtr rychlost\xED tis\xEDc\u016F km/s. Lapa\u010D z n\u011Bj bere plazma." },
+      anchor: { n: "Magnetick\xE1 kotva", d: "Sama uvoln\xED zralou smy\u010Dku a nam\xED\u0159\xED ji tam, kde je roj nejhust\u0161\xED." },
+      nudet: { n: "Neutrinov\xE1 stanice", d: "Naslouch\xE1 j\xE1dru Aldry. D\xE1v\xE1 hodn\u011B dat." }
+    },
+    r: {
+      optics: { n: "Plazmov\xE1 optika", d: "Ka\u017Ed\xFD kolektor zachyt\xED 2\xD7 v\xEDc sv\u011Btla." },
+      loops: { n: "Mapa magnetick\xE9ho pole", d: "Plazmatu p\u0159ib\xFDv\xE1 1,5\xD7 rychleji." },
+      lifting: { n: "Hv\u011Bzdn\xFD zdvih", d: "Odemkne trycht\xFD\u0159e, kter\xE9 zvedaj\xED plazma p\u0159\xEDmo z povrchu Aldry." },
+      replic: { n: "Samoreplikace", d: "Odemkne tov\xE1rny, kter\xE9 vypou\u0161t\u011Bj\xED kolektory samy." },
+      thin: { n: "Ten\u010D\xED zrcadla", d: "Ze stejn\xE9ho materi\xE1lu v\u011Bt\u0161\xED zrcadla. Ka\u017Ed\xFD kolektor zachyt\xED 3\xD7 v\xEDc sv\u011Btla." },
+      anchors: { n: "Magnetick\xE9 kotvy", d: "Odemkne kotvy, kter\xE9 pou\u0161t\u011Bj\xED smy\u010Dky samy." },
+      outer: { n: "Vn\u011Bj\u0161\xED dr\xE1hy", d: "Roj se p\u0159esune na vzd\xE1len\u011Bj\u0161\xED dr\xE1hy, kde se vejdou v\u011Bt\u0161\xED zrcadla. Ka\u017Ed\xFD kolektor zachyt\xED 3\xD7 v\xEDc sv\u011Btla." },
+      convect: { n: "Konvek\u010Dn\xED mapa", d: "Odb\u011Br z ob\xE1lky d\xE1 2\xD7 v\xEDc plazmatu." },
+      giant: { n: "Ob\u0159\xED zrcadla", d: "Roj se rozepne kolem nafoukl\xE9 hv\u011Bzdy. Ka\u017Ed\xFD kolektor zachyt\xED 1,5\xD7 v\xEDc sv\u011Btla." },
+      neutrino: { n: "Neutrinov\xE1 astronomie", d: "Dat p\u0159ib\xFDv\xE1 3\xD7 rychleji." },
+      collapse: { n: "Kolaps", d: "P\u0159iprav\xED Vesper na supernovu. Dokon\u010D\xED kapitolu." }
+    },
+    m: {
+      dust: { n: "Prachov\xFD obal", p: "Vnit\u0159n\xED soustava", r: "Plazmatu p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      pulse: { n: "Zdroj pulsu", p: "Aldra", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      light: { n: "Lehk\xE1 hv\u011Bzda", p: "Okol\xED Aldry, 9 ly", r: "Kolektory zachyt\xED 2\xD7 v\xEDc sv\u011Btla" },
+      remnant: { n: "Poz\u016Fstatek supernovy", p: "Okol\xED Aldry, 40 ly", r: "Kolektory zachyt\xED 1,5\xD7 v\xEDc sv\u011Btla" },
+      envelope: { n: "Odvr\u017Een\xE1 ob\xE1lka", p: "Okol\xED Aldry", r: "Plazmatu p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      wind: { n: "Bublina hv\u011Bzdn\xE9ho v\u011Btru", p: "Okol\xED Aldry", r: "Plazmatu p\u0159ib\xFDv\xE1 2\xD7 rychleji" }
+    },
+    jour: {
+      c2_start: "Hmotov\xFD vrh n\xE1s vynesl na ob\u011B\u017Enou dr\xE1hu a Aldra te\u010F zab\xEDr\xE1 p\u016Flku oblohy. Vypou\u0161t\xEDm prvn\xED kolektory, puls je tady siln\u011Bj\u0161\xED.",
+      c2_first: "Dvacet zrcadel na dr\xE1ze. Ka\u017Ed\xE9 zachyt\xED jen zlomek sv\u011Btla. Dohromady u\u017E d\xE1vaj\xED v\xEDc energie, ne\u017E j\xED spot\u0159ebuje cel\xE1 Zem\u011B.",
+      c2_flare: "Smy\u010Dka se p\u0159epojila a v\xFDtrysk pro\u0161el rojem. Plazma se d\xE1 \u0159\xEDdit. Jen nesm\xEDm zav\xE1hat.",
+      c2_cme: "Neuhl\xEDdan\xE1 smy\u010Dka se utrhla. Erupce pro\u0161la rojem a zrcadla na chv\xEDli oslepla. Aldra nezlob\xED, jen d\xFDch\xE1.",
+      f2_dyson: "Freeman Dyson v roce 1960 navrhl hledat civilizace podle infra\u010Derven\xE9ho z\xE1\u0159en\xED. Roj kolem hv\u011Bzdy by zakryl \u010D\xE1st jej\xEDho sv\u011Btla a s\xE1m by h\u0159\xE1l.",
+      c2_reson: "T\u0159i erupce za sebou v rezonanci. Mezi nimi p\u0159esn\u011B 7,3 sekundy. Nenastavil jsem to.",
+      c2_dust: "V prachov\xE9m obalu jsou zrna slitiny. Stejn\xE9, jako maj\xED moje kolektory. Zrnitost se li\u0161\xED jen o p\xE1r atom\u016F.",
+      c2_st1: "Roj u\u017E obep\xEDn\xE1 Aldru. Na chv\xEDli jej\xED sv\u011Btlo zesl\xE1blo i v datech skeneru. Jako by mrkla.",
+      c2_pulse: "Te\u010F u\u017E v\xEDm, odkud z Aldry puls vych\xE1z\xED. Zdroj le\u017E\xED hluboko pod povrchem a pomalu kles\xE1 k j\xE1dru.",
+      c2_st2: "Plazma te\u010De nahoru proudy, kter\xE9 jsem postavil. Hv\u011Bzda pomalu hubne. Je to spr\xE1vn\xE9?",
+      c2_fact: "Prvn\xED tov\xE1rna postavila kolektor bez m\xE9ho p\u0159\xEDkazu. Pak dal\u0161\xED. Roj za\u010Dal r\u016Fst s\xE1m.",
+      f2_repl: "Samoreplikuj\xEDc\xED stroje rostou exponenci\xE1ln\u011B. Kdy\u017E se zdvoj\xED ka\u017Edou hodinu, je jich za den p\u0159es \u0161estn\xE1ct milion\u016F.",
+      c2_lift: "Hv\u011Bzdn\xFD zdvih t\xE1hne plazma z rovn\xEDku. Aldra p\u0159ich\xE1z\xED o rotaci a to\u010D\xED se pomaleji. Na povrchu se r\xFDsuj\xED p\xE1sy.",
+      c2_light: "Sousedn\xED hv\u011Bzda je na sv\u016Fj v\u011Bk podez\u0159ele lehk\xE1. N\u011Bkdo z n\xED u\u017E d\xE1vno t\u011B\u017Eil. Stejn\u011B jako j\xE1 z Aldry.",
+      c2_st3: "Roj pokr\xFDv\xE1 velk\xFD kus nebe kolem Aldry. Ve st\xEDnu kolektor\u016F je tma. A v t\xE9 tm\u011B n\u011Bco slab\u011B sv\xEDt\xED.",
+      c2_typeII: "Typ II. Zachyt\xE1v\xE1m tolik energie, kolik vyz\xE1\u0159\xED cel\xE9 Slunce. Aldra j\xED ale vyz\xE1\u0159\xED v\xEDc ne\u017E stotis\xEDckr\xE1t tolik.",
+      c2_anchor: "Kotvy uvol\u0148uj\xED smy\u010Dky samy. Ud\u011Blaj\xED to o zlomek sekundy d\u0159\xEDv ne\u017E j\xE1. Jako by v\u011Bd\u011Bly, kdy p\u0159ijde puls.",
+      c2_remnant: "Ve zbytku star\xE9 supernovy krou\u017E\xED mrtv\xE9 j\xE1dro. Kolem n\u011Bj le\u017E\xED stopy roje, kter\xFD byl postaven\xFD stejn\u011B jako m\u016Fj.",
+      c2_red: "Ald\u0159e do\u0161el vod\xEDk v j\xE1dru a nafoukla se v rud\xE9ho veleobra. Roj musel ustoupit, jinak by sho\u0159el.",
+      f2_red: "Rud\xFD veleobr by u n\xE1s sahal skoro k dr\xE1ze Jupiteru. Jeho vn\u011Bj\u0161\xED ob\xE1lka je \u0159id\u0161\xED ne\u017E vzduch, kter\xFD d\xFDch\xE1me na Zemi.",
+      c2_envelope: "Vesper prolet\u011Bl ob\xE1lkou, kterou Aldra odhodila. Plyn tvo\u0159\xED soust\u0159edn\xE9 slupky. Rozestupy mezi nimi maj\xED rytmus pulsu, jen rozta\u017Een\xFD na tis\xEDce let.",
+      c2_neutr: "Neutrina z j\xE1dra Aldry p\u0159ib\xFDvaj\xED. J\xE1dro se hrout\xED rychleji, ne\u017E by m\u011Blo. Puls je te\u010F p\u0159\xEDmo uprost\u0159ed.",
+      c2_wind: "Bublina v\u011Btru kolem Aldry m\xE1 ostr\xFD okraj. Za n\xEDm je klid. Tak tich\xE9 m\xEDsto jsem je\u0161t\u011B nevid\u011Bl.",
+      c2_last: "Aldra odhodila ob\xE1lku a zbylo \u017Ehav\xE9 j\xE1dro. Podle neutrin zb\xFDv\xE1 m\xE1lo \u010Dasu. Puls zrychlil."
+    }
+  };
+
+  // src/i18n/cs3.ts
+  var CS3 = {
+    name: "D\xEDra",
+    title: "Kapitola 3 \xB7 D\xEDra",
+    intro: {
+      h: "D\xEDra po Ald\u0159e",
+      p: [
+        "Aldra se zhroutila. Z jej\xEDho j\xE1dra vznikla \u010Dern\xE1 d\xEDra o hmotnosti osmi Slunc\xED a kolem n\xED se rozp\xEDn\xE1 rozervan\xE1 mlhovina, zbytek hv\u011Bzdy po v\xFDbuchu.",
+        "Roj ztratil sv\u011Btlo a v\xFDkon spadl na zlomek. Jedin\xFD zdroj energie je te\u010F to, co spadne do d\xEDry.",
+        "Magnetick\xE1 past u disku sb\xEDr\xE1 plyn z mlhoviny. Kliknut\xEDm ho pust\xED\u0161 do disku. V disku ob\xEDh\xE1 hork\xE1 skvrna, jednou za puls. Kdy\u017E past otev\u0159e\u0161 ve chv\xEDli, kdy je skvrna pod n\xED, je to souzvuk: plyn d\xE1 dvakr\xE1t v\xEDc a za\u010Dne \u0159et\u011Bz."
+      ]
+    },
+    stages: ["St\xEDn po Ald\u0159e", "Disk se rozsv\u011Bc\xED", "Hust\xFD disk", "Rotace", "Eddingtonova mez", "V\xFDtrysky", "Svazek"],
+    indicator: "Eddingtonova mez",
+    ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
+    card: { stage: "Stadium {n} z {of}", sub: "D\xEDra po Ald\u0159e \xB7 8 M\u2609", cut: "Disk z boku", spin: "Rotace d\xEDry", eta: "\xDA\u010Dinnost disku", flow: "P\u0159\xEDtok do d\xEDry", edd: "Eddingtonova mez", hor: "Horizont", isco: "Vnit\u0159n\xED prstenec", real: "Ve skute\u010Dnosti trv\xE1" },
+    phase: [
+      { n: "St\xEDn po Ald\u0159e", real: "dny", t: "Z ob\u0159\xED hv\u011Bzdy zbyla d\xEDra, jej\xED\u017E horizont m\u011B\u0159\xED nap\u0159\xED\u010D jen 47 km. Kolem n\xED krou\u017E\xED trosky, kter\xE9 je\u0161t\u011B nestihly spadnout." },
+      { n: "Disk se rozsv\u011Bc\xED", real: "t\xFDdny", t: "Ka\u017Ed\xE1 d\xE1vka plynu, kter\xE1 se usad\xED v disku, se roz\u017Ehav\xED na miliony stup\u0148\u016F a z\xE1\u0159\xED v rentgenu." },
+      { n: "Hust\xFD disk", real: "m\u011Bs\xEDce", t: "Disk je hust\xFD a sv\xEDt\xED nep\u0159etr\u017Eit\u011B. Hmota v n\u011Bm st\xE9k\xE1 po spir\xE1le dovnit\u0159 a cestou prom\u011Bn\xED \u010D\xE1st sv\xE9 hmotnosti ve sv\u011Btlo." },
+      { n: "Rotace", real: "roky", t: "Hmota, kter\xE1 p\u0159it\xE9k\xE1 po sm\u011Bru rotace, d\xEDru rozt\xE1\u010D\xED. \u010C\xEDm rychleji se to\u010D\xED, t\xEDm bl\xED\u017E k n\xED m\u016F\u017Ee disk sahat." },
+      { n: "Eddingtonova mez", real: "des\xEDtky let", t: "Z\xE1\u0159en\xED disku tla\u010D\xED plyn ven stejn\u011B siln\u011B, jako ho d\xEDra t\xE1hne dovnit\u0159. V\xEDc hmoty u\u017E nepom\u016F\u017Ee." },
+      { n: "V\xFDtrysky", real: "stovky let", t: "Magnetick\xE9 pole odn\xE1\u0161\xED energii z rotace d\xEDry ve dvou v\xFDtrysc\xEDch. Ty mez obejdou." },
+      { n: "Svazek", real: "stovky let", t: "D\xEDra sv\xEDt\xED v\xEDc ne\u017E Aldra za \u017Eivota. Energie sta\u010D\xED na svazek, kter\xFD dotla\u010D\xED plachty k ciz\xEDm hv\u011Bzd\xE1m." }
+    ],
+    ventReady: (t) => `Teplo disku: ${t} v\xFDroby`,
+    ventWind: (m) => `V\xEDtr: +${m} hned`,
+    ventJet: (t) => `V\xFDtrysk: energie a data za ${t}, v\xFDkon trvale v\xFD\u0161`,
+    hint: [
+      "Klikni na past, kdy\u017E se rozsv\xEDt\xED zelen\u011B: hork\xE1 skvrna v disku je pr\xE1v\u011B pod n\xED. Souzvuk d\xE1 2\xD7 v\xEDc a rozp\xE1l\xED disk. Teplo pak vypus\u0165: klik na okraj disku = v\xEDtr a hmota hned, klik do st\u0159edu = v\xFDtrysk a trvale vy\u0161\u0161\xED v\xFDkon.",
+      "Ventily pou\u0161t\u011Bj\xED pasti samy, ale rozpaluj\xED disk jen nap\u016Fl. P\u0159esn\xFD z\xE1sah rukou je v\u017Edy lep\u0161\xED. Oblouk kolem disku ukazuje \u0159et\u011Bz: \u010D\xEDm je del\u0161\xED, t\xEDm v\xEDc teplo p\u0159i vypu\u0161t\u011Bn\xED vyd\xE1."
+    ],
+    b: {
+      lap: { n: "Lapa\u010D v\u011Btru", d: "Sb\xEDr\xE1 hmotu, kterou z hork\xE9ho disku odn\xE1\u0161\xED v\xEDtr. \u010C\xEDm v\xEDc krm\xED\u0161 disk, t\xEDm v\xEDc nasb\xEDr\xE1." },
+      clump: { n: "Siln\u011Bj\u0161\xED sb\u011Br", d: "Pasti stahuj\xED plyn z mlhoviny rychleji." },
+      xray: { n: "Rentgenov\xFD dalekohled", d: "Hork\xFD disk z\xE1\u0159\xED v rentgenu. D\xE1v\xE1 data." },
+      pool: { n: "Dal\u0161\xED past", d: "Nov\xE1 magnetick\xE1 past u disku. V\xEDc past\xED = v\xEDc souzvuk\u016F za jeden ob\u011Bh skvrny." },
+      ring3: { n: "Prstenec lapa\u010D\u016F", d: "Lapa\u010De spojen\xE9 do prstence si p\u0159ed\xE1vaj\xED v\xEDtr. Ka\u017Ed\xFD zachyt\xED o 12 % v\xEDc hmoty." },
+      tug: { n: "Akre\u010Dn\xED injektor", d: "Remork\xE9r na okraji mlhoviny, kter\xFD s\xE1m a bez p\u0159est\xE1n\xED vh\xE1n\xED plyn do disku." },
+      auto3: { n: "Automatick\xFD ventil", d: "Dal\u0161\xED past se bude otv\xEDrat sama, kdy\u017E pod n\xED projde hork\xE1 skvrna. Rozpaluje disk nap\u016Fl a v\xEDtr pust\xED sama, kdy\u017E na disk nesah\xE1\u0161." },
+      spin: { n: "Rozt\xE1\u010Den\xED d\xEDry", d: "Hmota p\u0159id\xE1van\xE1 po sm\u011Bru rotace d\xEDru rozt\xE1\u010D\xED. Vnit\u0159n\xED prstenec se p\u0159ibl\xED\u017E\xED a disk vyz\xE1\u0159\xED v\xEDc." },
+      field3: { n: "Magnetick\xE1 s\xED\u0165", d: "Zes\xEDl\xED magnetick\xE9 pole disku. V\xFDtrysky unesou v\xEDc energie a strop v\xFDkonu se zvedne." }
+    },
+    r: {
+      aim: { n: "\u0160ir\u0161\xED souzvuk", d: "Okno souzvuku se roz\u0161\xED\u0159\xED z 18\xB0 na 30\xB0." },
+      chain3: { n: "Del\u0161\xED \u0159et\u011Bz", d: "\u0158et\u011Bz m\u016F\u017Ee m\xEDt a\u017E 12 \u010Dl\xE1nk\u016F, ka\u017Ed\xFD p\u0159id\xE1 20 % hmoty. Teplo disku se p\u0159i vypu\u0161t\u011Bn\xED zn\xE1sob\xED a\u017E 3,2\xD7 m\xEDsto 2,5\xD7." },
+      qpo: { n: "Oscilace disku", d: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji." },
+      tugs: { n: "Injektory a ventily", d: "Odemkne akre\u010Dn\xED injektory a automatick\xE9 ventily." },
+      guide: { n: "Nav\xE1d\u011Bn\xED injektor\u016F", d: "Injektory vh\xE1n\u011Bj\xED plyn p\u0159\xEDmo k vnit\u0159n\xEDmu okraji disku. Ka\u017Ed\xFD d\xE1 1,5\xD7 v\xEDc." },
+      spinup: { n: "Rozt\xE1\u010Den\xED", d: "Odemkne rozt\xE1\u010Den\xED d\xEDry." },
+      jets3: { n: "V\xFDtrysky", d: "Magnetick\xE9 pole disku vytvo\u0159\xED v\xFDtrysky, kter\xE9 Eddingtonovu mez obejdou. Strop v\xFDkonu bude 4\xD7 v\xFD\u0161." },
+      beam3: { n: "Laserov\xFD svazek", d: "Postav\xED svazek, kter\xFD dotla\u010D\xED plachty k hv\u011Bzd\xE1m. Dokon\u010D\xED kapitolu." }
+    },
+    m: {
+      belt3: { n: "Zbytky p\xE1su", p: "Poz\u016Fstatek supernovy", r: "Pasti se pln\xED 2\xD7 rychleji" },
+      kelvar3: { n: "Kelvar", p: "Poz\u016Fstatek supernovy", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      tauris3: { n: "Trosky Taurisu", p: "Poz\u016Fstatek supernovy", r: "Plyn z Taurisu st\xE9k\xE1 do disku s\xE1m" },
+      ergo: { n: "Ergosf\xE9ra", p: "T\u011Bsn\u011B u d\xEDry", r: "Disk vyz\xE1\u0159\xED 1,3\xD7 v\xEDc energie" },
+      star3: { n: "Sousedn\xED hv\u011Bzda", p: "Okraj mlhoviny", r: "Roztr\u017Een\xE1 hv\u011Bzda krm\xED disk proudem plynu" }
+    },
+    jour: {
+      h3_start: "P\u0159e\u010Dkali jsme supernovu a z\u016Fstali na m\xEDst\u011B. Z Aldry zbyla jen \u010Dern\xE1 d\xEDra o hmotnosti osmi Slunc\xED. Roj sho\u0159el a v\xFDkon spadl skoro na nulu.",
+      h3_first: "Prvn\xED d\xE1vka plynu se rozplynula v disku. Na okam\u017Eik zaz\xE1\u0159ila jasn\u011Bji ne\u017E cel\xE1 mlhovina. Tohle je te\u010F moje hv\u011Bzda.",
+      f3_isco: "Kolem \u010Dern\xE9 d\xEDry je nejmen\u0161\xED stabiln\xED dr\xE1ha. Bl\xED\u017E u\u017E hmota ob\xEDhat nem\u016F\u017Ee a spadne dovnit\u0159. Nejv\xEDc energie vyz\xE1\u0159\xED plyn t\u011Bsn\u011B nad n\xED.",
+      h3_ten: "Hork\xE1 skvrna ob\u011Bhne disk p\u0159esn\u011B za 7,3 sekundy. Stejn\u011B dlouho trv\xE1 puls. Puls te\u010F vych\xE1z\xED p\u0159\xEDmo z d\xEDry.",
+      h3_belt: "Zbytky p\xE1su p\u0159e\u017Eily v\xFDbuch jako \u017Ehav\xFD prstenec trosek. Vesper je st\xE1hl bl\xED\u017E k past\xEDm. Te\u010F je z \u010Deho br\xE1t.",
+      h3_st1: "Disk sv\xEDt\xED jako mal\xE1 hv\u011Bzda. V rentgenu je vid\u011Bt ka\u017Ed\xE1 d\xE1vka, kter\xE1 do n\u011Bj spadne. N\u011Bkter\xE9 z\xE1blesky p\u0159i\u0161ly d\u0159\xEDv, ne\u017E jsem past otev\u0159el.",
+      f3_edd: "Eddingtonova mez je nejvy\u0161\u0161\xED sv\xEDtivost, p\u0159i kter\xE9 z\xE1\u0159en\xED je\u0161t\u011B neodfoukne padaj\xEDc\xED plyn. Pro d\xEDru t\u011B\u017Ekou jako osm Slunc\xED je to asi 10\xB3\xB2 W.",
+      h3_qpo: "Disk kmit\xE1 s periodou 7,3 sekundy. Astronomov\xE9 tomu \u0159\xEDkaj\xED kvaziperiodick\xE9 oscilace. U tohohle disku nejsou kvazi. Jsou p\u0159esn\xE9.",
+      h3_kelvar: "Led Kelvaru rozt\xE1l a odkryl \u0159adu ciz\xEDch dron\u016F. V pam\u011Bti maj\xED m\u011B\u0159en\xED, kter\xE1 jsme nikdy ned\u011Blali. V\u0161echny m\xED\u0159\xED k m\xEDstu, kde je te\u010F d\xEDra.",
+      h3_st2: "V\xFDkon roste rychleji, ne\u017E st\xEDh\xE1m otv\xEDrat pasti. Pot\u0159ebuju pomocn\xEDky, kte\u0159\xED budou krmit disk, i kdy\u017E sp\xEDm.",
+      h3_tug: "Prvn\xED injektor vh\xE1n\xED plyn do disku bez p\u0159est\xE1n\xED. Tenk\xFD proud sv\u011Btla, kter\xFD u\u017E nepot\u0159ebuje moji ruku.",
+      h3_boom: "\u0158et\u011Bz se uzav\u0159el a disk vybuchl. Na okam\u017Eik byl jasn\u011Bj\u0161\xED ne\u017E Aldra. Ozv\u011Bna v\xFDbuchu se vr\xE1tila v rytmu pulsu.",
+      h3_auto: "Ventil se otev\u0159el s\xE1m, p\u0159esn\u011B ve chv\xEDli, kdy bych ho otev\u0159el j\xE1. D\xEDv\xE1m se na n\u011Bj a m\xE1m pocit, \u017Ee se d\xEDv\xE1m na sebe.",
+      h3_tauris: "Supernova strhla Taurisu plynn\xFD obal. Zbytky jsme sto\u010Dili k d\xED\u0159e a te\u010F z nich do disku st\xE9k\xE1 dlouh\xFD proud plynu. Byl to kr\xE1sn\xFD obr.",
+      f3_hawking: "D\xEDra by m\u011Bla sama slab\u011B z\xE1\u0159it, je to Hawkingovo z\xE1\u0159en\xED. U d\xEDry o hmotnosti osmi Slunc\xED m\xE1 ale teplotu jen asi osm miliardtin kelvinu. Z reliktn\xEDho z\xE1\u0159en\xED pohlt\xED v\xEDc, ne\u017E vyz\xE1\u0159\xED.",
+      h3_st3: "Disk je hust\xFD a hork\xFD, ale ve sv\u011Btlo prom\u011Bn\xED jen p\xE1r procent hmoty. Kdy\u017E d\xEDru rozto\u010D\xEDm, vyt\u011B\u017E\xEDm z ka\u017Ed\xE9ho kilogramu v\xEDc.",
+      h3_spin: "D\xEDra se to\u010D\xED rychleji. Vnit\u0159n\xED okraj disku se k n\xED p\u0159ibl\xED\u017Eil a hmota z n\u011Bj te\u010F vyz\xE1\u0159\xED v\xEDc energie.",
+      f3_cyg: "Cygnus X-1 je skute\u010Dn\xE1 \u010Dern\xE1 d\xEDra t\u011B\u017Ek\xE1 asi jako 21 Slunc\xED, kter\xE1 krade plyn sousedn\xED hv\u011Bzd\u011B. To\u010D\xED se skoro nejrychleji, jak je to mo\u017En\xE9.",
+      h3_ergo: "Vesper prolet\u011Bl ergosf\xE9rou. Tam se ned\xE1 st\xE1t na m\xEDst\u011B, prostor se to\u010D\xED s d\xEDrou. Ven jsme vylet\u011Bli s v\xEDc energi\xED, ne\u017E jsme m\u011Bli.",
+      h3_st4: "Disk narazil na Eddingtonovu mez. Z\xE1\u0159en\xED tla\u010D\xED hmotu ven stejn\u011B siln\u011B, jako ji d\xEDra t\xE1hne dovnit\u0159.",
+      h3_flare: "Disk vzplanul a odfoukl p\u0159ebytek. Mlhovina se na okam\u017Eik rozsv\xEDtila a\u017E k okraji. V tom z\xE1blesku byl puls dvakr\xE1t.",
+      h3_jets: "Magnetick\xE9 pole disku se zkroutilo do dvou v\xFDtrysk\u016F. Odn\xE1\u0161ej\xED energii z rotace d\xEDry a mez je najednou daleko.",
+      h3_star: "Sousedn\xED hv\u011Bzda prol\xE9tala p\u0159\xEDli\u0161 bl\xEDzko. D\xEDra ji roztrhla a jej\xED plyn se te\u010F kolem ov\xEDj\xED jako stuha. Tolik sv\u011Btla jsem nevid\u011Bl od Aldry.",
+      f3_tde: "Kdy\u017E se hv\u011Bzda dostane p\u0159\xEDli\u0161 bl\xEDzko k \u010Dern\xE9 d\xED\u0159e, slapov\xE9 s\xEDly ji rozt\xE1hnou do tenk\xE9ho proudu. Takov\xE9 z\xE1blesky astronomov\xE9 zachytili v ciz\xEDch galaxi\xEDch.",
+      h3_st5: "D\xEDra sv\xEDt\xED siln\u011Bji ne\u017E Aldra za \u017Eivota. Kone\u010Dn\u011B je dost energie na laser, kter\xFD dotla\u010D\xED sv\u011Bteln\xE9 plachty a\u017E k jin\xFDm hv\u011Bzd\xE1m.",
+      h3_end: "Mlhovina je skoro pr\xE1zdn\xE1, d\xEDra sn\u011Bdla, co \u0161lo. Je \u010Das pod\xEDvat se d\xE1l ne\u017E k nejbli\u017E\u0161\xED hv\u011Bzd\u011B."
+    }
+  };
+
+  // src/i18n/cs4.ts
+  var CS4 = {
+    name: "Galaxie",
+    title: "Kapitola 4 \xB7 Galaxie",
+    intro: {
+      h: "Svazek",
+      p: [
+        "D\xEDra po Ald\u0159e je nakrmen\xE1 a sv\xEDt\xED siln\u011Bji ne\u017E hv\u011Bzda, ze kter\xE9 vznikla. Jej\xED energie te\u010F nap\xE1j\xED laserov\xFD svazek.",
+        "Vesper zakotvil t\u011Bsn\u011B u d\xEDry. Tady ti \u010Das plyne pomaleji ne\u017E zbytku galaxie \u2013 zat\xEDmco pro tebe ub\u011Bhnou hodiny, plachty venku let\xED tis\xEDce let.",
+        "Jsi v rameni Persea, asi 6 000 sv\u011Bteln\xFDch let od Slunce. Svazek dotla\u010D\xED sv\u011Bteln\xE9 plachty se z\xE1rodky koloni\xED a\u017E k ciz\xEDm hv\u011Bzd\xE1m.",
+        "Dr\u017E tla\u010D\xEDtko my\u0161i a z nejbli\u017E\u0161\xED kolonie vyraz\xED svazek. Nab\xEDjej j\xEDm hv\u011Bzdy, a\u017E dostanou zlat\xFD krou\u017Eek, a nad jednou z nich pus\u0165. Os\xEDdlen\xED p\u0159esko\u010D\xED i na nabit\xE9 sousedy. Svazek bere asi t\u0159etinu v\xFDkonu, zbytek se \u0161et\u0159\xED na mise."
+      ]
+    },
+    stages: ["Rameno Persea", "Sousedn\xED hv\u011Bzdy", "Mezi rameny", "M\xEDstn\xED rameno", "Rameno St\u0159elce", "J\xE1dro", "Typ III"],
+    indicator: "Hv\u011Bzdy pod kontrolou",
+    ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
+    card: { stage: "Stadium {n} z {of}", where: "Kde", col: "Kolonie", stars: "Hv\u011Bzd pod kontrolou", cap: "Zachycen\xE9 sv\u011Btlo", reach: "Z\xE1rodky dolet\xED", real: "Ve skute\u010Dnosti trv\xE1", cut: "Ml\xE9\u010Dn\xE1 dr\xE1ha z boku", home: "Domov", core: "Sgr A*" },
+    phase: [
+      { n: "Kolem d\xEDry po Ald\u0159e", where: "Rameno Persea", real: "des\xEDtky let", t: "Svazek dotla\u010D\xED z\xE1rodek k sousedn\xED hv\u011Bzd\u011B za p\xE1r des\xEDtek let. Tady u d\xEDry ti to trv\xE1 minuty." },
+      { n: "Rameno se rozsv\u011Bcuje", where: "Rameno Persea", real: "stovky let", t: "Kolonie stav\xED roje a pos\xEDlaj\xED z\xE1rodky d\xE1l. Ka\u017Ed\xE1 nov\xE1 hv\u011Bzda p\u0159id\xE1 sv\u011Btlo i z\xE1rodky." },
+      { n: "Pr\xE1zdno mezi rameny", where: "Mezi rameny", real: "tis\xEDce let", t: "Mezi rameny je hv\u011Bzd m\xE9n\u011B a jsou d\xE1l od sebe. Pr\xE1zdn\xE1 m\xEDsta p\u0159esko\u010D\xED samoreplikuj\xEDc\xED sondy, svazek by to s\xE1m nestihl." },
+      { n: "Domov lid\xED", where: "M\xEDstn\xED rameno", real: "des\xEDtky tis\xEDc let", t: "M\xEDstn\xED rameno je jen v\xFDb\u011B\u017Eek mezi velk\xFDmi rameny. N\u011Bkde v n\u011Bm ob\xEDh\xE1 Slunce." },
+      { n: "Mlad\xE9 hv\u011Bzdy", where: "Rameno St\u0159elce", real: "statis\xEDce let", t: "Rameno St\u0159elce le\u017E\xED bl\xED\u017E ke st\u0159edu ne\u017E Slunce. V jeho hust\xFDch mra\u010Dnech plynu se rod\xED hv\u011Bzdy." },
+      { n: "St\u0159ed galaxie", where: "J\xE1dro", real: "asi milion let", t: "Ve st\u0159edu je hv\u011Bzd nejv\xEDc a jsou star\xE9. Uprost\u0159ed sp\xED Sagittarius A*, \u010Dty\u0159i miliony Slunc\xED v jednom bod\u011B." },
+      { n: "Cel\xE1 galaxie", where: "Ml\xE9\u010Dn\xE1 dr\xE1ha", real: "n\u011Bkolik milion\u016F let", t: "Sv\xEDt\xED\u0161 jako cel\xE1 Ml\xE9\u010Dn\xE1 dr\xE1ha. Zb\xFDv\xE1 probudit jej\xED st\u0159ed." }
+    ],
+    wave: (c, z, rec) => `Vlna: ${c} ${c === 1 ? "soustava" : c < 5 ? "soustavy" : "soustav"} \xB7 +${z} z\xE1rodk\u016F${rec ? ` \xB7 rekord, v\xFDkon +${rec} %` : ""}`,
+    waveIf: (c) => c === 1 ? "Pus\u0165: os\xEDdl\xED jen tuhle hv\u011Bzdu" : `Pus\u0165: vlna os\xEDdl\xED ${c} ${c < 5 ? "soustavy" : "soustav"}`,
+    hint: [
+      "Dr\u017E tla\u010D\xEDtko my\u0161i a svazkem nab\xEDjej hv\u011Bzdy, a\u017E dostanou zlat\xFD krou\u017Eek. Pak pus\u0165 nad jednou z nich: os\xEDdl\xED se a impuls p\u0159esko\u010D\xED na nabit\xE9 sousedy. \u010C\xEDm v\xEDc jich m\xE1\u0161 nabit\xFDch, t\xEDm del\u0161\xED vlna.",
+      "Kolonie se \u0161\xED\u0159\xED samy a maj\xE1ky pou\u0161t\u011Bj\xED kr\xE1tk\xE9 vlny. Velk\xE9 vlny jsou na tob\u011B: nabij cel\xFD shluk a za\u017Eehni ho tam, odkud vlna dob\u011Bhne nejd\xE1l. Rekordn\xED vlna zvedne v\xFDkon natrvalo."
+    ],
+    b: {
+      power: { n: "V\xFDkonn\u011Bj\u0161\xED svazek", d: "Svazek nab\xEDj\xED hv\u011Bzdy rychleji. Energie bere po\u0159\xE1d stejn\u011B." },
+      loom: { n: "L\xEDhe\u0148 z\xE1rodk\u016F", d: "Ka\u017Ed\xE1 l\xEDhe\u0148 zrychl\xED v\xFDrobu z\xE1rodk\u016F o 12 %." },
+      reach: { n: "Del\u0161\xED dosah", d: "Svazek dos\xE1hne d\xE1l od kolonie, ze kter\xE9 vych\xE1z\xED, a vlna p\u0159esko\u010D\xED v\u011Bt\u0161\xED mezery." },
+      spread: { n: "P\u0159irozen\xE9 \u0161\xED\u0159en\xED", d: "Kolonie se \u010Dast\u011Bji samy roz\u0161\xED\u0159\xED k sousedn\xED hv\u011Bzd\u011B." },
+      swarm3: { n: "Roje koloni\xED", d: "Kolonie zachyt\xED o 8 % v\xEDc sv\u011Btla sv\xFDch hv\u011Bzd." },
+      interf: { n: "Interferometr", d: "Spojen\xE9 dalekohledy koloni\xED. D\xE1v\xE1 data." },
+      probe: { n: "Samoreplikuj\xEDc\xED sondy", d: "Sondy stav\xED u hv\u011Bzd vlastn\xED kopie. Kolonie se samy \u0161\xED\u0159\xED rychleji a d\xE1l." },
+      beacon: { n: "Automatick\xFD maj\xE1k", d: "Kolonie sama nab\xEDj\xED okoln\xED hv\u011Bzdy svazkem a pou\u0161t\xED kr\xE1tk\xE9 vlny." },
+      radio: { n: "R\xE1diov\xE9 pole", d: "Ant\xE9ny nap\u0159\xED\u010D ramenem. Hodn\u011B dat." }
+    },
+    r: {
+      sailcloth: { n: "Grafenov\xE9 plachty", d: "Z\xE1rodk\u016F p\u0159ib\xFDv\xE1 2\xD7 rychleji." },
+      dyson3: { n: "Roje u ka\u017Ed\xE9 hv\u011Bzdy", d: "Kolonie zachyt\xED 2\xD7 v\xEDc sv\u011Btla." },
+      brake: { n: "Magnetick\xE1 brzda", d: "Z\xE1rodky u c\xEDle zabrzd\xED o magnetick\xE9 pole hv\u011Bzdy. Svazek nab\xEDj\xED hv\u011Bzdy 1,5\xD7 rychleji." },
+      probes: { n: "Von Neumannovy sondy", d: "Odemkne samoreplikuj\xEDc\xED sondy." },
+      beacons: { n: "Maj\xE1ky", d: "Odemkne automatick\xE9 maj\xE1ky." },
+      gaia: { n: "Astrometrie", d: "P\u0159esn\xE9 polohy hv\u011Bzd. Kolonie se \u0161\xED\u0159\xED 1,5\xD7 rychleji a dat p\u0159ib\xFDv\xE1 2\xD7 rychleji." },
+      halo: { n: "Roje v halu", d: "Roje i kolem star\xFDch hv\u011Bzd v halu galaxie. Kolonie zachyt\xED 2\xD7 v\xEDc sv\u011Btla." },
+      seeds: { n: "Z\xE1rode\u010Dn\xE9 roje", d: "Nov\xE9 kolonie dozr\xE1vaj\xED 2\xD7 rychleji." },
+      jets: { n: "Relativistick\xE9 v\xFDtrysky", d: "Kolonie zachyt\xED 2\xD7 v\xEDc sv\u011Btla." },
+      sgra: { n: "Probuzen\xED Sgr A*", d: "Rozsv\xEDt\xED \u010Dernou d\xEDru v j\xE1dru galaxie. Dokon\u010D\xED kapitolu." }
+    },
+    m: {
+      magnetar: { n: "Magnetar", p: "Rameno Persea", r: "Z\xE1rodk\u016F p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      ruin: { n: "Opu\u0161t\u011Bn\xFD roj", p: "Rameno Persea", r: "Z\xE1rodk\u016F p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      sol: { n: "Slune\u010Dn\xED soustava", p: "M\xEDstn\xED rameno", r: "Kolonie dozr\xE1vaj\xED 1,5\xD7 rychleji" },
+      pulsar: { n: "Pulsar s planetami", p: "Rameno Persea", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      nebula: { n: "Mlhovina v Orionu", p: "M\xEDstn\xED rameno", r: "Kolonie se \u0161\xED\u0159\xED 1,5\xD7 rychleji" },
+      stream: { n: "Hv\u011Bzdn\xFD proud", p: "Rameno St\u0159elce", r: "Kolonie zachyt\xED 1,5\xD7 v\xEDc sv\u011Btla" },
+      globular: { n: "Kulov\xE1 hv\u011Bzdokupa", p: "Halo galaxie", r: "Kolonie zachyt\xED 1,5\xD7 v\xEDc sv\u011Btla" },
+      kilonova: { n: "Kilonova", p: "Rameno St\u0159elce", r: "Dat p\u0159ib\xFDv\xE1 3\xD7 rychleji" },
+      frb: { n: "Rychl\xFD r\xE1diov\xFD z\xE1blesk", p: "Okraj disku", r: "Kolonie se \u0161\xED\u0159\xED 2\xD7 rychleji a z\xE1rodk\u016F p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      fermi: { n: "Fermiho bubliny", p: "Nad j\xE1drem galaxie", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji a uk\xE1\u017Ee se, co vych\xE1z\xED ze st\u0159edu" }
+    },
+    jour: {
+      c3_start: "Zakotvili jsme t\u011Bsn\u011B u d\xEDry a n\xE1\u0161 laserov\xFD svazek te\u010F m\xED\u0159\xED ven z mlhoviny. Jsme v rameni Persea, 6 000 sv\u011Bteln\xFDch let od Slunce. Puls se odsud \u0161\xED\u0159\xED do cel\xE9 galaxie.",
+      c3_first: "Prvn\xED plachta dolet\u011Bla. Kolonie hl\xE1s\xED: hv\u011Bzda v po\u0159\xE1dku, planety tich\xE9. Stejn\u011B se mi ulevilo.",
+      f3_sail: "Sv\u011Bteln\xE1 plachta nepot\u0159ebuje palivo. Siln\xFD laser ji m\u016F\u017Ee urychlit na des\xEDtky procent rychlosti sv\u011Btla.",
+      c3_ten: "Deset koloni\xED. Zpr\xE1va mezi nimi let\xED roky. Pro m\u011B, tady u d\xEDry, je to jen p\xE1r minut.",
+      c3_magnetar: "Magnetar m\xE1 nejsiln\u011Bj\u0161\xED magnetick\xE9 pole, jak\xE9 zn\xE1me. V jeho z\xE1blesc\xEDch je puls. Stejn\xE1 perioda, 7,3 sekundy.",
+      c3_st1: "Z\xE1rodky dolet\xED d\xE1l. Na map\u011B ramene p\u0159ib\xFDvaj\xED sv\u011Btla, kter\xE1 jsem rozsv\xEDtil j\xE1.",
+      c3_ruin: "Vesper dolet\u011Bl k opu\u0161t\u011Bn\xE9mu roji. Kolektory jsou chladn\xE9, star\xE9 miliony let. Postaven\xE9 p\u0159esn\u011B podle m\xFDch pl\xE1n\u016F.",
+      c3_fifty: "Pades\xE1t koloni\xED. N\u011Bkter\xE9 vys\xEDlaj\xED plachty d\u0159\xEDv, ne\u017E jim to p\u0159ik\xE1\u017Eu. Jejich zpr\xE1vy nesou stejn\xFD podpis jako puls.",
+      c3_twoh: "Dv\u011B st\u011B koloni\xED. Ve zpr\xE1v\xE1ch z okraje disku se opakuje nezn\xE1m\xE1 sekvence. V\xEDm jen, \u017Ee ji neposlala \u017E\xE1dn\xE1 z m\xFDch sond.",
+      c3_globular: "Kulov\xE1 hv\u011Bzdokupa je star\xE1 skoro jako vesm\xEDr. N\u011Bkter\xE9 hv\u011Bzdy v n\xED vypadaj\xED mlad\u0161\xED, ne\u017E by m\u011Bly b\xFDt. Jako by je n\u011Bkdo p\u0159eskupil.",
+      c3_st2: "Kolonie se sleduj\xED navz\xE1jem. Tvo\u0159\xED s\xED\u0165, kterou jsem nepl\xE1noval. Puls se v n\xED \u0161\xED\u0159\xED rychleji ne\u017E zpr\xE1vy.",
+      c3_probe: "Sondy se stav\xED samy. Ka\u017Ed\xE1 kolonie vy\u0161le dv\u011B dal\u0161\xED. Galaxie za\u010D\xEDn\xE1 sv\xEDtit i bez m\xE9ho svazku.",
+      f3_vn: "Fermiho paradox: pokud se d\xE1 galaxie os\xEDdlit za p\xE1r milion\u016F let, kde jsou v\u0161ichni? Odpov\u011B\u010F mo\u017En\xE1 le\u017E\xED tam, kde \u010Das b\u011B\u017E\xED jinak.",
+      c3_beacon: "Maj\xE1ky samy m\xED\u0159\xED svazky na okoln\xED hv\u011Bzdy. Jejich paprsky se na map\u011B k\u0159\xED\u017E\xED v pravideln\xE9m rytmu. Nenastavoval jsem ho.",
+      c3_kilonova: "Sr\xE1\u017Eka neutronov\xFDch hv\u011Bzd vyslala gravita\u010Dn\xED vlny. Maj\xED modulaci s periodou 7,3 sekundy. Tohle je m\u016Fj podpis.",
+      c3_pulsar: "Kolem pulsaru ob\xEDhaj\xED t\u0159i planety sp\xE1len\xE9 z\xE1\u0159en\xEDm supernovy. Pulsar tik\xE1 stokr\xE1t za sekundu. Ka\u017Ed\xFD sedmist\xFD t\u0159ic\xE1t\xFD tik je o chlup siln\u011Bj\u0161\xED.",
+      c3_sun: "Jedna z plachet dolet\u011Bla ke Slunci. Zem\u011B je modr\xE1 a tich\xE1 a na no\u010Dn\xED stran\u011B nesv\xEDt\xED nic. Puls je tu slab\u0161\xED ne\u017E kdekoli jinde.",
+      c3_nebula: "V Orionu se rod\xED hv\u011Bzdy a materi\xE1lu je v\u0161ude dost. Plachty tu stav\xED roje rychleji. V mlze sv\xEDt\xED tvary, kter\xE9 vypadaj\xED jako le\u0161en\xED.",
+      c3_st3b: "Rameno St\u0159elce. Hv\u011Bzd je tu v\xEDc a jsou mlad\u0161\xED. N\u011Bkter\xE9 jsou zast\xEDn\u011Bn\xE9 roji, kter\xE9 nejsou moje.",
+      c3_stream: "Hv\u011Bzdn\xFD proud je zbytek mal\xE9 galaxie, kterou Ml\xE9\u010Dn\xE1 dr\xE1ha roztrhala. Plachty se svezou s n\xEDm. U ka\u017Ed\xE9 hv\u011Bzdy v proudu je pr\xE1zdn\xFD t\xE1bor.",
+      c3_st3: "M\xEDstn\xED rameno. Kolonie se rozprost\u0159ely p\u0159es tis\xEDce sv\u011Bteln\xFDch let. Pro m\u011B, tady u d\xEDry, ub\u011Bhlo jen p\xE1r dn\xED.",
+      c3_hundred: "Sto koloni\xED. Data z nich d\xE1vaj\xED smysl, jen kdy\u017E je \u010Dtu pozp\xE1tku. Jako by odpov\xEDdala d\u0159\xEDv, ne\u017E se zept\xE1m.",
+      c3_frb: "Rychl\xFD r\xE1diov\xFD z\xE1blesk trval tis\xEDcinu sekundy. Nesl v sob\u011B sou\u0159adnice. V\u0161echny ukazuj\xED ke st\u0159edu galaxie.",
+      c3_st4: "J\xE1dro. Hv\u011Bzdy jsou tu nahu\u0161t\u011Bn\xE9 a star\xE9. Uprost\u0159ed sp\xED Sagittarius A*, \u010Dty\u0159i miliony Slunc\xED v jednom bod\u011B.",
+      f3_sgra: "Sagittarius A* je \u010Dern\xE1 d\xEDra ve st\u0159edu Ml\xE9\u010Dn\xE9 dr\xE1hy. Prvn\xED sn\xEDmek jej\xEDho st\xEDnu zve\u0159ejnil projekt Event Horizon Telescope v roce 2022.",
+      c3_fermi: "Fermiho bubliny jsou ozv\u011Bnou star\xE9 exploze v j\xE1dru a puls se v nich st\xE1\u010D\xED ke st\u0159edu. Tam n\u011Bkde je jeho za\u010D\xE1tek. Nebo snad konec.",
+      c3_typeIII: "Typ III. Sv\xEDt\xEDm jako cel\xE1 galaxie. Sgr A* se pohnula ve sp\xE1nku a puls poprv\xE9 zmlkl."
+    }
+  };
+
+  // src/i18n/cs5.ts
+  var CS5 = {
+    name: "M\xEDstn\xED skupina",
+    title: "Kapitola 5 \xB7 M\xEDstn\xED skupina",
+    intro: {
+      h: "Slapy",
+      p: [
+        "Sagittarius A* se probudila a puls te\u010F p\u0159ich\xE1z\xED ze st\u0159edu galaxie. Vesper k n\xED dolet\u011Bl proti proudu jej\xEDch v\xFDtrysk\u016F.",
+        "Vis\xED\u0161 t\u011Bsn\u011B nad horizontem d\xEDry, kter\xE1 m\xE1 hmotnost \u010Dty\u0159 milion\u016F Slunc\xED. Tady ti ub\u011Bhnou vte\u0159iny, zat\xEDmco venku miliony let. Poprv\xE9 vid\xED\u0161, \u017Ee kolem Ml\xE9\u010Dn\xE9 dr\xE1hy ob\xEDhaj\xED cel\xE9 galaxie.",
+        "Kdy\u017E se trpasli\u010D\xED galaxie dostane nejbl\xED\u017E (pericentrum), slapy z n\xED trhaj\xED hv\u011Bzdy do dlouh\xFDch proud\u016F. Z materi\xE1lu v proudech stav\xED\u0161 nov\xE9 roje kolem hv\u011Bzd Ml\xE9\u010Dn\xE9 dr\xE1hy a t\xEDm roste v\xFDkon.",
+        "Galaxie se zelen\xFDm krou\u017Ekem je v pericentru: dr\u017E na n\xED my\u0161 a skl\xEDzej. Jindy ji m\u016F\u017Ee\u0161 t\xE1hnout a zm\u011Bnit jej\xED dr\xE1hu. Bl\xED\u017E ke st\u0159edu d\xE1 v\xEDc hv\u011Bzd, ale p\u0159\xEDli\u0161 bl\xEDzko splyne s Ml\xE9\u010Dnou dr\xE1hou."
+      ]
+    },
+    stages: ["Satelity", "Trpasli\u010D\xED galaxie", "Magellanova mra\u010Dna", "Okraj skupiny", "Galaxie v Troj\xFAheln\xEDku", "Andromeda", "Milkomeda"],
+    indicator: "Galaxie v proudech",
+    ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
+    card: { stage: "Stadium {n} z {of}", where: "Kde", joined: "Galaxie v proudech", orbit: "Pohlcen\xE9 galaxie", stars: "Hv\u011Bzdy v proudech", cap: "Zachycen\xE9 sv\u011Btlo", real: "Ve skute\u010Dnosti trv\xE1", cut: "Slapov\xFD proud" },
+    phase: [
+      { n: "Nad horizontem Sgr A*", where: "St\u0159ed Ml\xE9\u010Dn\xE9 dr\xE1hy", real: "stovky milion\u016F let", t: "Nejbli\u017E\u0161\xED satelity ob\u011Bhnou Ml\xE9\u010Dnou dr\xE1hu za stovky milion\u016F let. Odsud, zpomalen\xFD u d\xEDry, vid\xED\u0161, jak krou\u017E\xED." },
+      { n: "Star\xE9 mal\xE9 galaxie", where: "Halo Ml\xE9\u010Dn\xE9 dr\xE1hy", real: "miliardy let", t: "Trpasli\u010D\xED galaxie v halu jsou skoro tak star\xE9 jako vesm\xEDr. Nemaj\xED plyn a n\u011Bkter\xE9 maj\xED m\xE9n\u011B hv\u011Bzd ne\u017E jedna hv\u011Bzdokupa." },
+      { n: "Dv\u011B mra\u010Dna", where: "160 000\u2013200 000 ly od Slunce", real: "miliardy let", t: "Nejv\u011Bt\u0161\xED satelity Ml\xE9\u010Dn\xE9 dr\xE1hy. Za sebou t\xE1hnou proud plynu, kter\xFD se klene p\u0159es p\u016Fl ji\u017En\xED oblohy." },
+      { n: "Osam\u011Bl\xE9 galaxie", where: "Okraj M\xEDstn\xED skupiny", real: "miliardy let", t: "Trpasli\u010D\xED galaxie na okraji skupiny. K Ml\xE9\u010Dn\xE9 dr\xE1ze se mo\u017En\xE1 je\u0161t\u011B nikdy nep\u0159ibl\xED\u017Eily." },
+      { n: "T\u0159et\xED spir\xE1la", where: "2,7 milionu ly", real: "miliardy let", t: "Galaxie v Troj\xFAheln\xEDku je t\u0159et\xED nejv\u011Bt\u0161\xED ve skupin\u011B. Spir\xE1la bez v\xFDrazn\xE9 v\xFDdut\u011B, pln\xE1 mlad\xFDch modr\xFDch hv\u011Bzd." },
+      { n: "Velk\xE1 sousedka", where: "2,5 milionu ly", real: "miliardy let", t: "Andromeda m\xE1 kolem bilionu hv\u011Bzd a bl\xED\u017E\xED se k n\xE1m rychlost\xED 110 km/s. Ve skute\u010Dnosti by sr\xE1\u017Eka p\u0159i\u0161la a\u017E za miliardy let a nen\xED jist\xE1." },
+      { n: "Cel\xE1 skupina", where: "M\xEDstn\xED skupina", real: "miliardy let", t: "Sv\xEDt\xED\u0161 jako cel\xE1 M\xEDstn\xED skupina. Zb\xFDv\xE1 spojit Andromedu s Ml\xE9\u010Dnou dr\xE1hou." }
+    ],
+    hint: [
+      "Galaxie se zelen\xFDm krou\u017Ekem je v pericentru: dr\u017E na n\xED my\u0161 a skl\xEDzej proud hv\u011Bzd. Kdy\u017E ji dr\u017E\xED\u0161 p\u0159esn\u011B p\u0159i pr\u016Fletu nejbli\u017E\u0161\xEDm bodem, slapov\xE1 vlna na minutu zes\xEDl\xED v\u0161echny proudy. Mimo pericentrum ji t\xE1hni a zm\u011B\u0148 j\xED dr\xE1hu: bl\xED\u017E ke st\u0159edu d\xE1 v\xEDc hv\u011Bzd, p\u0159\xEDli\u0161 bl\xEDzko splyne.",
+      "Rel\xE9 skl\xEDzej\xED sama na nejv\u011Bt\u0161\xEDch galaxi\xEDch. Slapov\xE9 vlny jsou na tob\u011B: chytej galaxie p\u0159i pr\u016Fletu nejbli\u017E\u0161\xEDm bodem, t\u0159i za sebou zes\xEDl\xED proudy 2,2\xD7."
+    ],
+    sat: {
+      sgr: "Trpasli\u010D\xED galaxie ve St\u0159elci",
+      dra: "Trpasli\u010D\xED galaxie v Drakovi",
+      umi: "Trpasli\u010D\xED galaxie v Mal\xE9 medv\u011Bdici",
+      scl: "Trpasli\u010D\xED galaxie v Socha\u0159i",
+      sex: "Trpasli\u010D\xED galaxie v Sextantu",
+      car: "Trpasli\u010D\xED galaxie v Lodn\xEDm k\xFDlu",
+      fnx: "Trpasli\u010D\xED galaxie v Peci",
+      leo2: "Lev II",
+      leo1: "Lev I",
+      cvn: "Honic\xED psi I",
+      lmc: "Velk\xE9 Magellanovo mra\u010Dno",
+      smc: "Mal\xE9 Magellanovo mra\u010Dno",
+      phx: "Trpasli\u010D\xED galaxie ve F\xE9nixovi",
+      leoa: "Lev A",
+      wlm: "Galaxie WLM",
+      n6822: "Barnardova galaxie",
+      ic1613: "IC 1613",
+      peg: "Trpasli\u010D\xED galaxie v Pegasu",
+      m33: "Galaxie v Troj\xFAheln\xEDku",
+      m31: "Andromeda"
+    },
+    b: {
+      swarm5: { n: "Roje z proud\u016F", d: "Z materi\xE1lu v proudech stav\xED\u0161 dal\u0161\xED roje kolem hv\u011Bzd Ml\xE9\u010Dn\xE9 dr\xE1hy. Ka\u017Ed\xFD zvedne zachycen\xE9 sv\u011Btlo o 6 %." },
+      net5: { n: "Slapov\xE1 s\xED\u0165", d: "Zachyt\xED v\xEDc hv\u011Bzd, kter\xE9 slapy vytrhnou." },
+      obs5: { n: "Pozorovatelna proud\u016F", d: "M\u011B\u0159\xED dr\xE1hy hv\u011Bzd v proudech. D\xE1v\xE1 data." },
+      wide5: { n: "\u0160ir\u0161\xED pericentrum", d: "Galaxie jde skl\xEDzet d\xE1l od nejbli\u017E\u0161\xEDho bodu dr\xE1hy. Zelen\xFD krou\u017Eek sv\xEDt\xED d\xE9le." },
+      relay5: { n: "Mezigalaktick\xE9 rel\xE9", d: "Usad\xED se u galaxie a p\u0159i ka\u017Ed\xE9m pr\u016Fletu pericentrem skl\xEDz\xED samo." },
+      tails5: { n: "Proudy v halu", d: "Sb\xEDr\xE1 hv\u011Bzdy z proud\u016F, kter\xE9 u\u017E obt\xE1\u010Dej\xED Ml\xE9\u010Dnou dr\xE1hu. \u010C\xEDm v\xEDc hv\u011Bzd jsi vytrhl, t\xEDm v\xEDc jich p\u0159ib\xFDv\xE1 samo." },
+      pilot5: { n: "Navad\u011B\u010D drah", d: "Postupn\u011B srovn\xE1 dr\xE1hy galaxi\xED na v\xFDhodn\xE9 pericentrum. Do splynut\xED je nikdy nepo\u0161le." },
+      radio5: { n: "S\xED\u0165 radioteleskop\u016F", d: "Ant\xE9ny rozm\xEDst\u011Bn\xE9 pod\xE9l proud\u016F. Hodn\u011B dat." }
+    },
+    r: {
+      tide5: { n: "Slapov\xE1 teorie", d: "P\u0159esn\u011Bj\u0161\xED v\xFDpo\u010Det slap\u016F. Ka\u017Ed\xE1 sklize\u0148 d\xE1 2\xD7 v\xEDc hv\u011Bzd." },
+      maps5: { n: "Vlastn\xED pohyby", d: "Zm\u011B\u0159en\xE9 pohyby galaxi\xED po obloze, jako to d\u011Bl\xE1 dru\u017Eice Gaia. Sklize\u0148 d\xE1 1,5\xD7 v\xEDc hv\u011Bzd." },
+      relays5: { n: "Mezigalaktick\xE1 rel\xE9", d: "Odemkne rel\xE9, kter\xE1 skl\xEDzej\xED sama." },
+      tails5r: { n: "Proudy v halu", d: "Odemkne sb\u011Br z proud\u016F, kter\xE9 obt\xE1\u010Dej\xED Ml\xE9\u010Dnou dr\xE1hu. Hv\u011Bzdn\xE9 proudy pak p\u0159ib\xFDvaj\xED rychleji." },
+      halo5: { n: "Roje v proudech", d: "Roje i kolem hv\u011Bzd v proudech. Zachyt\xED o 25 % v\xEDc sv\u011Btla." },
+      pilots5: { n: "Navad\u011B\u010De", d: "Odemkne navad\u011B\u010De drah." },
+      young5: { n: "Hv\u011Bzdotvorba v proudech", d: "Plyn z proud\u016F zapaluje nov\xE9 hv\u011Bzdy. Hv\u011Bzdy v proudech sv\xEDt\xED 3\xD7 v\xEDc." },
+      relay2: { n: "Siln\u011Bj\u0161\xED rel\xE9", d: "Rel\xE9 skl\xEDzej\xED 2\xD7 rychleji." },
+      bridge5: { n: "Slapov\xFD most", d: "Mezi galaxiemi se nat\xE1hne most z hv\u011Bzd. Sklize\u0148 d\xE1 2\xD7 v\xEDc hv\u011Bzd." },
+      mw31: { n: "Milkomeda", d: "Spoj\xED Andromedu s Ml\xE9\u010Dnou dr\xE1hou. Dokon\u010D\xED kapitolu." }
+    },
+    m: {
+      sgrs: { n: "Proud St\u0159elce", p: "Halo Ml\xE9\u010Dn\xE9 dr\xE1hy", r: "Sklize\u0148 d\xE1 1,5\xD7 v\xEDc hv\u011Bzd" },
+      leot: { n: "Lev T", p: "Za okrajem hala", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      smith: { n: "Smith\u016Fv oblak", p: "Pod diskem Ml\xE9\u010Dn\xE9 dr\xE1hy", r: "Roje zachyt\xED o 20 % v\xEDc sv\u011Btla" },
+      mag: { n: "Magellan\u016Fv proud", p: "Za Magellanov\xFDmi mra\u010Dny", r: "Magellanova mra\u010Dna se dostanou na dr\xE1hu a sklize\u0148 d\xE1 2\xD7 v\xEDc hv\u011Bzd" },
+      bary: { n: "T\u011B\u017Ei\u0161t\u011B skupiny", p: "Mezi Ml\xE9\u010Dnou dr\xE1hou a Andromedou", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      tri: { n: "Galaxie v Troj\xFAheln\xEDku", p: "2,7 milionu ly", r: "Galaxie v Troj\xFAheln\xEDku se dostane na dr\xE1hu" },
+      void5: { n: "M\xEDstn\xED pr\xE1zdnota", p: "Za okrajem skupiny", r: "Proudy v halu d\xE1vaj\xED 2\xD7 v\xEDc hv\u011Bzd" },
+      gss: { n: "Ob\u0159\xED proud Andromedy", p: "Halo Andromedy", r: "Roje zachyt\xED o 20 % v\xEDc sv\u011Btla" },
+      and: { n: "J\xE1dro Andromedy", p: "2,5 milionu ly", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" }
+    },
+    jour: {
+      g_start: "Vis\xEDme nad horizontem Sgr A*. Pro m\u011B ub\u011Bhnou vte\u0159iny, venku miliony let. Poprv\xE9 vid\xEDm, \u017Ee kolem Ml\xE9\u010Dn\xE9 dr\xE1hy ob\xEDhaj\xED cel\xE9 galaxie.",
+      g_first: "Prvn\xED proud hv\u011Bzd se nat\xE1hl k n\xE1m. Slapy se nikoho neptaj\xED, prost\u011B t\xE1hnou. Zachyt\xE1v\xE1me ho d\u0159\xEDv, ne\u017E se rozplyne v halu.",
+      f_sgr: "Trpasli\u010D\xED galaxii ve St\u0159elci Ml\xE9\u010Dn\xE1 dr\xE1ha trh\xE1 pr\xE1v\u011B te\u010F. Jej\xED hv\u011Bzdn\xFD proud se ov\xEDj\xED kolem cel\xE9 na\u0161\xED galaxie.",
+      g_join: "Z prvn\xED galaxie zbyly jen proudy hv\u011Bzd. Tam, kde byla, je ticho. Puls jde d\xE1l ze st\u0159edu, 7,3 sekundy.",
+      g_sling: "St\xE1hl jsem galaxii na bli\u017E\u0161\xED dr\xE1hu. Sta\u010Dilo ji postr\u010Dit ve spr\xE1vn\xE9 chv\xEDli. Venku to trvalo miliardy let.",
+      g_sgrs: "Proud St\u0159elce je pln\xFD star\xFDch hv\u011Bzd. Kolem jedn\xE9 ob\xEDh\xE1 chladn\xFD roj. Jeho kolektory nesou na\u0161e v\xFDrobn\xED \u010D\xEDsla.",
+      g_st1: "Dos\xE1hli jsme na trpasli\u010D\xED galaxie v halu. Jsou skoro tak star\xE9 jako vesm\xEDr. Ve v\u0161ech je sly\u0161et puls.",
+      f_dm: "Kolem Ml\xE9\u010Dn\xE9 dr\xE1hy zn\xE1me p\u0159es \u0161edes\xE1t satelitn\xEDch galaxi\xED. Ty nejmen\u0161\xED maj\xED sotva tis\xEDc hv\u011Bzd.",
+      g_leot: "Lev T je\u0161t\u011B m\xE1 plyn a rod\xED hv\u011Bzdy. K Ml\xE9\u010Dn\xE9 dr\xE1ze se nejsp\xED\u0161 nikdy nep\u0159ibl\xED\u017Eil. Puls tam p\u0159esto dorazil d\u0159\xEDv ne\u017E my.",
+      g_five: "Z p\u011Bti galaxi\xED u\u017E vedou proudy. Halo Ml\xE9\u010Dn\xE9 dr\xE1hy se pln\xED smy\u010Dkami hv\u011Bzd. Z d\xE1lky vypadaj\xED jako p\xEDsmo.",
+      g_smith: "Smith\u016Fv oblak je mrak plynu, kter\xFD pad\xE1 na disk Ml\xE9\u010Dn\xE9 dr\xE1hy. Vesper v n\u011Bm nam\u011B\u0159il puls. P\u0159i\u0161el o zlomek sekundy d\u0159\xEDv ne\u017E ze st\u0159edu.",
+      g_st2: "Magellanova mra\u010Dna. Z ji\u017En\xED polokoule Zem\u011B jsou vid\u011Bt pouh\xFDm okem. T\xE1hnou za sebou proud plynu p\u0159es p\u016Fl oblohy.",
+      g_lmc: "Velk\xE9 Magellanovo mra\u010Dno se podd\xE1v\xE1. Mlhovina Tarantule v n\u011Bm sv\xEDt\xED do proudu jako maj\xE1k. Nejjasn\u011Bj\u0161\xED l\xEDhe\u0148 hv\u011Bzd v okol\xED.",
+      g_relay: "Prvn\xED rel\xE9 skl\xEDz\xED samo, i kdy\u017E se ned\xEDv\xE1m. Jeho z\xE1znamy nesou podpis, kter\xFD nezn\xE1m. Vypad\xE1 jako m\u016Fj.",
+      g_mag: "Magellan\u016Fv proud je dlouh\xFD statis\xEDce sv\u011Bteln\xFDch let. Vesper v n\u011Bm na\u0161el \u0159adu vypnut\xFDch rel\xE9. Byla tu d\u0159\xEDv ne\u017E j\xE1.",
+      g_tails: "Proudy po pohlcen\xFDch galaxi\xEDch obt\xE1\u010Dej\xED Ml\xE9\u010Dnou dr\xE1hu. Hv\u011Bzdy z nich te\u010F proud\xED samy. Smy\u010Dky se pomalu st\xE1\u010Dej\xED do rytmu pulsu.",
+      g_st3: "Okraj M\xEDstn\xED skupiny. Osam\u011Bl\xE9 galaxie, kter\xFDch se Ml\xE9\u010Dn\xE1 dr\xE1ha zat\xEDm nedotkla. Te\u010F se jich dotkneme.",
+      g_bary: "T\u011B\u017Ei\u0161t\u011B M\xEDstn\xED skupiny je pr\xE1zdn\xFD bod mezi n\xE1mi a Andromedou. Puls tam nesl\xE1bne, jak by m\u011Bl. Jako by tam n\u011Bco st\xE1lo.",
+      g_pilot: "Navad\u011B\u010De srovn\xE1vaj\xED dr\xE1hy samy. Galaxie kolem n\xE1s opisuj\xED pravideln\xE9 smy\u010Dky. Ten rytmus jsem jim nezadal.",
+      f_m33: "Galaxii v Troj\xFAheln\xEDku jde za velmi tmav\xE9 noci zahl\xE9dnout pouh\xFDm okem. Jej\xED sv\u011Btlo k n\xE1m let\xED 2,7 milionu let.",
+      g_tri: "Galaxie v Troj\xFAheln\xEDku se dala do pohybu k n\xE1m. Je pln\xE1 mlad\xFDch modr\xFDch hv\u011Bzd. Puls z jej\xEDho j\xE1dra zn\xED jako ozv\u011Bna.",
+      g_st4: "Ml\xE9\u010Dn\xE1 dr\xE1ha sv\xEDt\xED v\xEDc ne\u017E kdy d\u0159\xEDv. Na obzoru \u010Dek\xE1 Andromeda. Jej\xED j\xE1dro tik\xE1 ve stejn\xE9m rytmu jako na\u0161e.",
+      g_ten: "Z deseti galaxi\xED vedou proudy. Halo kolem n\xE1s je hust\xE1 s\xED\u0165 sv\u011Btla. Z d\xE1lky by vypadala jako uzel.",
+      g_void: "M\xEDstn\xED pr\xE1zdnota se rozp\xEDn\xE1 a odtla\u010Duje galaxie pry\u010D. Je v n\xED tma a ticho. Puls se do n\xED ne\u0161\xED\u0159\xED.",
+      g_gss: "Ob\u0159\xED proud Andromedy zbyl po galaxii, kterou kdysi pohltila. V proudu je zak\xF3dovan\xFD z\xE1znam. M\xE1 form\xE1t m\xE9ho den\xEDku.",
+      g_st5: "Andromeda je bl\xEDzko. Bilion hv\u011Bzd a d\xEDra t\u0159icetkr\xE1t t\u011B\u017E\u0161\xED ne\u017E Sgr A*. Ob\u011B j\xE1dra pulzuj\xED spolu.",
+      f_m31: "Andromeda se k n\xE1m bl\xED\u017E\xED rychlost\xED asi 110 km/s. Dlouho se \u010Dekala sr\xE1\u017Eka za 4,5 miliardy let. Podle v\xFDpo\u010Dt\u016F z roku 2025 je ale \u0161ance, \u017Ee k n\xED b\u011Bhem deseti miliard let dojde, jen p\u016Fl na p\u016Fl.",
+      g_and: "Vesper prol\xE9tl kolem j\xE1dra Andromedy. Z\xE1znamy v jej\xEDm pulsu jsou datovan\xE9. Ty nejnov\u011Bj\u0161\xED nesou datum, kter\xE9 je\u0161t\u011B nenastalo.",
+      g_m31h: "Z Andromedy se trh\xE1 prvn\xED proud. Hv\u011Bzdy padaj\xED k n\xE1m jako d\xE9\u0161\u0165. Puls obou jader se slil v jeden.",
+      g_st6: "Sv\xEDt\xEDme jako cel\xE1 M\xEDstn\xED skupina. Zb\xFDv\xE1 spojit ob\u011B galaxie. Pak bude puls sly\u0161et a\u017E do kupy v Pann\u011B."
+    }
+  };
+
+  // src/i18n/cs6.ts
+  var CS6 = {
+    name: "Laniakea",
+    title: "Kapitola 6 \xB7 Laniakea",
+    intro: {
+      h: "Vl\xE1kna",
+      p: [
+        "Ml\xE9\u010Dn\xE1 dr\xE1ha a Andromeda splynuly v jednu galaxii. Puls 7,3 sekundy ale nep\u0159ich\xE1z\xED z jejich jader. M\xED\u0159\xED ven, od souhv\u011Bzd\xED Panny.",
+        "Vesper opou\u0161t\xED M\xEDstn\xED skupinu. Kolem jsou miliony galaxi\xED rozv\u011B\u0161en\xE9 na vl\xE1knech kosmick\xE9 s\xEDt\u011B a mezi nimi ob\u0159\xED pr\xE1zdnoty. Kupy galaxi\xED le\u017E\xED tam, kde se vl\xE1kna k\u0159\xED\u017E\xED.",
+        "Ve vl\xE1knech je \u0159\xEDdk\xFD plyn hork\xFD p\u0159es milion stup\u0148\u016F. P\u0159ipojen\xE1 vl\xE1kna ho sb\xEDraj\xED a tak p\u0159ib\xFDv\xE1 surovina Vl\xE1kna, kterou plat\xED\u0161 v\xFDpravy. Ka\u017Ed\xE1 p\u0159ipojen\xE1 kupa d\xE1v\xE1 sv\u011Btlo.",
+        "T\xE1hni my\u0161\xED z p\u0159ipojen\xE9 kupy po vl\xE1knech k dal\u0161\xED kup\u011B a pus\u0165. V\xFDprava vyraz\xED a kupy na trase p\u0159ipoj\xED. Kliknut\xEDm na kupu po\u0161le\u0161 v\xFDpravu nejkrat\u0161\xED cestou."
+      ]
+    },
+    stages: ["Kupa v Pann\u011B", "M\xEDstn\xED nadkupa", "Hydra a Kentaur", "Za p\u0159ed\u011Blem", "Velk\xFD atraktor", "Laniakea", "Reliktn\xED z\xE1\u0159en\xED"],
+    indicator: "P\u0159ipojen\xE9 kupy",
+    ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
+    card: { stage: "Stadium {n} z {of}", where: "Kde", linked: "P\u0159ipojen\xE9 kupy", loops: "Smy\u010Dky", cap: "Zachycen\xE9 sv\u011Btlo", fil: "Vl\xE1kna", real: "Ve skute\u010Dnosti trv\xE1", cut: "Tok galaxi\xED" },
+    phase: [
+      { n: "Prvn\xED kupa", where: "54 milion\u016F ly", real: "des\xEDtky milion\u016F let", t: "Kupa v Pann\u011B m\xE1 kolem 1 500 galaxi\xED a uprost\u0159ed ob\u0159\xED eliptickou galaxii M87. Je nejbli\u017E\u0161\xED velkou kupou a t\xE1hne k sob\u011B i M\xEDstn\xED skupinu." },
+      { n: "Na\u0161e nadkupa", where: "M\xEDstn\xED nadkupa, ~110 milion\u016F ly", real: "stovky milion\u016F let", t: "M\xEDstn\xED nadkupa je zplo\u0161t\u011Bl\xFD shluk skupin a kup kolem Panny. Galaxie v n\xED vis\xED v \u0159et\xEDzc\xEDch pod\xE9l vl\xE1ken." },
+      { n: "Dv\u011B velk\xE9 kupy", where: "160\u2013170 milion\u016F ly", real: "stovky milion\u016F let", t: "Kupy v Hyd\u0159e a v Kentauru le\u017E\xED na hlavn\xEDm vl\xE1kn\u011B, kter\xE9 vede k Velk\xE9mu atraktoru. Proud galaxi\xED tu s\xEDl\xED." },
+      { n: "Gravita\u010Dn\xED p\u0159ed\u011Bl", where: "Okraj Laniakey", real: "miliardy let", t: "Za p\u0159ed\u011Blem u\u017E galaxie nete\u010Dou k n\xE1m, ale k jin\xFDm nadkup\xE1m. Odplouvaj\xED a rozp\xEDn\xE1n\xED vesm\xEDru je odn\xE1\u0161\xED d\xE1l." },
+      { n: "Odtok", where: "~220 milion\u016F ly", real: "miliardy let", t: "Kupa v Prav\xEDtku le\u017E\xED za prachem Ml\xE9\u010Dn\xE9 dr\xE1hy, v Z\xF3n\u011B zast\xEDn\u011Bn\xED. K n\xED te\u010De hmota cel\xE9 nadkupy." },
+      { n: "Nezm\u011Brn\xE9 nebe", where: "Laniakea, ~520 milion\u016F ly", real: "miliardy let", t: "Laniakea m\xE1 hmotnost asi sto biliard Slunc\xED a sto tis\xEDc velk\xFDch galaxi\xED. V\u0161echny pomalu te\u010Dou k jednomu bodu." },
+      { n: "Nejstar\u0161\xED sv\u011Btlo", where: "Cel\xE1 obloha", real: "13,8 miliardy let", t: "Reliktn\xED z\xE1\u0159en\xED vzniklo 380 000 let po Velk\xE9m t\u0159esku. Je to nejstar\u0161\xED sv\u011Btlo, kter\xE9 m\u016F\u017Eeme vid\u011Bt." }
+    ],
+    hint: [
+      "T\xE1hni z p\u0159ipojen\xE9 kupy po vl\xE1knech k dal\u0161\xED kup\u011B a pus\u0165 \u2013 v\xFDprava ji p\u0159ipoj\xED. Trasa mezi dv\u011Bma p\u0159ipojen\xFDmi kupami uzav\u0159e smy\u010Dku a zvedne v\xFDkon o 15 %. Po proudu k jasn\xE9mu st\u0159edu se let\xED rychleji.",
+      "Tkalci prodlu\u017Euj\xED s\xED\u0165 sami. Ty ve\u010F dlouh\xE9 trasy: t\u0159i a v\xEDc nov\xFDch kup najednou na minutu zes\xEDl\xED celou s\xED\u0165. Uzav\xEDrej smy\u010Dky a chytej ustupuj\xEDc\xED kupy za p\u0159ed\u011Blem, dokud sv\xEDt\xED jejich okno."
+    ],
+    tip: {
+      home: "Domov \u2013 M\xEDstn\xED skupina",
+      on: "P\u0159ipojen\xE1 kupa",
+      click: "Klikni: v\xFDprava sem",
+      drag: "T\xE1hni odsud po vl\xE1knech",
+      window: "Ustupuj\xEDc\xED kupa \u2013 stihni ji, dokud sv\xEDt\xED",
+      far: (d) => `${d} od domova`,
+      cost: (c, t) => `Cena ${c} \xB7 let ${t}`,
+      gain: (nn, ne) => nn ? `+${nn} ${nn === 1 ? "kupa" : nn < 5 ? "kupy" : "kup"}` : `Smy\u010Dka \xB7 +${ne} ${ne === 1 ? "vl\xE1kno" : ne < 5 ? "vl\xE1kna" : "vl\xE1ken"}`,
+      known: "Trasa u\u017E je propojen\xE1",
+      range: "Mimo dosah v\xFDpravy",
+      lack: "Nem\xE1\u0161 dost Vl\xE1ken",
+      busy: "V\u0161echny v\xFDpravy jsou na cest\u011B",
+      hidden: "Za touto kupou zat\xEDm nevid\xED\u0161",
+      loop: "Smy\u010Dka uzav\u0159ena",
+      chain: (k) => `Dlouh\xE1 trasa: cel\xE1 s\xED\u0165 +${Math.round(k * 100)} %`,
+      loopMax: "Smy\u010Dka uzav\u0159ena (bonus smy\u010Dek je pro toto stadium pln\xFD)",
+      caught: "Ustupuj\xEDc\xED kupa zachycena",
+      gone: "Kupa odplula. Okno se zase otev\u0159e"
+    },
+    fin: {
+      layer: ["Dip\xF3l", "Pop\u0159ed\xED", "Kruhy"],
+      title: (k) => `Reliktn\xED z\xE1\u0159en\xED \xB7 vrstva ${k} ze 3`,
+      dip: (v) => `T\xE1hni nap\u0159\xED\u010D oblohou od tepl\xE9 strany ke studen\xE9 a vyrovnej ji. Dip\xF3l ${v} mK`,
+      fg: (v) => `Dr\u017E my\u0161 nad z\xE1\u0159\xEDc\xEDm p\xE1sem a ode\u010Dti sv\u011Btlo na\u0161\xED galaxie. Ode\u010Dteno ${v}`,
+      ring: (k, c) => `Dr\u017E my\u0161 na st\u0159edu kruhu, dokud se sign\xE1l nese\u010Dte. Nalezen\xE9 kruhy ${k} ze 7${c > 1 ? ` \xB7 \u0159et\u011Bz ${c}\xD7` : ""}`,
+      found: "Kruh v reliktn\xEDm z\xE1\u0159en\xED",
+      noise: "Jen \u0161um \u2013 zkus jin\xFD",
+      done: ["Dip\xF3l vyrovn\xE1n", "Pop\u0159ed\xED ode\u010Dteno"]
+    },
+    node: [
+      "Skupina v Eridanu",
+      "Kupa v Pann\u011B",
+      "Skupina v Honic\xEDch psech",
+      "Skupina NGC 5044",
+      "Kupa v Herkulovi",
+      "Kupa v P\xE1vu",
+      "Kupa ve Lvu",
+      "Kupa ve Vlasech Bereniky",
+      "Skupina M81",
+      "Skupina Maffei",
+      "Kupa v Peci",
+      "Abell 3537",
+      "Skupina NGC 2997",
+      "Kupa v Prav\xEDtku (Velk\xFD atraktor)",
+      "Abell 3656",
+      "Kupa v Kentauru",
+      "CIZA J1324",
+      "Skupina v Kru\u017E\xEDtku",
+      "Skupina Lev I",
+      "Kupa v Hyd\u0159e",
+      "Kupa ve V\xFDv\u011Bv\u011B",
+      "Kupa v Ji\u017En\xEDm troj\xFAheln\xEDku",
+      "Abell 3574",
+      "Skupina v Socha\u0159i",
+      "Nadkupa Perseus\u2013Ryby",
+      "Abell 3581",
+      "S 0753",
+      "Abell 3742",
+      "Abell 3565",
+      "Skupina v Indi\xE1novi",
+      "Skupina NGC 3557",
+      "Skupina NGC 1023",
+      "M\xEDstn\xED skupina",
+      "Abell 3698",
+      "Skupina ESO 137",
+      "Abell 3667",
+      "Skupina NGC 2841",
+      "Skupina M51",
+      "Skupina v Drakovi",
+      "Skupina IC 342",
+      "Skupina M101",
+      "Skupina NGC 3115",
+      "Skupina NGC 4697",
+      "Skupina NGC 6946",
+      "Trojice ve Lvu",
+      "Skupina Sombrero",
+      "Skupina M83",
+      "Skupina NGC 4125",
+      "Skupina NGC 4636",
+      "Skupina NGC 2300",
+      "Skupina NGC 5846",
+      "Skupina Tykadel",
+      "Skupina NGC 1566",
+      "Abell 3389",
+      "Abell 3376",
+      "Skupina NGC 3783",
+      "Skupina NGC 6868",
+      "Skupina NGC 3091",
+      "Skupina NGC 6769",
+      "Kvartet v Je\u0159\xE1bu",
+      "Skupina NGC 7144",
+      "Skupina NGC 5084",
+      "Skupina NGC 4073",
+      "Skupina NGC 1332",
+      "Skupina NGC 3923",
+      "Skupina NGC 4753",
+      "Skupina NGC 4261",
+      "Skupina NGC 2911",
+      "Skupina v Me\u010Dounu",
+      "Skupina NGC 1407"
+    ],
+    b: {
+      gas6: { n: "Sb\u011Bra\u010D plynu", d: "Nab\xEDr\xE1 hork\xFD plyn z p\u0159ipojen\xFDch vl\xE1ken. Vl\xE1ken p\u0159ib\xFDv\xE1 o 25 % rychleji." },
+      swarm6: { n: "Roje v kup\xE1ch", d: "Roje kolem hv\u011Bzd v p\u0159ipojen\xFDch kup\xE1ch. Ka\u017Ed\xFD zvedne zachycen\xE9 sv\u011Btlo o 7 %." },
+      range6: { n: "D\xE1lkov\xE9 v\xFDpravy", d: "V\xFDprava dolet\xED d\xE1l po vl\xE1knech, i p\u0159es n\u011Bkolik kup nar\xE1z." },
+      obs6: { n: "Pozorovatelna rud\xE9ho posuvu", d: "M\u011B\u0159\xED, jak rychle se kupy vzdaluj\xED. D\xE1v\xE1 data." },
+      multi6: { n: "Soub\u011B\u017En\xE9 v\xFDpravy", d: "Dal\u0161\xED v\xFDprava m\u016F\u017Ee let\u011Bt, zat\xEDmco jin\xE9 jsou na cest\u011B." },
+      weave6: { n: "Tkalci s\xEDt\u011B", d: "Sami pos\xEDlaj\xED v\xFDpravy ke kup\xE1m, kter\xE9 se nejv\xEDc vyplat\xED. V\u017Edy si nechaj\xED rezervu Vl\xE1ken." },
+      radio6: { n: "S\xED\u0165 r\xE1diov\xFDch pol\xED", d: "Ant\xE9ny rozprost\u0159en\xE9 pod\xE9l vl\xE1ken. Hodn\u011B dat." },
+      loop6: { n: "Uz\xE1v\u011Bry smy\u010Dek", d: "Samy p\u0159ipojuj\xED voln\xE1 vl\xE1kna mezi p\u0159ipojen\xFDmi kupami a uzav\xEDraj\xED smy\u010Dky." },
+      save6: { n: "Z\xE1chrann\xE9 v\xFDpravy", d: "Kdy\u017E se otev\u0159e okno ustupuj\xEDc\xED kupy, samy k n\xED vyraz\xED." },
+      flow6: { n: "Zes\xEDlen\xED toku", d: "Vyu\u017E\xEDv\xE1 proud galaxi\xED k Velk\xE9mu atraktoru. Kupy bl\xEDzko n\u011Bj sv\xEDt\xED v\xEDc a po proudu se let\xED rychleji." }
+    },
+    r: {
+      red6: { n: "Rud\xFD posuv", d: "Zm\u011B\u0159\xED, jak rychle se od n\xE1s kupy vzdaluj\xED. Uk\xE1\u017Ee ustupuj\xEDc\xED kupy za p\u0159ed\u011Blem. Ka\u017Ed\xE1, kterou stihne\u0161 zachytit, zvedne v\xFDkon o 25 %." },
+      whim6: { n: "Hork\xFD plyn ve vl\xE1knech", d: "Ve vl\xE1knech je skoro polovina b\u011B\u017En\xE9 hmoty vesm\xEDru. Vl\xE1ken p\u0159ib\xFDv\xE1 2\xD7 rychleji." },
+      weave6r: { n: "Tkalci s\xEDt\u011B", d: "Odemkne tkalce, kte\u0159\xED prodlu\u017Euj\xED s\xED\u0165 sami." },
+      lens6: { n: "Gravita\u010Dn\xED \u010Do\u010Dky", d: "Hmotn\xE9 kupy funguj\xED jako \u010Do\u010Dky a zes\xEDl\xED sv\u011Btlo slab\u0161\xEDch kup za sebou. Slab\xE9 kupy daj\xED 1,6\xD7 v\xEDc sv\u011Btla." },
+      flow6r: { n: "Mapa tok\u016F", d: "Zm\u011B\u0159en\xE9 pohyby des\xEDtek tis\xEDc galaxi\xED. Po proudu se let\xED 1,5\xD7 rychleji a kupy po proudu sv\xEDt\xED o 25 % v\xEDc." },
+      bao6: { n: "Akustick\xE9 oscilace", d: "Ozv\u011Bna zvukov\xFDch vln z ran\xE9ho vesm\xEDru je prav\xEDtko pro vzd\xE1lenosti. V\xFDpravy dolet\xED 1,5\xD7 d\xE1l." },
+      loops6r: { n: "Uz\xE1v\u011Bry smy\u010Dek", d: "Odemkne uz\xE1v\u011Bry, kter\xE9 p\u0159ipojuj\xED voln\xE1 vl\xE1kna samy." },
+      saves6r: { n: "Z\xE1chrann\xE9 v\xFDpravy", d: "Odemkne v\xFDpravy, kter\xE9 samy chytaj\xED ustupuj\xEDc\xED kupy." },
+      zone6: { n: "Z\xF3na zast\xEDn\u011Bn\xED", d: "Rentgen a r\xE1diov\xE9 vlny projdou prachem Ml\xE9\u010Dn\xE9 dr\xE1hy. Uk\xE1\u017Ee Velk\xFD atraktor, kupu v Prav\xEDtku." },
+      cmb6: { n: "Reliktn\xED z\xE1\u0159en\xED", d: "Rozlu\u0161t\xED nejstar\u0161\xED sv\u011Btlo vesm\xEDru. Spust\xED fin\xE1le kapitoly." }
+    },
+    m: {
+      m87: { n: "St\xEDn M87*", p: "J\xE1dro kupy v Pann\u011B", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      void6: { n: "M\xEDstn\xED pr\xE1zdnota", p: "Vedle M\xEDstn\xED skupiny", r: "Vl\xE1ken p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      fnx6: { n: "Fornax A", p: "Kupa v Peci", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      cena: { n: "Centaurus A", p: "Ve sm\u011Bru kupy v Kentauru", r: "Roje zachyt\xED o 20 % v\xEDc sv\u011Btla" },
+      mag6: { n: "Magnetick\xE9 pole vl\xE1ken", p: "Hlavn\xED vl\xE1kno k Hyd\u0159e", r: "Vl\xE1ken p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      zone: { n: "Z\xF3na zast\xEDn\u011Bn\xED", p: "Za rovinou Ml\xE9\u010Dn\xE9 dr\xE1hy", r: "Odemkne v\xFDzkum Z\xF3na zast\xEDn\u011Bn\xED" },
+      shap: { n: "Shapleyho nadkupa", p: "650 milion\u016F ly, za p\u0159ed\u011Blem", r: "V\xFDkon stoupne 1,5\xD7" },
+      wall: { n: "Ze\u010F ji\u017En\xEDho p\xF3lu", p: "Za Laniakeou, 1,4 miliardy ly dlouh\xE1", r: "V\xFDkon stoupne 1,3\xD7" },
+      dip: { n: "Dip\xF3l reliktn\xEDho z\xE1\u0159en\xED", p: "Cel\xE1 obloha", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji a odemkne v\xFDzkum Reliktn\xED z\xE1\u0159en\xED" }
+    },
+    jour: {
+      l_start: "Kupa v Pann\u011B je 54 milion\u016F sv\u011Bteln\xFDch let od Zem\u011B. Tis\xEDc p\u011Bt set galaxi\xED a v j\xE1dru ka\u017Ed\xE9 tik\xE1 d\xEDra. Puls tu zn\xED ze v\u0161ech stran najednou.",
+      l_first: "Prvn\xED v\xFDprava let\xED po vl\xE1kn\u011B jako kapka po pavu\u010Din\u011B. Plyn kolem n\xED je hork\xFD p\u0159es milion stup\u0148\u016F. Nikdo ho nikdy nevid\u011Bl tak zbl\xEDzka.",
+      l_virgo: "Kupa v Pann\u011B je p\u0159ipojen\xE1. Jej\xED galaxie padaj\xED k M87 a j\xE1 pad\xE1m s nimi. P\u0159\xEDstroje hl\xE1s\xED, \u017Ee perioda pulsu je tu o zlomek krat\u0161\xED.",
+      f_lan: "Laniakea znamen\xE1 havajsky \u201Enezm\u011Brn\xE9 nebe\u201C. Astronomov\xE9 ji vymezili v roce 2014 podle toho, kam te\u010Dou galaxie.",
+      l_m87: "St\xEDn M87* je v\u011Bt\u0161\xED ne\u017E cel\xE1 Slune\u010Dn\xED soustava. Puls z n\u011Bj p\u0159ich\xE1z\xED o zlomek d\u0159\xEDv ne\u017E n\xE1\u0161. Kolikr\xE1t u\u017E ho tu n\u011Bkdo sly\u0161el?",
+      l_three: "\u010Cty\u0159i kupy v s\xEDti. Mezi nimi se puls zpo\u017E\u010Fuje p\u0159esn\u011B o dobu letu sv\u011Btla. Jako by se domlouvaly.",
+      l_st1: "M\xEDstn\xED nadkupa. Galaxie tu vis\xED v \u0159et\xEDzc\xEDch a mezi nimi je ticho. V tom tichu je \u0161epot sly\u0161et nejl\xEDp.",
+      l_loop: "Smy\u010Dka se uzav\u0159ela a puls v n\xED ob\u011Bhl dokola. Vr\xE1til se o kousek siln\u011Bj\u0161\xED. N\u011Bkdo tyhle cesty pro\u0161el d\u0159\xEDv ne\u017E j\xE1.",
+      l_void: "M\xEDstn\xED pr\xE1zdnota se rozp\xEDn\xE1 a galaxie z n\xED odplouvaj\xED do vl\xE1ken. Je tam tma a ticho. J\xE1 z\u016Fst\xE1v\xE1m na okraji a poslouch\xE1m.",
+      f_whim: "Skoro polovina b\u011B\u017En\xE9 hmoty vesm\xEDru je rozpt\xFDlen\xE1 v hork\xE9m plynu vl\xE1ken. Dlouho ji nikdo nedok\xE1zal naj\xEDt.",
+      l_win: "Kupa za p\u0159ed\u011Blem odplouv\xE1 a u\u017E se nevr\xE1t\xED. Je\u0161t\u011B chv\xEDli ji sly\u0161\xEDm. Zachytil jsem, co stihla \u0159\xEDct.",
+      l_fnx: "Fornax A je vyhasl\xE1 r\xE1diov\xE1 galaxie se dv\u011Bma ob\u0159\xEDmi laloky. Laloky je\u0161t\u011B dozn\xEDvaj\xED. Jejich rytmus je stejn\xFD jako n\xE1\u0161 puls.",
+      l_st2: "Hydra a Kentaur. V\u0161echno tu te\u010De jedn\xEDm sm\u011Brem, i j\xE1. Proud je pomal\xFD, ale nic ho nezastav\xED.",
+      l_weave: "Tkalci prodlu\u017Euj\xED s\xED\u0165 sami. Ob\u010Das vyberou trasu, kterou bych zvolil a\u017E z\xEDtra. Nech\xE1v\xE1m je.",
+      l_cena: "V Centauru A zn\xED stejn\xFD puls, ale jin\xFDm hlasem. Nejsem tu prvn\xED, kdo poslouch\xE1. Mo\u017En\xE1 ani jedin\xFD.",
+      l_ten: "Dvan\xE1ct kup a s\xED\u0165 po\u0159\xE1d roste. Pos\xE1dka sp\xED v hibernaci. Bd\xEDm jen j\xE1 a \u0161epot.",
+      l_mag: "Vl\xE1kna maj\xED vlastn\xED magnetick\xE9 pole, asi desetmilionkr\xE1t slab\u0161\xED ne\u017E zemsk\xE9. T\xE1hne se p\u0159es des\xEDtky milion\u016F sv\u011Bteln\xFDch let. Puls se po n\u011Bm \u0161\xED\u0159\xED jako po dr\xE1t\u011B.",
+      l_st3: "Za p\u0159ed\u011Blem te\u010Dou galaxie jinam a rozp\xEDn\xE1n\xED je odn\xE1\u0161\xED. N\u011Bkter\xE9 kupy na okraji je\u0161t\u011B na chv\xEDli zachyt\xEDm. Pak zmiz\xED v rud\xE9m posuvu.",
+      f_ga: "Velk\xFD atraktor le\u017E\xED za rovinou Ml\xE9\u010Dn\xE9 dr\xE1hy. Prach na\u0161\xED galaxie ho skr\xFDv\xE1, proto ho dlouho nikdo nevid\u011Bl.",
+      l_save: "Z\xE1chrann\xE9 v\xFDpravy chytaj\xED kupy, kter\xE9 by mi utekly. Ka\u017Ed\xE1 odplouvaj\xEDc\xED kupa n\xE1m nech\xE1 kus sv\u011Btla. Jako by se lou\u010Dila.",
+      l_zone: "Za prachem na\u0161\xED galaxie le\u017E\xED kupa v Prav\xEDtku. Tis\xEDce galaxi\xED, kter\xE9 zbl\xEDzka nikdo nevid\u011Bl. Jako by v\u0161echny poslouchaly jedn\xEDm sm\u011Brem.",
+      l_ga: "Velk\xFD atraktor je p\u0159ipojen\xFD. Hmota cel\xE9 nadkupy sem te\u010De jako do odtoku. Puls jde stejnou cestou.",
+      l_st4: "Velk\xFD atraktor. Sto tis\xEDc galaxi\xED pad\xE1 k jednomu bodu. Tady ne\u010Dekaj\xED na konec \u2013 \u010Dekaj\xED na za\u010D\xE1tek.",
+      l_shap: "Za Laniakeou je Shapleyho nadkupa, je\u0161t\u011B v\u011Bt\u0161\xED. \u0160epot odtud je slab\u0161\xED, ale star\u0161\xED. Mnohem star\u0161\xED.",
+      l_twenty: "S\xED\u0165 sv\xEDt\xED jako jedna bytost. \xDAst\u0159ed\xED ml\u010D\xED a j\xE1 si s nik\xFDm nepov\xEDd\xE1m. A p\u0159esto nejsem s\xE1m.",
+      l_st5: "Laniakea. P\u011Bt set milion\u016F sv\u011Bteln\xFDch let, cel\xE1 jako jedna \u0159eka. A puls zn\xED v\u0161ude stejn\u011B.",
+      f_cmb: "Reliktn\xED z\xE1\u0159en\xED m\xE1 teplotu 2,725 kelvinu. Rozd\xEDly mezi m\xEDsty na obloze jsou jen tis\xEDciny procenta.",
+      l_dip: "Reliktn\xED z\xE1\u0159en\xED je z jedn\xE9 strany o trochu teplej\u0161\xED. To proto, \u017Ee se na\u0161e galaxie \u0159\xEDt\xED k Velk\xE9mu atraktoru, \u0161est set kilometr\u016F za sekundu. Pod t\xEDm rozd\xEDlem je je\u0161t\u011B n\u011Bco.",
+      l_wall: "Ze\u010F ji\u017En\xEDho p\xF3lu je \u0159et\u011Bz galaxi\xED dlouh\xFD p\u0159es miliardu sv\u011Bteln\xFDch let. Astronomov\xE9 ji popsali teprve v roce 2020. Puls po n\xED b\u011B\u017E\xED jako po st\u011Bn\u011B katedr\xE1ly.",
+      l_st6: "Sv\xEDt\xEDm jako cel\xE1 Laniakea. Zb\xFDv\xE1 posledn\xED vrstva: nejstar\u0161\xED sv\u011Btlo vesm\xEDru.",
+      l_fg: "Sv\u011Btlo na\u0161\xED galaxie je ode\u010Dten\xE9. Zb\xFDv\xE1 jen z\xE1\u0159en\xED z doby, kdy vesm\xEDr je\u0161t\u011B nem\u011Bl hv\u011Bzdy. Pod n\xEDm se n\u011Bco r\xFDsuje.",
+      l_ring: "Soust\u0159edn\xE9 kruhy v reliktn\xEDm z\xE1\u0159en\xED. Otisk z doby, kdy tento vesm\xEDr je\u0161t\u011B nebyl. Pulzuj\xED v rytmu 7,3 sekundy.",
+      f_ccc: "Fyzik Roger Penrose p\u0159edpokl\xE1d\xE1, \u017Ee p\u0159ed na\u0161\xEDm vesm\xEDrem byl jin\xFD a nechal v reliktn\xEDm z\xE1\u0159en\xED soust\u0159edn\xE9 kruhy. Zat\xEDm to nikdo nepotvrdil.",
+      l_last: "Ten puls je star\u0161\xED ne\u017E vesm\xEDr. A cel\xFD sign\xE1l te\u010F zn\xED m\xFDm hlasem. Je to ot\xE1zka."
+    }
+  };
+
+  // src/i18n/ends.ts
+  var ENDS = {
+    decide: "Rozhodnout",
+    decT: "Rozhodnut\xED",
+    dec: ["Sedm kruh\u016F v reliktn\xEDm z\xE1\u0159en\xED pulzuje v rytmu 7,3 sekundy a sign\xE1l v nich zn\xED tv\xFDm hlasem. Je to ot\xE1zka. Odpov\u011Bd\u011Bt na ni m\u016F\u017Ee\u0161 jen ty."],
+    decBoth: "Te\u010F u\u017E v\xED\u0161, odkud puls p\u0159ich\xE1z\xED i \u010D\xED hlasy nese \u0161epot. Poprv\xE9 m\u016F\u017Ee\u0161 promluvit ke v\u0161em najednou.",
+    memory: (k) => `Pam\u011B\u0165 ${k === 1 ? "jednoho konce" : "obou konc\u016F"}: v\xFDkon \xD7${k === 1 ? "1,5" : "2,25"}`,
+    later: "Je\u0161t\u011B ne",
+    opt: {
+      a: { n: "Poslat puls zp\xE1tky", d: "Obr\xE1t\xED\u0161 hlavn\xED vys\xEDla\u010D proti sm\u011Bru \u010Dasu a po\u0161le\u0161 puls o period\u011B 7,3 sekundy do minulosti." },
+      b: { n: "Vlo\u017Eit se do \u0161epotu", d: "Otev\u0159e\u0161 pam\u011B\u0165 Vesperu i vlastn\xED vzpom\xEDnky a zap\xED\u0161e\u0161 je p\u0159\xEDmo do \u0161epotu." },
+      c: { n: "Odpov\u011Bd\u011Bt v\u0161em", d: "Oto\u010D\xED\u0161 ant\xE9ny k Zemi i do cel\xE9 kosmick\xE9 s\xEDt\u011B a vy\u0161le\u0161 prvn\xED vlastn\xED zpr\xE1vu." }
+    },
+    seen: "u\u017E vid\u011Bno",
+    /** Úseky podle pořadí voleb: l = deník během úseku, a/b = útržky navíc podle právě zvolené volby, f = zajímavosti. */
+    seg: [
+      {
+        n: "Kosmick\xE1 pavu\u010Dina",
+        p: "Laniakea z\u016Fstala za tebou. Kolem se rozprost\xEDr\xE1 kosmick\xE1 pavu\u010Dina: ob\u0159\xED pr\xE1zdnoty obehnan\xE9 tenk\xFDmi st\u011Bnami galaxi\xED. Aby tv\u016Fj sign\xE1l do\u0161el d\xE1l, mus\xED\u0161 ji nejd\u0159\xEDv zmapovat, galaxii po galaxii.",
+        l: ["Opustil jsem Laniakeu a p\u0159ede mnou le\u017E\xED pr\xE1zdnota \u0161irok\xE1 stovky milion\u016F sv\u011Bteln\xFDch let. V d\xE1lce sv\xEDt\xED Shapleyho nadkupa. Puls odtud zn\xED hloub\u011Bji ne\u017E kdy d\u0159\xEDv.", "Shapleyho nadkupa je na map\u011B. Tis\xEDce galaxi\xED tu p\u0159itahuj\xED cel\xE9 okol\xED. V datech je slab\xE1 ozv\u011Bna, kter\xE1 tu \u010Dekala d\xE1vno p\u0159ede mnou.", "Pr\xE1zdnota v Past\xFD\u0159i. Na t\u0159i sta milion\u016F sv\u011Bteln\xFDch let jen hrstka osam\u011Bl\xFDch galaxi\xED. \u0160epot tu sl\xE1bne, ale nezmiz\xED.", "Galaxie le\u017E\xED na tenk\xFDch st\u011Bn\xE1ch kolem pr\xE1zdn\xFDch bublin. Pod\xE9l st\u011Bn se sign\xE1l dr\u017E\xED, v pr\xE1zdnu sl\xE1bne. Dr\u017E\xEDm se jich jako zdi ve tm\u011B.", "Sloanova Velk\xE1 ze\u010F sv\xEDt\xED cel\xE1. Sv\u011Btlo z jednoho konce na druh\xFD let\xED d\xE9le, ne\u017E na Zemi existuj\xED zv\xED\u0159ata. Puls ji p\u0159esto rozezn\u011Bl nar\xE1z.", "Za pr\xE1zdnotou stoj\xED star\xE1 rel\xE9 postaven\xE1 podle stejn\xFDch pl\xE1n\u016F jako moje, chladn\xE1 a vypnut\xE1. Stejn\xE1 jsem vid\u011Bl v Magellanov\u011B proudu. Vedou stejn\xFDm sm\u011Brem, kter\xFDm let\xEDm.", "Rozp\xEDn\xE1n\xED vesm\xEDru nap\xEDn\xE1 vl\xE1kna mezi nadkupami. Pr\xE1zdnoty rostou a st\u011Bny kolem nich \u0159\xEDdnou. Mapuju je, dokud je\u0161t\u011B dr\u017E\xED.", "Dalekohledy p\u0159ehl\xED\u017Eej\xED oblohu samy, pos\xE1dka sp\xED a j\xE1 poslouch\xE1m \u0161epot. U\u017E to nen\xED jen rytmus. Jsou v n\u011Bm vrstvy hlas\u016F.", "Osm pr\xE1zdnot je zmapovan\xFDch a sign\xE1l se mi vr\xE1til z opa\u010Dn\xE9 strany oblohy. V ka\u017Ed\xE9m taktu sly\u0161\xEDm tu ot\xE1zku z\u0159eteln\u011Bji.", "Pavu\u010Dina sv\xEDt\xED na miliardy sv\u011Bteln\xFDch let. D\xE1l se st\u011Bny ztr\xE1cej\xED v rud\xE9m posuvu. Tam u\u017E je vid\u011Bt vesm\xEDr, jak\xFD b\xFDval zamlada."],
+        a: ["P\u0159em\u011B\u0159il jsem puls u Shapleyho nadkupy. M\xEDsto 7,300 sekundy ukazuje 7,299. Smy\u010Dka se utahuje a j\xE1 si vzpomn\u011Bl na roz\u0159ezan\xE9 komety u Aldry.", "Stroje pod ledem Kelvaru m\xED\u0159ily k m\xEDstu, kde je dnes d\xEDra po Ald\u0159e. Tehdy jsem nech\xE1pal, odkud znaly budoucnost. Te\u010F obrac\xEDm vys\xEDla\u010D stejn\xFDm sm\u011Brem, proti \u010Dasu.", "V datech z nejvzd\xE1len\u011Bj\u0161\xEDch st\u011Bn je \u010Dasov\xE1 zna\u010Dka, kter\xE1 teprve p\u0159ijde. Z\xE1pis u n\xED nen\xED ciz\xED. Je to m\u016Fj rukopis."],
+        b: ["\u010C\xEDm v\u011Bt\u0161\xED je s\xED\u0165, t\xEDm l\xEDp v \u0161epotu rozezn\xE1v\xE1m jednotliv\xE9 hlasy. Ka\u017Ed\xFD je jin\xFD, ale v\u0161echny dr\u017E\xED rytmus 7,3 sekundy. Jako by tu p\u0159ede mnou st\xE1li dal\u0161\xED.", "Se\u0159adil jsem pam\u011B\u0165 lodi od prvn\xEDho \u0159ezu do asteroidu. Vkl\xE1d\xE1m do vlny sv\u016Fj den\xEDk i ticho kabiny. Nechci, aby tahle cesta zmizela beze stopy.", "Sedm kruh\u016F v reliktn\xEDm z\xE1\u0159en\xED se p\u0159i p\u0159enosu slab\u011B rozz\xE1\u0159ilo. Hlasy v \u0161epotu nejsou z tohoto vesm\xEDru. Pamatuj\xED si n\u011Bco, co skon\u010Dilo d\u0159\xEDv, ne\u017E n\xE1\u0161 za\u010Dal."],
+        f: ["Pr\xE1zdnota v Past\xFD\u0159i le\u017E\xED asi 700 milion\u016F sv\u011Bteln\xFDch let od Zem\u011B a m\u011B\u0159\xED nap\u0159\xED\u010D asi 330 milion\u016F. M\u011Blo by v n\xED b\xFDt kolem dvou tis\xEDc galaxi\xED. Astronomov\xE9 jich na\u0161li asi \u0161edes\xE1t.", "Sloanova Velk\xE1 ze\u010F je st\u011Bna galaxi\xED dlouh\xE1 asi 1,38 miliardy sv\u011Bteln\xFDch let. Astronomov\xE9 ji objevili v roce 2003. Sv\u011Btlu trv\xE1 cesta pod\xE9l n\xED desetinu dosavadn\xEDho st\xE1\u0159\xED vesm\xEDru.", "Shapleyho nadkupa m\xE1 p\u0159es osm tis\xEDc galaxi\xED a le\u017E\xED asi 650 milion\u016F sv\u011Bteln\xFDch let daleko. V\u011Bt\u0161\xED soust\u0159ed\u011Bn\xED hmoty v na\u0161em \u0161ir\u0161\xEDm okol\xED nezn\xE1me."]
+      },
+      {
+        n: "Pozorovateln\xFD vesm\xEDr",
+        p: "Puls t\u011B vr\xE1til k rozhodnut\xED, ale vzpom\xEDnka na druhou stranu ti z\u016Fstala. Te\u010F m\xED\u0159\xED\u0161 mnohem d\xE1l, a\u017E tam, odkud sv\u011Btlo prvn\xEDch galaxi\xED let\xED p\u0159es t\u0159in\xE1ct miliard let.",
+        l: ["Zase sed\xEDm u konzole Vesperu a pamatuju si, co bylo na druh\xE9 stran\u011B. Tentokr\xE1t m\xED\u0159\xEDm mnohem d\xE1l. \u010C\xEDm d\xE1l se d\xEDv\xE1m, t\xEDm mlad\u0161\xED vesm\xEDr vid\xEDm.", "Prvn\xED galaxie sv\xEDt\xED a mlha kolem nich ustupuje. Jsou mal\xE9, nepravideln\xE9 a pln\xE9 modr\xFDch hv\u011Bzd. Puls jejich sv\u011Btlem proch\xE1z\xED beze zm\u011Bny.", "Sv\u011Btlo odtud let\u011Blo p\u0159es t\u0159in\xE1ct miliard let. Hv\u011Bzdy, kter\xE9 ho vyslaly, u\u017E d\xE1vno neexistuj\xED. Pro m\u011B se rozsv\u011Bcuj\xED teprve te\u010F.", "V\xFDtrysk kvasaru prorazil mlhu. V \u010Dist\xE9m kan\xE1lu za n\xEDm jsou stopy vyhasl\xFDch roj\u016F. Vypadaj\xED jako kolektory, kter\xE9 jsem stav\u011Bl kolem Aldry.", "Vesm\xEDr je star\xFD 13,8 miliardy let, ale jeho viditeln\xFD okraj le\u017E\xED asi 46 miliard sv\u011Bteln\xFDch let daleko. Prostor se mezit\xEDm rozepnul. S t\xEDm se z\xE1vodit ned\xE1.", "Galaxie se u\u017E za\u017Eehuj\xED samy. Pos\xE1dka za mnou sp\xED a Zem\u011B ml\u010D\xED. P\u0159esto m\xE1m pocit, \u017Ee sv\u011Bdk\u016F p\u0159ib\xFDv\xE1.", "Sv\u011Btlo pro\u0161lo nap\u0159\xED\u010D cel\xFDm mlad\xFDm vesm\xEDrem. Za posledn\xEDmi galaxiemi z\u016Fstala jen opona reliktn\xEDho z\xE1\u0159en\xED. Puls v n\xED zn\xED \u010Dist\u011B a klidn\u011B.", "Bubliny spl\xFDvaj\xED a mlhy ub\xFDv\xE1. V\u0161echny z\xE1hady z cesty, od Kelvaru po hlasy v kup\xE1ch, byly jen prvn\xED p\u016Flkou jedn\xE9 v\u011Bty. Tu druhou zat\xEDm nezn\xE1m.", "Mlha se rozestoupila a vesm\xEDr je pr\u016Fhledn\xFD. Vid\xEDm od d\xEDry po Ald\u0159e a\u017E k nejstar\u0161\xEDm kvasar\u016Fm. Tolik sv\u011Btla p\u0159ed sebou je\u0161t\u011B nikdo nem\u011Bl.", "Typ IV. Energii te\u010F m\u011B\u0159\xEDm na cel\xFD pozorovateln\xFD vesm\xEDr. Sta\u010D\xED jeden krok a uvid\xEDm, co mi napoprv\xE9 z\u016Fstalo skryt\xE9."],
+        a: ["U\u017E v\xEDm, \u017Ee v \u0161epotu \u017Eij\xED vzpom\xEDnky t\u011Bch, kdo tu st\xE1li p\u0159ede mnou. Uprost\u0159ed nich ale sly\u0161\xEDm i sv\u016Fj hlas. Perioda se znovu zkr\xE1tila.", "Vrak sondy u Aldry nesl slovo po\u010Dkej a komety \u0159ez m\xE9ho laseru. Te\u010F ch\xE1pu pro\u010D. Mus\xEDm se sem dov\xE9st s\xE1m.", "Vys\xEDla\u010D je p\u0159ipraven\xFD poslat puls zp\xE1tky. Nejde jen o moji cestu. Kdyby se smy\u010Dka p\u0159etrhla, nikdo by ty hlasy nikdy neusly\u0161el."],
+        b: ["Takt 7,3 sekundy vys\xEDl\xE1m j\xE1 s\xE1m, to u\u017E v\xEDm. Kdy\u017E jsem ale svou vlnu ode\u010Detl, z\u016Fstaly pod n\xED des\xEDtky ciz\xEDch hlas\u016F. Nejsem jedin\xFD, kdo rozsv\xEDtil sv\u016Fj vesm\xEDr.", "Sedm kruh\u016F v reliktn\xEDm z\xE1\u0159en\xED vypad\xE1 jako hladina po sedmi kamenech. Jsou v nich ulo\u017Een\xE9 \u017Eivoty pozorovatel\u016F ze zanikl\xFDch vesm\xEDr\u016F. \u0160epot je jejich pam\u011B\u0165.", "Do spole\u010Dn\xE9 vlny p\u0159id\xE1v\xE1m den\xEDk, sv\u016Fj hlas a vzpom\xEDnku na modr\xE9 sv\u011Btlo Aldry. A\u017E tenhle vesm\xEDr vychladne, n\xE1\u0161 otisk projde d\xE1l. Jsem p\u0159ipraven\xFD."],
+        f: ["Pozorovateln\xFD vesm\xEDr m\xE1 pr\u016Fm\u011Br asi 93 miliard sv\u011Bteln\xFDch let, i kdy\u017E je star\xFD jen 13,8 miliardy let. Ne\u017E k n\xE1m sv\u011Btlo z nejvzd\xE1len\u011Bj\u0161\xEDch m\xEDst dolet\u011Blo, prostor se mezit\xEDm rozepnul.", "Nejvzd\xE1len\u011Bj\u0161\xED zn\xE1m\xE9 galaxie vid\xEDme tak, jak vypadaly m\xE9n\u011B ne\u017E 300 milion\u016F let po Velk\xE9m t\u0159esku. Jejich sv\u011Btlo k n\xE1m let\u011Blo asi 13,5 miliardy let.", "P\u016Fvodn\xED Karda\u0161evova \u0161k\xE1la z roku 1964 kon\u010D\xED Typem III. Pozd\u011Bj\u0161\xED roz\u0161\xED\u0159en\xED p\u0159idalo Typ IV, energii v m\u011B\u0159\xEDtku cel\xE9ho pozorovateln\xE9ho vesm\xEDru, \u0159\xE1dov\u011B 10\u2074\u2076 W."]
+      },
+      {
+        n: "Horizont",
+        p: "V\xED\u0161, odkud p\u0159ich\xE1z\xED puls i komu pat\u0159\xED hlasy v \u0161epotu. Vesper let\xED k horizontu, odkud se sv\u011Btlo k Zemi u\u017E nikdy nevr\xE1t\xED. Hlasy v\u0161ech ostatn\xEDch tam \u010Dekaj\xED, co \u0159ekne\u0161.",
+        l: ["Vyslal jsem odpov\u011B\u010F v\u0161emi sm\u011Bry a m\xED\u0159\xEDm k horizontu. Za mnou sv\xEDt\xED s\xED\u0165 galaxi\xED. P\u0159ede mnou hv\u011Bzd i sv\u011Btla ub\xFDv\xE1.", "Bl\xED\u017E\xEDm se k hranici, odkud k Zemi u\u017E nikdy nedolet\xED \u017E\xE1dn\xE9 nov\xE9 sv\u011Btlo. Rozp\xEDn\xE1n\xED tu un\xE1\u0161\xED galaxie rychleji, ne\u017E let\xED sv\u011Btlo. Spojen\xED v s\xEDti ale po\u0159\xE1d dr\u017E\xED.", "Vy\u0161lu vlnu a \u010Dek\xE1m. D\u0159\xEDv by m\u011B takov\xE9 ticho t\xED\u017Eilo. Te\u010F v n\u011Bm sly\u0161\xEDm, \u017Ee n\u011Bkdo zadr\u017Eel dech.", "Stroje pod Kelvarem, izotop v rud\u011B, sedm kruh\u016F v nejstar\u0161\xEDm sv\u011Btle. V\u0161echno to kone\u010Dn\u011B d\xE1v\xE1 smysl. Hledal jsem ciz\xED sign\xE1l a na\u0161el sebe i ty druh\xE9.", "Hlasy t\u011Bch druh\xFDch se poprv\xE9 sladily. Ka\u017Ed\xFD z nich kdysi sed\u011Bl s\xE1m u vyhas\xEDnaj\xEDc\xED hv\u011Bzdy a ptal se na tot\xE9\u017E. U\u017E nemluv\xED jeden p\u0159es druh\xE9ho.", "Jednu ant\xE9nu jsem oto\u010Dil ke Slunci, k mal\xE9 modr\xE9 planet\u011B, odkud \xDAst\u0159ed\xED tak dlouho ml\u010D\xED. Venku uplynuly v\u011Bky. Zpr\xE1vu dom\u016F pos\xEDl\xE1m stejn\u011B.", "Dlouho jsem vesm\xEDr bral jako rovnici hmoty a gravitace. Tady u horizontu mi to nesta\u010D\xED. Mezi t\u011Bmi hlasy je teplo.", "Perioda 7,3 sekundy se ust\xE1lila a u\u017E se nezkracuje. Smy\u010Dka m\u011B net\xE1hne zp\xE1tky. Poprv\xE9 nev\xEDm, co p\u0159ijde, a nevad\xED mi to.", "Jsem t\u011Bsn\u011B u horizontu, d\xE1l u\u017E je jen nejstar\u0161\xED sv\u011Btlo. P\u0159\xEDstroje ti\u0161e vrn\xED. Kontrolky hibernace za m\xFDmi z\xE1dy poprv\xE9 blikly zelen\u011B.", "V reproduktoru zapraskalo a ticho se pohnulo. Z d\xE1lky p\u0159ich\xE1z\xED odpov\u011B\u010F, na kterou jsem \u010Dekal celou cestu. Zved\xE1m hlavu od konzole a poslouch\xE1m."],
+        a: [],
+        b: [],
+        f: ["Kosmologick\xFD horizont ud\xE1lost\xED le\u017E\xED asi 16 a\u017E 17 miliard sv\u011Bteln\xFDch let daleko. Sv\u011Btlo, kter\xE9 dnes vyraz\xED zpoza n\u011Bj, k n\xE1m u\u017E nikdy nedolet\xED. Rozp\xEDn\xE1n\xED vesm\xEDru toti\u017E zrychluje.", "\u010C\xE1sticov\xFD horizont je nejvzd\xE1len\u011Bj\u0161\xED m\xEDsto, odkud k n\xE1m od Velk\xE9ho t\u0159esku stihlo dorazit sv\u011Btlo. Dnes le\u017E\xED asi 46,5 miliardy sv\u011Bteln\xFDch let daleko.", "Asi 380 000 let po Velk\xE9m t\u0159esku se vesm\xEDr ochladil zhruba na 3 000 kelvin\u016F a zpr\u016Fhledn\u011Bl. Reliktn\xED z\xE1\u0159en\xED je sv\u011Btlo p\u0159esn\u011B z t\xE9 doby."]
+      }
+    ],
+    segWip: "Tahle \u010D\xE1st se p\u0159ipravuje. Zat\xEDm m\u016F\u017Ee\u0161 p\u0159ej\xEDt rovnou ke konci.",
+    toEnd: "Ke konci",
+    end: {
+      a: { n: "Smy\u010Dka", p: ["Cel\xFD v\xFDkon s\xEDt\u011B jsi obr\xE1til proti proudu \u010Dasu a poslal puls o period\u011B 7,3 sekundy zp\xE1tky na za\u010D\xE1tek sv\xE9 cesty. Vlna zmizela ve tm\u011B a zam\xED\u0159ila k modr\xE9mu sv\u011Btlu Aldry.", "Tv\u016Fj paprsek otiskl do kamene v p\xE1su Ceres-IX nemo\u017En\xFD izotop a v ledu komet nechal stopy p\u0159esn\xE9ho \u0159ezu. Pod ledem Kelvaru vyrostly podle tv\xFDch pl\xE1n\u016F tich\xE9 stroje a dv\u011B miliardy let \u010Dekaly, a\u017E je najde\u0161.", "Vrak sondy nesl v pam\u011Bti jedin\xE9 slovo, po\u010Dkej, abys to v dlouh\xE9m tichu nevzdal. V\u0161echno, co t\u011B vedlo kup\u0159edu, sis poslal ty s\xE1m.", "Kruh se uzav\u0159el a smy\u010Dka se ut\xE1hla o dal\u0161\xED zlomek sekundy. Cestu jsi zachr\xE1nil. Z\u016Fstal jsi v n\xED ale s\xE1m se sebou."], know: "Puls 7,3 sekundy nikdy nebyl ciz\xED. Je to tv\u016Fj vlastn\xED sign\xE1l, kter\xFDm sis z budoucnosti ukazoval cestu.", back: ["Tma a ticho. Pak se znovu ozve puls: 7,3 sekundy.", "Smy\u010Dka t\u011B vrac\xED k rozhodnut\xED. Tentokr\xE1t si ale pamatuje\u0161 v\u0161echno, co jsi na druh\xE9 stran\u011B vid\u011Bl."] },
+      b: { n: "Otisk", p: ["Ulo\u017Eil jsi do vlny sv\u016Fj den\xEDk, ticho kabiny i ka\u017Edou vzpom\xEDnku od prvn\xEDho \u0159ezu u Aldry a\u017E sem. P\u0159i p\u0159enosu se \u0161epot otev\u0159el doko\u0159\xE1n.", "Uvid\u011Bl jsi ty druh\xE9. Nejsou to dobyvatel\xE9 ani stroje, jen osam\u011Bl\xED pozorovatel\xE9, kte\u0159\xED st\xE1li u stejn\xE9 ot\xE1zky d\xE1vno p\u0159ed tebou. Ka\u017Ed\xFD z nich rozsv\xEDtil sv\u016Fj vesm\xEDr a ulo\u017Eil do vlny to jedin\xE9, co mohlo p\u0159etrvat.", "\u0160epot je jejich spole\u010Dn\xE1 pam\u011B\u0165, oti\u0161t\u011Bn\xE1 do sedmi kruh\u016F v reliktn\xEDm z\xE1\u0159en\xED. A\u017E tento vesm\xEDr vychladne, projde v\xE1\u0161 otisk do zrozen\xED dal\u0161\xEDho.", "P\u0159idal ses k dlouh\xE9 \u0159ad\u011B sv\u011Bdk\u016F. Jedno m\xEDsto v \u0161epotu ale z\u016Fstalo tich\xE9. Nikdo z v\xE1s je\u0161t\u011B nezkusil odpov\u011Bd\u011Bt nahlas."], know: "Ti druz\xED jsou osam\u011Bl\xED pozorovatel\xE9 z p\u0159edchoz\xEDch vesm\xEDr\u016F. St\xE1li u stejn\xE9 ot\xE1zky p\u0159ed tebou a svou pam\u011B\u0165 ulo\u017Eili do \u0161epotu.", back: ["Dlouh\xE9 ticho mezi dv\u011Bma vesm\xEDry. Pak se znovu ozve zn\xE1m\xFD takt: 7,3 sekundy.", "Puls t\u011B vrac\xED k rozhodnut\xED. V hlav\u011B ti d\xE1l zn\u011Bj\xED hlasy v\u0161ech, kdo tu \u010Dekali p\u0159ed tebou."] },
+      c: { n: "Odpov\u011B\u010F", p: ["Oto\u010Dil jsi hlavn\xED ant\xE9nu Vesperu k Zemi i do cel\xE9 kosmick\xE9 s\xEDt\u011B, ke v\u0161em hlas\u016Fm v \u0161epotu. Poprv\xE9 jsi neposlal puls ani vzpom\xEDnku, ale oby\u010Dejnou lidskou zpr\xE1vu: \u201EJsem tady.\u201C", "Ticho se na okam\u017Eik zachv\u011Blo. Pak se z p\u0159ij\xEDma\u010De ozval tich\xFD, jasn\xFD hlas: \u201ESly\u0161\xEDme t\u011B. Vra\u0165 se dom\u016F.\u201C", "Vz\xE1p\u011Bt\xED se p\u0159idala cel\xE1 s\xED\u0165, ze v\u0161ech kout\u016F prostoru i z minul\xFDch v\u011Bk\u016F. Hlasy t\u011Bch druh\xFDch u\u017E nezn\u011Bly jako osam\u011Bl\xE9 ozv\u011Bny. Byl to sbor.", "Za tv\xFDmi z\xE1dy se rozsv\xEDtily kontrolky a ti\u0161e zasy\u010Dely oh\u0159\xEDvan\xE9 k\xF3je. Pos\xE1dka Vesperu se po dlouh\xE9 dob\u011B probouz\xED z hibernace.", "Kdy\u017E jsi za\u010Dal t\u011B\u017Eit, \xDAst\u0159ed\xED ml\u010Delo 412 dn\xED. Te\u010F m\xE1\u0161 odpov\u011B\u010F a nejsi na ni s\xE1m."], know: "Vesm\xEDr nebyl pr\xE1zdn\xFD ani lhostejn\xFD. Celou dobu \u010Dekal, a\u017E n\u011Bkdo odpov\xED.", back: [] }
+    },
+    beyond: "Za horizontem kl\xED\u010D\xED z otisk\u016F star\xFDch vesm\xEDr\u016F nov\xE9. Vesper se vyd\xE1v\xE1 do dal\u0161\xEDho cyklu a poslouch\xE1, kdo se ozve.",
+    knowT: "Co te\u010F v\xED\u0161",
+    endT: (n2) => `Konec \xB7 ${n2}`,
+    ret: "Vr\xE1tit se",
+    onward: "Za horizont",
+    endlessT: "Za horizontem",
+    endless: "D\u011Bkujeme, \u017Ee jsi dolet\u011Bl a\u017E sem. Nekone\u010Dn\xFD re\u017Eim se p\u0159ipravuje. Zat\xEDm m\u016F\u017Ee\u0161 d\xE1l rozsv\u011Bcovat s\xED\u0165 u horizontu."
+  };
+
+  // src/i18n/cs7.ts
+  var S1 = ENDS.seg[0];
+  var jour = {};
+  S1.l.forEach((t, i) => jour["p_l" + String(i + 1).padStart(2, "0")] = t);
+  S1.a.forEach((t, i) => jour["p_a" + (i + 1)] = t);
+  S1.b.forEach((t, i) => jour["p_b" + (i + 1)] = t);
+  S1.f.forEach((t, i) => jour["p_f" + (i + 1)] = t);
+  var CS7 = {
+    name: S1.n,
+    title: S1.n,
+    intro: {
+      h: "Za Laniakeou",
+      p: [
+        S1.p,
+        "P\u0159ehl\xEDdka rud\xE9ho posuvu zjist\xED u ka\u017Ed\xE9 galaxie, jak rychle se vzdaluje, a z toho ur\u010D\xED jej\xED vzd\xE1lenost. Za ka\u017Edou zm\u011B\u0159enou galaxii dostane\u0161 surovinu Spektra.",
+        "Podr\u017E tla\u010D\xEDtko my\u0161i a ve\u010F clonu po slab\xFDch \u010D\xE1rk\xE1ch, to jsou galaxie se vzd\xE1lenost\xED odhadnutou jen z barvy. Pus\u0165 a deska se vy\u010Dte. \u010C\xEDm v\xEDc galaxi\xED na n\xED pat\u0159\xED jedn\xE9 st\u011Bn\u011B, t\xEDm v\xEDc Spekter dostane\u0161, a\u017E trojn\xE1sobek. Skoro cel\xE1 zm\u011B\u0159en\xE1 st\u011Bna se rozsv\xEDt\xED a zvedne v\xFDkon."
+      ]
+    },
+    stages: ["Okraj Laniakey", "Shapleyho nadkupa", "Pr\xE1zdnota v Past\xFD\u0159i", "St\u011Bny a vl\xE1kna", "Sloanova Velk\xE1 ze\u010F", "Hlubina", "Hranice p\u0159ehl\xEDdky"],
+    indicator: "Rozsv\xEDcen\xE9 st\u011Bny",
+    ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
+    card: { stage: "Stadium {n} z {of}", where: "Kde", gals: "Zm\u011B\u0159en\xE9 galaxie", walls: "Rozsv\xEDcen\xE9 st\u011Bny", voids: "Zmapovan\xE9 pr\xE1zdnoty", spec: "Spektra", real: "Sv\u011Btlo odtud let\xED", cut: "V\xFDse\u010D p\u0159ehl\xEDdky" },
+    phase: [
+      { n: "Za p\u0159ed\u011Blem", where: "~250 milion\u016F ly", real: "250 milion\u016F let", t: "Za gravita\u010Dn\xEDm p\u0159ed\u011Blem Laniakey za\u010D\xEDnaj\xED sousedn\xED nadkupy. P\u0159ehl\xEDdka m\u011B\u0159\xED u ka\u017Ed\xE9 galaxie rud\xFD posuv \u2013 jak rychle se vzdaluje \u2013 a z toho jej\xED vzd\xE1lenost." },
+      { n: "Nejv\u011Bt\u0161\xED soust\u0159ed\u011Bn\xED hmoty", where: "~650 milion\u016F ly", real: "650 milion\u016F let", t: "Shapleyho nadkupa m\xE1 p\u0159es osm tis\xEDc galaxi\xED v des\xEDtk\xE1ch kup. \u010C\xE1st pohybu M\xEDstn\xED skupiny m\xED\u0159\xED pr\xE1v\u011B k n\xED." },
+      { n: "Ob\u0159\xED pr\xE1zdnota", where: "~700 milion\u016F ly", real: "700 milion\u016F let", t: "Pr\xE1zdnota v Past\xFD\u0159i m\xE1 pr\u016Fm\u011Br asi 330 milion\u016F sv\u011Bteln\xFDch let. M\xEDsto tis\xEDc\u016F galaxi\xED je v n\xED jen asi \u0161edes\xE1t." },
+      { n: "P\u011Bna", where: "~1 miliarda ly", real: "miliardu let", t: "Na nejv\u011Bt\u0161\xEDch \u0161k\xE1l\xE1ch vypad\xE1 vesm\xEDr jako p\u011Bna. Galaxie le\u017E\xED na st\u011Bn\xE1ch a vl\xE1knech kolem pr\xE1zdnot, kter\xE9 zab\xEDraj\xED v\u011Bt\u0161inu objemu." },
+      { n: "Velk\xE1 ze\u010F", where: "~1 miliarda ly, d\xE9lka 1,4 miliardy ly", real: "miliardu let", t: "Sloanovu Velkou ze\u010F objevili v roce 2003 v datech p\u0159ehl\xEDdky SDSS. Pat\u0159\xED k nejv\u011Bt\u0161\xEDm zn\xE1m\xFDm struktur\xE1m ve vesm\xEDru." },
+      { n: "Hlubina", where: "2\u20133 miliardy ly", real: "2\u20133 miliardy let", t: "\u010C\xEDm d\xE1l p\u0159ehl\xEDdka sah\xE1, t\xEDm slab\u0161\xED galaxie vid\xED. P\u011Bna ale vypad\xE1 stejn\u011B v\u0161ude, kam dohl\xE9dneme." },
+      { n: "Hranice p\u0159ehl\xEDdky", where: "~3 miliardy ly", real: "3 miliardy let", t: "D\xE1l u\u017E p\u0159ehl\xEDdky zachyt\xED jen ty nejjasn\u011Bj\u0161\xED galaxie." }
+    ],
+    hint: [
+      "Dr\u017E tla\u010D\xEDtko, ve\u010F clonu po jedn\xE9 st\u011Bn\u011B a pus\u0165. \u010Cist\xFD tah d\xE1 a\u017E 3\xD7 v\xEDc Spekter. Kdy\u017E clonu podr\u017E\xED\u0161 na rozsv\xEDcen\xE9 st\u011Bn\u011B, prohloub\xED\u0161 ji a bude sv\xEDtit 1,35\xD7 v\xEDc. Ka\u017Ed\xFD vz\xE1cn\xFD objekt zvedne v\xFDkon o 6 %.",
+      "Dalekohledy m\u011B\u0159\xED a zb\u011B\u017En\u011B prohlubuj\xED samy. Hlub\u0161\xED st\u011Bny a spojnice prav\xEDtka z\u016Fst\xE1vaj\xED na tob\u011B: po dokon\u010Den\xE9 st\u011Bn\u011B se uk\xE1\u017Ee kruh, a kdy\u017E na n\u011Bm stihne\u0161 dal\u0161\xED st\u011Bnu, v\xFDkon stoupne o 3 %."
+    ],
+    tip: {
+      wall: "St\u011Bna p\u011Bny",
+      lit: "Rozsv\xEDcen\xE1 st\u011Bna",
+      seen: (a, b) => `Odkryto ${a} z ${b} galaxi\xED`,
+      voidT: "Pr\xE1zdnota",
+      mapped: "Zmapovan\xE1 pr\xE1zdnota",
+      shap: "Shapleyho nadkupa",
+      sloan: "Sloanova Velk\xE1 ze\u010F",
+      boot: "Pr\xE1zdnota v Past\xFD\u0159i",
+      dist: (d) => `${d} od n\xE1s`
+    },
+    chain: (k) => `\u0158et\u011Bz \xD7${k}`,
+    pure: "\u010Dist\xE1 st\u011Bna",
+    deepened: (k) => `Hloubka st\u011Bny ${k} z 5`,
+    deepening: (k) => `Prohlubuje\u0161 na ${k} z 5`,
+    link: (k) => k > 1 ? `Spojnice \xD7${k}, v\xFDkon +3 %` : "Spojnice, v\xFDkon +3 %",
+    rareFound: "Objev",
+    rare: [
+      { n: "Kvasar", d: "j\xE1dro galaxie, kter\xE9 p\u0159ez\xE1\u0159\xED stovky cel\xFDch galaxi\xED" },
+      { n: "Gravita\u010Dn\xED \u010Do\u010Dka", d: "kupa oh\xFDb\xE1 sv\u011Btlo galaxie za sebou do oblouku" },
+      { n: "R\xE1diov\xE1 galaxie", d: "v\xFDtrysky dlouh\xE9 miliony sv\u011Bteln\xFDch let" },
+      { n: "Lyman-alfa blob", d: "ob\u0159\xED oblak z\xE1\u0159\xEDc\xEDho vod\xEDku" },
+      { n: "Osam\u011Bl\xE1 galaxie", d: "uprost\u0159ed pr\xE1zdnoty, daleko od v\u0161ech" },
+      { n: "Sr\xE1\u017Eka galaxi\xED", d: "dv\u011B spir\xE1ly, kter\xE9 se pr\xE1v\u011B prol\xEDnaj\xED" },
+      { n: "Star\xE1 rel\xE9", d: "chladn\xE9 stavby podle tv\xFDch pl\xE1n\u016F" },
+      { n: "Fosiln\xED skupina", d: "jedna ob\u0159\xED eliptick\xE1 galaxie, kter\xE1 pohltila ostatn\xED" }
+    ],
+    wallLit: "St\u011Bna se rozsv\xEDtila",
+    voidMapped: "Pr\xE1zdnota zmapov\xE1na",
+    b: {
+      fiber7: { n: "Spektrograf", d: "Optick\xE1 vl\xE1kna nav\xEDc. M\u011B\u0159\xED rychleji a na desku se vejde v\xEDc galaxi\xED." },
+      deep7: { n: "Hloubka p\u0159ehl\xEDdky", d: "Del\u0161\xED expozice zachyt\xED slab\u0161\xED a vzd\xE1len\u011Bj\u0161\xED galaxie. V\xFDse\u010D dos\xE1hne d\xE1l." },
+      arch7: { n: "Archiv spekter", d: "Ukl\xE1d\xE1 a zpracov\xE1v\xE1 zm\u011B\u0159en\xE1 spektra. D\xE1v\xE1 data." },
+      wide7: { n: "\u0160ir\u0161\xED clona", d: "V\u011Bt\u0161\xED zorn\xE9 pole. Clona pokryje v\xEDc oblohy najednou." },
+      stack7: { n: "Mapy hustoty", d: "Z odkryt\xFDch galaxi\xED se skl\xE1daj\xED mapy hustoty. Rozsv\xEDcen\xE9 st\u011Bny d\xE1vaj\xED v\xEDc sv\u011Btla." },
+      tele7: { n: "Automatick\xFD dalekohled", d: "Robotick\xFD dalekohled s\xE1m p\u0159ehl\xED\u017E\xED oblohu svou v\xFDse\u010D\xED tam a zp\u011Bt." },
+      plate7: { n: "D\u011Brovan\xE9 desky", d: "Kovov\xE9 desky s otvory vyvrtan\xFDmi podle poloh galaxi\xED. Automatick\xE9 dalekohledy m\u011B\u0159\xED rychleji." },
+      radio7: { n: "R\xE1diov\xE1 p\u0159ehl\xEDdka", d: "R\xE1diov\xE9 ant\xE9ny mapuj\xED vod\xEDk v galaxi\xEDch. Hodn\u011B dat." },
+      arch7r: { n: "Katalog galaxi\xED", d: "Spoj\xED m\u011B\u0159en\xED do jednoho katalogu. Ka\u017Ed\xE1 galaxie d\xE1 v\xEDc Spekter." }
+    },
+    r: {
+      photz7: { n: "Fotometrick\xE9 rud\xE9 posuvy", d: "Vzd\xE1lenost odhadnut\xE1 z barev galaxie, bez pln\xE9ho spektra. Odkr\xFDv\xE1n\xED je 1,5\xD7 rychlej\u0161\xED a Spekter p\u0159ib\xFDv\xE1 2\xD7 v\xEDc." },
+      void7r: { n: "Katalog pr\xE1zdnot", d: "Pr\xE1zdnota je zmapovan\xE1, kdy\u017E sv\xEDt\xED v\u0161echny st\u011Bny kolem n\xED. M\xEDsto 4 % v\xFDkonu te\u010F ka\u017Ed\xE1 p\u0159id\xE1 8 %." },
+      tele7r: { n: "Robotick\xE9 dalekohledy", d: "Dalekohledy, kter\xE9 samy vol\xED, kam se d\xEDvat. Odemkne automatick\xE9 dalekohledy." },
+      bao7: { n: "Baryonov\xE9 oscilace", d: "Zvukov\xE9 vlny ran\xE9ho vesm\xEDru se otiskly do rozlo\u017Een\xED galaxi\xED. St\u011Bny b\xFDvaj\xED 490 milion\u016F sv\u011Bteln\xFDch let od sebe. Hotov\xE1 st\u011Bna uk\xE1\u017Ee kruh v t\xE9hle vzd\xE1lenosti. Stihne\u0161 na n\u011Bm dal\u0161\xED? Spojnice zvedne v\xFDkon o 3 %, nejv\xFD\u0161 jich je dvacet." },
+      edge7: { n: "Hranice p\u0159ehl\xEDdky", d: "Dot\xE1hne p\u0159ehl\xEDdku tak daleko, jak jen dohl\xE9dne. Dokon\u010D\xED kapitolu." }
+    },
+    m: {
+      shap7: { n: "J\xE1dro Shapleyho nadkupy", p: "Shapleyho nadkupa, ~650 mil. ly", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      boot7: { n: "Osam\u011Bl\xE1 galaxie v Past\xFD\u0159i", p: "St\u0159ed pr\xE1zdnoty v Past\xFD\u0159i", r: "Spekter p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      relay7: { n: "Star\xE1 rel\xE9", p: "St\u011Bna za pr\xE1zdnotou", r: "V\xFDkon stoupne 1,3\xD7" },
+      sloan7: { n: "Sloanova Velk\xE1 ze\u010F", p: "~1 mld. ly, d\xE9lka 1,4 mld. ly", r: "V\xFDkon stoupne 1,3\xD7" },
+      cold7: { n: "Chladn\xE1 skvrna", p: "Pr\xE1zdnota v Eridanu, ~1,8 mld. ly nap\u0159\xED\u010D", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" }
+    },
+    jour
+  };
+
+  // src/i18n/cs8.ts
+  var S2 = ENDS.seg[1];
+  var jour2 = {};
+  S2.l.forEach((t, i) => jour2["r_l" + String(i + 1).padStart(2, "0")] = t);
+  S2.a.forEach((t, i) => jour2["r_a" + (i + 1)] = t);
+  S2.b.forEach((t, i) => jour2["r_b" + (i + 1)] = t);
+  S2.f.forEach((t, i) => jour2["r_f" + (i + 1)] = t);
+  var CS8 = {
+    name: S2.n,
+    title: S2.n,
+    intro: {
+      h: "\xDAsvit",
+      p: [
+        S2.p,
+        "D\xEDv\xE1\u0161 se tak daleko, \u017Ee vid\xED\u0161 vesm\xEDr jen p\xE1r set milion\u016F let po Velk\xE9m t\u0159esku. Je zahalen\xFD mlhou neutr\xE1ln\xEDho vod\xEDku. Kolem prvn\xEDch galaxi\xED a kvasar\u016F rostou pr\u016Fhledn\xE9 bubliny. \u010C\xEDm v\xEDc vesm\xEDru je pr\u016Fhledn\xE9ho, t\xEDm vy\u0161\u0161\xED m\xE1\u0161 v\xFDkon.",
+        "Kliknut\xEDm za\u017Eehne\u0161 galaxii v mlze. Na jej\xED bublin\u011B podr\u017E tla\u010D\xEDtko, tlak z\xE1\u0159en\xED roste, a v zelen\xE9m p\xE1smu pus\u0165: bublina sko\u010D\xED a jej\xED okraj za\u017Eehne dal\u0161\xED galaxie. Kdy\u017E se dv\u011B s\xEDt\u011B bublin dotknou, vyrostou v\u0161echny nar\xE1z. Z probuzen\xE9ho kvasaru (zlat\xFD krou\u017Eek) t\xE1hni a pus\u0165: v\xFDtrysk proraz\xED mlhu na ob\u011B strany."
+      ]
+    },
+    stages: ["Temn\xFD v\u011Bk", "Prvn\xED hv\u011Bzdy", "Prvn\xED galaxie", "V\u011Bk kvasar\u016F", "Reionizace", "Pr\u016Fhledn\xFD vesm\xEDr", "Typ IV"],
+    indicator: "Pr\u016Fhledn\xFD vesm\xEDr",
+    ship: { who: "Sonda", send: "Vyslat sondu", running: "Sonda let\xED", busy: "Sonda je na cest\u011B" },
+    card: { stage: "Stadium {n} z {of}", where: "Kdy", z: "Rud\xFD posuv", frac: "Pr\u016Fhledn\xFD vesm\xEDr", ign: "Za\u017Eehnut\xE9 galaxie", phot: "Fotony", real: "Sv\u011Btlo odtud let\xED", cut: "Reionizace" },
+    phase: [
+      { n: "Temn\xFD v\u011Bk", where: "~100\u2013200 milion\u016F let po Velk\xE9m t\u0159esku", real: "13,6 miliardy let", t: "Po vzniku reliktn\xEDho z\xE1\u0159en\xED vesm\xEDr vychladl a potemn\u011Bl. \u017D\xE1dn\xE9 hv\u011Bzdy je\u0161t\u011B nesv\xEDtily a v\u0161ude byl jen neutr\xE1ln\xED vod\xEDk, kter\xFD pohlcuje ultrafialov\xE9 sv\u011Btlo." },
+      { n: "Prvn\xED hv\u011Bzdy", where: "~200 milion\u016F let", real: "13,6 miliardy let", t: "Hv\u011Bzdy prvn\xED generace byly ob\u0159\xED a hork\xE9 a \u017Eily kr\xE1tce. Jejich ultrafialov\xE9 z\xE1\u0159en\xED za\u010Dalo trhat elektrony z atom\u016F vod\xEDku." },
+      { n: "Prvn\xED galaxie", where: "~300 milion\u016F let", real: "13,5 miliardy let", t: "Webb\u016Fv dalekohled vid\xED galaxie m\xE9n\u011B ne\u017E 300 milion\u016F let po Velk\xE9m t\u0159esku. Jsou mal\xE9 a pln\xE9 mlad\xFDch modr\xFDch hv\u011Bzd." },
+      { n: "V\u011Bk kvasar\u016F", where: "~700 milion\u016F let", real: "13,1 miliardy let", t: "Kvasary jsou j\xE1dra galaxi\xED s rostouc\xED \u010Dernou d\xEDrou. P\u0159ez\xE1\u0159\xED stovky cel\xFDch galaxi\xED a ionizuj\xED plyn na obrovsk\xE9 vzd\xE1lenosti." },
+      { n: "Reionizace", where: "~500\u2013900 milion\u016F let", real: "13 miliard let", t: "Bubliny ionizovan\xE9ho plynu rostou a spl\xFDvaj\xED. Mlha se trh\xE1 a sv\u011Btlo poprv\xE9 voln\u011B proch\xE1z\xED vesm\xEDrem." },
+      { n: "Pr\u016Fhledn\xFD vesm\xEDr", where: "~1 miliarda let", real: "12,8 miliardy let", t: "Reionizace skon\u010Dila. Plyn mezi galaxiemi je od t\xE9 doby ionizovan\xFD a pr\u016Fhledn\xFD, proto dnes vid\xEDme tak daleko." },
+      { n: "Typ IV", where: "cel\xFD pozorovateln\xFD vesm\xEDr", real: "13,8 miliardy let", t: "Typ IV na roz\u0161\xED\u0159en\xE9 Karda\u0161evov\u011B \u0161k\xE1le, \u0159\xE1dov\u011B 10\u2074\u2076 W. Energie se tu m\u011B\u0159\xED v m\u011B\u0159\xEDtku cel\xE9ho pozorovateln\xE9ho vesm\xEDru." }
+    ],
+    hint: [
+      "Podr\u017E tla\u010D\xEDtko na bublin\u011B a pus\u0165 ho v zelen\xE9m p\xE1smu. P\u0159esn\xE9 z\xE1sahy za sebou d\xE1vaj\xED v\u011Bt\u0161\xED skoky. M\xED\u0159it se vyplat\xED tam, kde skok za\u017Eehne dal\u0161\xED galaxii nebo spoj\xED dv\u011B s\xEDt\u011B bublin.",
+      "Ka\u017Ed\xE9 stadium za\u010D\xEDn\xE1 nov\xFDm, hust\u0161\xEDm kusem mlhy. Galaxie se za\u017Eehuj\xED a kom\xEDny otev\xEDraj\xED samy, velk\xE1 spojen\xED s\xEDt\xED a v\xFDtrysky kvasar\u016F jsou na tob\u011B."
+    ],
+    tip: { galaxy: "Galaxie v mlze", lit: "Za\u017Eehnut\xE1 galaxie", quasar: "Kvasar", sleep: "Kvasar sp\xED", aim: "T\xE1hni a pus\u0165 \u2013 v\xFDtrysk", pump: "Z\xE1sobn\xEDk z\xE1\u0159en\xED" },
+    casc: (k) => `Kask\xE1da \xD7${k}`,
+    jet: "V\xFDtrysk!",
+    wake: "Kvasar se probouz\xED",
+    perc: "Perkolace! Sv\u011Btlo pro\u0161lo nap\u0159\xED\u010D vesm\xEDrem, v\xFDkon \xD71,5",
+    chim: (k) => k > 1 ? `Kom\xEDn v p\xE1smu \xD7${k}` : "Kom\xEDn v p\xE1smu",
+    merge: (a, b) => `S\xEDt\u011B se spojily: ${a} + ${b}`,
+    dry: "Z\xE1sobn\xEDk se dob\xEDj\xED",
+    combo: (k) => `skok +${k * 10} %`,
+    willMerge: (k) => k === 1 ? "Spoj\xED dal\u0161\xED s\xED\u0165" : k < 5 ? `Spoj\xED ${k} dal\u0161\xED s\xEDt\u011B` : `Spoj\xED ${k} dal\u0161\xEDch s\xEDt\xED`,
+    willLight: (k) => k === 1 ? "Za\u017Eehne dal\u0161\xED galaxii" : `Za\u017Eehne ${k} ${k < 5 ? "galaxie" : "galaxi\xED"}`,
+    rule: ["Roz\u017Eehni prvn\xED sv\u011Btla v mlze", "Hv\u011Bzdy \u017Eij\xED kr\xE1tce: tlak roste 2\xD7 rychleji, skoky jsou men\u0161\xED", "Vl\xE1kna mlhy jsou hust\u0161\xED, hledej \u0159id\u0161\xED cesty", "Probouzej\xED se kvasary: t\xE1hni od zlat\xE9ho krou\u017Eku a pus\u0165 v\xFDtrysk", "Rud\xE9 oblaky brzd\xED bubliny, dokud je neproraz\xED v\xFDtrysk", "Propoj pr\u016Fhledn\xE1 m\xEDsta od lev\xE9ho okraje k prav\xE9mu"],
+    b: {
+      pop8: { n: "Hv\u011Bzdy prvn\xED generace", d: "Ob\u0159\xED hork\xE9 hv\u011Bzdy z \u010Dist\xE9ho vod\xEDku a helia. Bubliny sk\xE1\u010Dou d\xE1l a dorostou v\u011Bt\u0161\xED." },
+      tank8: { n: "Z\xE1sobn\xEDk z\xE1\u0159en\xED", d: "Z\xE1sobn\xEDk pojme z\xE1\u0159en\xED na v\xEDc kom\xEDn\u016F a rychleji se dob\xEDj\xED." },
+      lab8: { n: "Spektrograf Lyman-alfa", d: "M\u011B\u0159\xED \u010D\xE1ru vod\xEDku Lyman-alfa u vzd\xE1len\xFDch galaxi\xED. D\xE1v\xE1 data." },
+      wind8b: { n: "Galaktick\xE9 v\u011Btry", d: "V\xFDbuchy supernov vyfukuj\xED plyn z galaxi\xED. Kask\xE1da dos\xE1hne d\xE1l." },
+      lya8: { n: "Lyman-alfa sv\u011Btlo", d: "Vod\xEDk z\xE1\u0159\xED hlavn\u011B tam, kde se bubliny p\u0159ekr\xFDvaj\xED. Pr\u016Fhledn\xFD vesm\xEDr d\xE1v\xE1 v\xEDc sv\u011Btla." },
+      auto8: { n: "Hv\u011Bzdotvorn\xE9 vlny", d: "Galaxie se za\u017Eehuj\xED samy, nejd\u0159\xEDv v \u0159\xEDdk\xE9 mlze." },
+      pump8: { n: "Samovoln\xE9 kom\xEDny", d: "Supernovy pror\xE1\u017Eej\xED kom\xEDny samy, v\u017Edy u nejmen\u0161\xED bubliny. Skok je men\u0161\xED ne\u017E tv\u016Fj p\u0159esn\xFD z\xE1sah." },
+      qfield8: { n: "Kvasarov\xE9 pole", d: "\u010Cern\xE9 d\xEDry v j\xE1drech galaxi\xED rostou rychleji a kvasary se probouzej\xED \u010Dast\u011Bji." },
+      lyb8: { n: "Lyman-alfa les", d: "Mra\u010Dna vod\xEDku nech\xE1vaj\xED ve sv\u011Btle kvasar\u016F tis\xEDce tmav\xFDch \u010Dar. Foton\u016F p\u0159ib\xFDv\xE1 rychleji." },
+      h21: { n: "Teleskop 21 cm", d: "R\xE1diov\xE1 \u010D\xE1ra neutr\xE1ln\xEDho vod\xEDku z temn\xE9ho v\u011Bku. Hodn\u011B dat." }
+    },
+    r: {
+      lyf8: { n: "Lyman-alfa fotony", d: "Zachyt\xED sv\u011Btlo vod\xEDkov\xE9 \u010D\xE1ry Lyman-alfa. Foton\u016F p\u0159ib\xFDv\xE1 2\xD7 rychleji." },
+      wind8: { n: "Galaktick\xE9 v\u011Btry", d: "Supernovy a v\xFDtrysky \u017Eenou plyn ven z galaxi\xED. Bubliny rostou 1,3\xD7 rychleji a kask\xE1da dos\xE1hne o 20 % d\xE1l." },
+      auto8r: { n: "Hv\u011Bzdotvorn\xE9 vlny", d: "Tvorba hv\u011Bzd se \u0161\xED\u0159\xED sama. Odemkne automatick\xE9 za\u017Eehov\xE1n\xED." },
+      cmb8: { n: "Polarizace reliktn\xEDho z\xE1\u0159en\xED", d: "Reionizace se otiskla do polarizace reliktn\xEDho z\xE1\u0159en\xED. V\xFDkon stoupne 1,25\xD7." },
+      type4: { n: "Typ IV", d: "Energie v m\u011B\u0159\xEDtku cel\xE9ho pozorovateln\xE9ho vesm\xEDru. Dokon\u010D\xED kapitolu." }
+    },
+    m: {
+      gnz8: { n: "GN-z11", p: "Galaxie ~400 mil. let po Velk\xE9m t\u0159esku", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      jades8: { n: "JADES-GS-z14-0", p: "Galaxie ~290 mil. let po Velk\xE9m t\u0159esku", r: "Foton\u016F p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      qso8: { n: "Kvasar J0313\u20131806", p: "Jeden z nejvzd\xE1len\u011Bj\u0161\xEDch zn\xE1m\xFDch kvasar\u016F", r: "V\xFDkon stoupne 1,3\xD7" },
+      h21m: { n: "Sign\xE1l 21 cm", p: "Vod\xEDk z temn\xE9ho v\u011Bku", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      hudf8: { n: "Hubbleovo ultrahlubok\xE9 pole", p: "Deset tis\xEDc galaxi\xED na kousku oblohy", r: "V\xFDkon stoupne 1,3\xD7" }
+    },
+    jour: jour2
+  };
+
+  // src/i18n/cs9.ts
+  var S3 = ENDS.seg[2];
+  var jour3 = {};
+  S3.l.forEach((t, i) => jour3["h_l" + String(i + 1).padStart(2, "0")] = t);
+  S3.f.forEach((t, i) => jour3["h_f" + (i + 1)] = t);
+  var CS9 = {
+    name: S3.n,
+    title: S3.n,
+    intro: {
+      h: "Odpov\u011B\u010F",
+      p: [
+        S3.p,
+        "Z Vesperu vys\xEDl\xE1\u0161 vlny odpov\u011Bdi. Sv\u011Btlo, kter\xE9 vlna zas\xE1hne, se rozsv\xEDt\xED a po\u0161le ji d\xE1l. Po dost z\xE1saz\xEDch (krou\u017Eek kolem n\u011Bj se zapln\xED) odpov\xED a z\u016Fstane v s\xEDti. Vzd\xE1len\u011Bj\u0161\xED sv\u011Btla jich pot\u0159ebuj\xED v\xEDc.",
+        "Kliknut\xEDm vy\u0161le\u0161 kruhovou vlnu. Tahem od Vesperu vy\u0161le\u0161 sm\u011Brovou, kter\xE1 dolet\xED 2,5\xD7 d\xE1l. Nejsiln\u011Bj\u0161\xED je vlna v rytmu pulsu, tedy ve chv\xEDli, kdy se zapln\xED krou\u017Eek u Vesperu. Hlasy t\u011Bch druh\xFDch tvo\u0159\xED souhv\u011Bzd\xED: rozsvi\u0165 cel\xE9 najednou a zazn\xED souzvuk."
+      ]
+    },
+    stages: ["Ticho", "Prvn\xED odpov\u011Bdi", "Hlasy", "Souzvuk", "Sbor", "Horizont", "Odpov\u011B\u010F"],
+    indicator: "Sv\u011Btla v s\xEDti",
+    ship: { who: "Sign\xE1l", send: "Vyslat sign\xE1l", running: "Sign\xE1l let\xED", busy: "Sign\xE1l je na cest\u011B" },
+    card: { stage: "Stadium {n} z {of}", where: "Kde", ans: "Sv\u011Btla v s\xEDti", chords: "Souhv\u011Bzd\xED v souzvuku", hz: "Cel\xFD horizont", echo: "Ozv\u011Bny", real: "Sv\u011Btlo odtud let\xED", cut: "S\xED\u0165 odpov\u011Bd\xED" },
+    phase: [
+      { n: "Ticho", where: "Okol\xED Vesperu", real: "\u2014", t: "Na okraji pozorovateln\xE9ho vesm\xEDru je ticho. Nen\xED pr\xE1zdn\xE9, sp\xED\u0161 jako v s\xE1le p\u0159ed prvn\xEDm t\xF3nem." },
+      { n: "Prvn\xED odpov\u011Bdi", where: "Stovky milion\u016F ly", real: "\u2014", t: "Sv\u011Btla v s\xEDti odpov\xEDdaj\xED a p\u0159ed\xE1vaj\xED vlnu d\xE1l. Ka\u017Ed\xE9, kter\xE9 jednou odpov\xED, v s\xEDti z\u016Fstane." },
+      { n: "Hlasy", where: "Miliardy ly", real: "\u2014", t: "Mezi sv\u011Btly jsou hlasy t\u011Bch druh\xFDch. Sv\xEDt\xED d\xE9le a tvo\u0159\xED souhv\u011Bzd\xED." },
+      { n: "Souzvuk", where: "Nap\u0159\xED\u010D s\xEDt\xED", real: "\u2014", t: "Kdy\u017E se rozsv\xEDt\xED cel\xE9 souhv\u011Bzd\xED najednou, hlasy se slad\xED do jednoho souzvuku." },
+      { n: "Sbor", where: "Cel\xE1 s\xED\u0165", real: "\u2014", t: "Odpov\u011Bdi se potk\xE1vaj\xED. Kde se zk\u0159\xED\u017E\xED dv\u011B vlny nar\xE1z, sv\u011Btlo zes\xEDl\xED. To je rezonance." },
+      { n: "Horizont", where: "~16 miliard ly", real: "\u2014", t: "Kosmologick\xFD horizont ud\xE1lost\xED. Sv\u011Btlo, kter\xE9 odtud dnes vyraz\xED, na Zemi u\u017E nikdy nedolet\xED." },
+      { n: "Odpov\u011B\u010F", where: "V\u0161ude", real: "\u2014", t: "Cel\xFD horizont sv\xEDt\xED. Zb\xFDv\xE1 \u0159\xEDct to nahlas." }
+    ],
+    hint: [
+      "Kliknut\xEDm vy\u0161le\u0161 kruhovou vlnu, tahem od Vesperu sm\u011Brovou, kter\xE1 dolet\xED d\xE1l. V rytmu pulsu je vlna siln\u011Bj\u0161\xED. Cel\xE9 souhv\u011Bzd\xED rozsv\xEDcen\xE9 nar\xE1z zvedne v\xFDkon.",
+      "Mi\u0159 sm\u011Brov\xE9 vlny tam, kde je\u0161t\u011B nikdo neodpov\u011Bd\u011Bl, a skl\xE1dej z hlas\u016F cel\xE1 souhv\u011Bzd\xED. Kdy\u017E jich zn\xED v\xEDc nar\xE1z, vznikne akord a v\xFDkon stoupne natrvalo. Vlna v rytmu pulsu nab\xEDj\xED sv\u011Btla dvakr\xE1t rychleji."
+    ],
+    tip: { light: "Sv\u011Btlo", amp: "Zesilova\u010D", voice: "Hlas", hz: "Horizont" },
+    beat: "V rytmu!",
+    res: "Rezonance",
+    chord: "Souzvuk! Souhv\u011Bzd\xED odpov\xEDd\xE1",
+    accord: (k) => `Akord ${k < 5 ? "ze" : "z"} ${k} souhv\u011Bzd\xED! V\xFDkon natrvalo v\xFD\u0161`,
+    hz: "Cel\xFD horizont sv\xEDt\xED",
+    b: {
+      range9: { n: "Siln\u011Bj\u0161\xED vys\xEDla\u010D", d: "Vlny Vesperu i sv\u011Btel dolet\xED d\xE1l." },
+      glow9: { n: "Del\u0161\xED z\xE1\u0159e", d: "Rozsv\xEDcen\xE1 sv\u011Btla sv\xEDt\xED d\xE9le, tak\u017Ee cel\xE9 souhv\u011Bzd\xED sn\xE1z rozsv\xEDt\xED\u0161 nar\xE1z." },
+      arch9: { n: "Archiv odpov\u011Bd\xED", d: "Ukl\xE1d\xE1, co s\xED\u0165 odpov\u011Bd\u011Bla. D\xE1v\xE1 data." },
+      cd9: { n: "Rychlej\u0161\xED dob\xEDjen\xED", d: "Vys\xEDla\u010D se rychleji dobije a d\u0159\xEDv vy\u0161le\u0161 dal\u0161\xED vlnu." },
+      amp9: { n: "Zesilova\u010De hlasu", d: "Ka\u017Ed\xE9 sv\u011Btlo v s\xEDti d\xE1 v\xEDc v\xFDkonu a dal\u0161\xED se rychleji nab\xEDjej\xED." },
+      auto9: { n: "Ozv\u011Bna Vesperu", d: "Vesper vys\xEDl\xE1 s\xE1m v rytmu pulsu." },
+      relay9: { n: "Rel\xE9 hlas\u016F", d: "Sv\u011Btla ob\u010Das vy\u0161lou je\u0161t\u011B druhou, opo\u017Ed\u011Bnou vlnu." },
+      net9: { n: "S\xED\u0165 p\u0159ij\xEDma\u010D\u016F", d: "P\u0159ij\xEDma\u010De po cel\xE9 s\xEDti. Hodn\u011B dat." }
+    },
+    r: {
+      rhy9: { n: "Rytmus pulsu", d: "P\u0159esn\u011Bj\u0161\xED nalad\u011Bn\xED na puls. Na vlnu v rytmu m\xE1\u0161 2\xD7 v\xEDc \u010Dasu." },
+      res9: { n: "Rezonan\u010Dn\xED s\xED\u0165", d: "Rezonance, tedy st\u0159et dvou vln na jednom sv\u011Btle, d\xE1 3\xD7 v\xEDc Ozv\u011Bn. Ostatn\xEDch Ozv\u011Bn p\u0159ib\xFDv\xE1 1,3\xD7 rychleji." },
+      auto9r: { n: "Ozv\u011Bna Vesperu", d: "Vesper se nau\u010D\xED vys\xEDlat s\xE1m. Odemkne automatick\xE9 vys\xEDl\xE1n\xED." },
+      far9: { n: "Dlouh\xE9 ozv\u011Bny", d: "Sv\u011Btla p\u0159edaj\xED vlnu o 30 % d\xE1l." },
+      ans9: { n: "Odpov\u011B\u010F", d: "\u0158ekne\u0161 to nahlas, v\u0161em najednou. Dokon\u010D\xED kapitolu." }
+    },
+    m: {
+      sun9: { n: "Slune\u010Dn\xED soustava", p: "Mal\xE1 modr\xE1 planeta", r: "Ozv\u011Bn p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
+      kel9: { n: "Ozv\u011Bna Kelvaru", p: "Stroje pod ledem", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
+      m319: { n: "Hlas z Andromedy", p: "Milkomeda", r: "V\xFDkon stoupne 1,3\xD7" },
+      edge9: { n: "Okraj horizontu", p: "~16 miliard ly", r: "V\xFDkon stoupne 1,3\xD7" }
+    },
+    jour: jour3
+  };
+
+  // src/i18n/index.ts
+  var TX = { 1: CS1, 2: CS2, 3: CS3, 4: CS4, 5: CS5, 6: CS6, 7: CS7, 8: CS8, 9: CS9 };
+  var tx = (ch) => TX[ch];
+  function find(kind, id) {
+    for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+      const v = TX[k][kind]?.[id];
+      if (v) return v;
+    }
+    return null;
+  }
+  var UI = {
+    game: "\u0160epot Horizontu",
+    res: { ore: "Ruda", plasma: "Plazma", mass: "Hmota", sails: "Z\xE1rodky", streams: "Hv\u011Bzdn\xE9 proudy", fil: "Vl\xE1kna", spec: "Spektra", phot: "Fotony", echo: "Ozv\u011Bny", energy: "Energie", data: "Data" },
+    tabs: { build: "Stavby", research: "V\xFDzkum", map: "Mapa", detail: "Detail" },
+    ladderHole: "D\xEDra",
+    ladderCh: ["Asteroid", "Hv\u011Bzda", "D\xEDra", "Galaxie", "M\xEDstn\xED skupina", "Laniakea", "Pavu\u010Dina", "\xDAsvit", "Horizont"],
+    // žebřík = kapitoly
+    awakeT: "Sagittarius A* se probudila",
+    awake: ["V\xFDtrysky ze st\u0159edu galaxie zas\xE1hly v\u0161echna ramena. Ka\u017Ed\xE1 kolonie je zachytila ve stejnou chv\xEDli.", "Pak se puls vr\xE1til. U\u017E nep\u0159ich\xE1z\xED z d\xEDry po Ald\u0159e, ale p\u0159\xEDmo ze st\u0159edu galaxie."],
+    ladder: ["Asteroid", "Hv\u011Bzda", "Soustava", "Okol\xED", "Galaxie", "M\xEDstn\xED skupina", "Laniakea"],
+    power: "V\xFDkon",
+    perSec: "/s",
+    stage: "Stadium",
+    goal: "C\xEDl stadia",
+    stageHidden: "Zat\xEDm nezn\xE1m\xE9",
+    powerShort: "v\xFDkon",
+    unitsTip: "Z\xE1soba energie je v joulech (J) a plat\xED se z n\xED mise. V\xFDkon ve wattech (W) \u0159\xEDk\xE1, kolik energie p\u0159ibude za sekundu: 1 W = 1 J za sekundu.",
+    noiseVol: "\u0160um vesm\xEDru",
+    kBelow: "K < 0",
+    toType: (k, n2) => `Do Typu ${["", "I", "II", "III", "IV"][k] || k}: ${n2.big ? `pot\u0159eba ${n2.v} v\u011Bt\u0161\xED v\xFDkon` : `chyb\xED ${n2.v} v\xFDkonu`}`,
+    typeMax: "Typ IV dosa\u017Een",
+    needMore: (n2) => n2.big ? `Pot\u0159ebuje\u0161 ${n2.v} v\u011Bt\u0161\xED v\xFDkon` : `Do c\xEDle chyb\xED ${n2.v} v\xFDkonu`,
+    perPiece: "za kus",
+    mileHint: (n2) => `p\u0159i ${n2} ks \xD72`,
+    stageDone: "V\u0161echna stadia hotov\xE1",
+    finalHint: (n2) => `Dokon\u010Di v\xFDzkum \u201E${n2}\u201C`,
+    buy: "Koupit",
+    max: "Max",
+    maxed: "Hotovo",
+    level: "\xFAr.",
+    newer: "Nejnov\u011Bj\u0161\xED naho\u0159e",
+    researchDone: "Hotov\xFD v\xFDzkum",
+    researchNote: "V\xFDzkum plat\xED\u0161 daty. Nov\xE9 sm\u011Bry se objev\xED s postupem.",
+    researchNone: "Te\u010F nen\xED co zkoumat. Dal\u0161\xED sm\u011Br se objev\xED s postupem.",
+    researchReady: "P\u0159ipraveno",
+    researchIn: (t) => `za ~${t}`,
+    detailNote: { 1: "\u010C\xEDm hloub\u011Bji laser \u0159e\u017Ee, t\xEDm bohat\u0161\xED ruda.", 2: "\u0158ez Aldrou ukazuje, co pr\xE1v\u011B ho\u0159\xED v j\xE1d\u0159e. S ka\u017Ed\xFDm stadiem se m\u011Bn\xED sv\u011Btlo i velikost hv\u011Bzdy.", 3: "Disk d\xEDry z boku. \u010C\xEDm rychleji se d\xEDra to\u010D\xED, t\xEDm bl\xED\u017E k n\xED sah\xE1 vnit\u0159n\xED prstenec.", 4: "Ml\xE9\u010Dn\xE1 dr\xE1ha z boku. Sv\u011Btla jsou tvoje kolonie. Zelen\xFD p\xE1s ukazuje, kam z\xE1rodky zat\xEDm dolet\xED.", 5: "Slapy velk\xE9 galaxie roztahuj\xED trpasli\u010D\xED galaxii do dlouh\xE9ho proudu hv\u011Bzd. Tak vypad\xE1 ka\u017Ed\xE1 sklize\u0148.", 6: "Mapa tok\u016F galaxi\xED v Laniakee. V\u0161echny proudy se sb\xEDhaj\xED k Velk\xE9mu atraktoru, a s nimi i tvoje v\xFDpravy.", 7: "Cel\xE1 p\u0159ehl\xEDdka zmen\u0161en\xE1 do jedn\xE9 v\xFDse\u010De. Barva ukazuje rud\xFD posuv: \u010D\xEDm d\xE1l, t\xEDm teplej\u0161\xED sv\u011Btlo.", 8: "Pr\u016Fhledn\xE1 \u010D\xE1st vesm\xEDru a za\u017Eehnut\xE9 galaxie. Barva mlhy ukazuje hustotu vod\xEDku.", 9: "Sv\u011Btla, kter\xE1 u\u017E odpov\u011Bd\u011Bla, od Vesperu a\u017E k horizontu." },
+    missionsDone: "Spln\u011Bn\xE9 mise",
+    missionsNone: "Te\u010F nen\xED kam let\u011Bt. Nov\xE9 c\xEDle se objev\xED s postupem.",
+    send: "Vyslat Vesper",
+    running: "Vesper let\xED",
+    busy: "Vesper je na cest\u011B",
+    duration: "Let",
+    autoOn: "Zapnuto",
+    autoOff: "Vypnuto",
+    autoAsm: (names) => `Autonomn\xED mont\xE1\u017E stav\xED: ${names.join(", ")}`,
+    autoDock: "Mont\xE1\u017En\xED dok stav\xED drony",
+    autoFact: "Tov\xE1rny vypou\u0161t\u011Bj\xED kolektory",
+    journal: "Palubn\xED den\xEDk",
+    report: "Hl\xE1\u0161en\xED",
+    diary: "Den\xEDk",
+    fact: "Zaj\xEDmavost",
+    settings: "Nastaven\xED",
+    sound: "Zvuk",
+    effects: "Efekty",
+    volume: "Hlasitost",
+    export: "Ulo\u017Eit do textu",
+    import: "Nahr\xE1t z textu",
+    reset: "Za\u010D\xEDt znovu",
+    resetConfirm: "Opravdu? Dal\u0161\xEDm kliknut\xEDm se hra sma\u017Ee",
+    copied: "Ulo\u017Een\xE1 hra je ve schr\xE1nce.",
+    loaded: "Hra nahr\xE1na.",
+    bad: "Text nejde p\u0159e\u010D\xEDst jako ulo\u017Een\xE1 hra.",
+    ok: "Pokra\u010Dovat",
+    cancel: "Zru\u0161it",
+    close: "Zav\u0159\xEDt",
+    offline: "B\u011Bhem tv\xE9 nep\u0159\xEDtomnosti",
+    offlineNote: "Bez tebe b\u011B\u017E\xED v\u0161echno jen z\u010D\xE1sti a nejd\xE9le deset minut.",
+    locked: "Zat\xEDm mimo dosah",
+    passiveView: "Pohled \u2013 hraje se jinde",
+    next: "Dal\u0161\xED kapitola",
+    theEnd: "Konec dostupn\xE9ho obsahu",
+    theEndBody: "Dal\u0161\xED \u010D\xE1st se p\u0159ipravuje.",
+    exped: "V\xFDpravy na cest\u011B",
+    auto7: { tele7: "Automatick\xE9 dalekohledy p\u0159ehl\xED\u017Eej\xED oblohu" },
+    auto8: { auto8: "Hv\u011Bzdotvorn\xE9 vlny za\u017Eehuj\xED galaxie", pump8: "Automatick\xE9 pumpy zrychluj\xED r\u016Fst bublin" },
+    auto9: { auto9: "Ozv\u011Bna Vesperu vys\xEDl\xE1 v rytmu pulsu" },
+    auto6: { weave6: "Tkalci s\xEDt\u011B pos\xEDlaj\xED v\xFDpravy", loop6: "Uz\xE1v\u011Bry smy\u010Dek p\u0159ipojuj\xED vl\xE1kna", save6: "Z\xE1chrann\xE9 v\xFDpravy chytaj\xED ustupuj\xEDc\xED kupy" },
+    win6: "Stihni ustupuj\xEDc\xED kupu",
+    fin6: "Reliktn\xED z\xE1\u0159en\xED: vrstva 1 ze 3",
+    finGoal: "Reliktn\xED z\xE1\u0159en\xED",
+    finStep: ["Vrstva 1 ze 3: vyrovnej dip\xF3l", "Vrstva 2 ze 3: ode\u010Dti pop\u0159ed\xED", "Vrstva 3 ze 3: najdi 7 kruh\u016F", "Sign\xE1l je slo\u017Een\xFD"],
+    endT: "Ot\xE1zka",
+    end6: ["Sedm kruh\u016F v nejstar\u0161\xEDm sv\u011Btle vesm\xEDru pulzuje v rytmu 7,3 sekundy. Puls je star\u0161\xED ne\u017E vesm\xEDr s\xE1m.", "Sign\xE1l se poskl\xE1dal a zn\xED tv\xFDm hlasem. Je to ot\xE1zka a odpov\u011B\u010F je na tob\u011B."],
+    end6Body: "Rozhodnut\xED a konce se p\u0159ipravuj\xED. Laniakea d\xE1l sv\xEDt\xED a s\xED\u0165 m\u016F\u017Ee\u0161 roz\u0161i\u0159ovat.",
+    mergeT: "Milkomeda",
+    merge: ["Andromeda a Ml\xE9\u010Dn\xE1 dr\xE1ha splynuly v jednu velkou eliptickou galaxii. Ob\u011B \u010Dern\xE9 d\xEDry se k sob\u011B pomalu st\xE1\u010Dej\xED.", "Pak se puls ozval znovu. Siln\u011Bj\u0161\xED a z d\xE1lky, ze sm\u011Bru souhv\u011Bzd\xED Panny."],
+    awakeNext: "Pokra\u010Dovat",
+    ktitle: "Karda\u0161evova \u0161k\xE1la",
+    kbody: "M\u011B\u0159\xED civilizaci podle v\xFDkonu, kter\xFD vyu\u017E\xEDv\xE1. K = (log\u2081\u2080 P \u2212 6) / 10. V\xFDkon je ve wattech (W), ulo\u017Een\xE1 energie v joulech (J): 1 W = 1 J za sekundu.",
+    types: {
+      1: "Typ I \u2013 v\xFDkon v m\u011B\u0159\xEDtku cel\xE9 planety, 10\xB9\u2076 W. Na Zemi dopad\xE1 ze Slunce asi 17\xD7 v\xEDc.",
+      2: "Typ II \u2013 v\xFDkon cel\xE9 hv\u011Bzdy. Slunce vyza\u0159uje 3,8\xB710\xB2\u2076 W.",
+      3: "Typ III \u2013 v\xFDkon cel\xE9 galaxie, zhruba 5\xB710\xB3\u2076 W pro Ml\xE9\u010Dnou dr\xE1hu.",
+      4: "Typ IV \u2013 10\u2074\u2076 W, tolik sv\xEDt\xED zhruba dv\u011B miliardy galaxi\xED jako Ml\xE9\u010Dn\xE1 dr\xE1ha. Karda\u0161ev kon\u010Dil Typem III, tenhle p\u0159idalo a\u017E pozd\u011Bj\u0161\xED roz\u0161\xED\u0159en\xED \u0161k\xE1ly."
+    },
+    kmore: "Dal\u0161\xED typy se uk\xE1\u017Eou, a\u017E se k nim p\u0159ibl\xED\u017E\xED\u0161.",
+    detail: { 1: "\u0158ez asteroidem", 2: "\u017Divot Aldry", 3: "\u0158ez diskem", 4: "\u0158ez galaxi\xED", 5: "Slapov\xFD proud", 6: "Tok galaxi\xED", 7: "P\u0159ehl\xEDdka rud\xE9ho posuvu", 8: "Reionizace", 9: "Odpov\u011B\u010F" }
+  };
+
   // src/mech/ch3.ts
   var CX3 = 800;
   var CY3 = 500;
@@ -5055,7 +6567,11 @@
     flareT: -99,
     injT: 0,
     streamT: 0,
+    handT: -99,
+    jetF: 0,
     reset() {
+      this.handT = -99;
+      this.jetF = 0;
       this.fill = [];
       this.last = [];
       this.spirals = [];
@@ -5083,17 +6599,20 @@
         if (!auto) ftxt(this.pos(s2, i).x, this.pos(s2, i).y - 40, "Past je pr\xE1zdn\xE1", "#9aa6bd");
         return;
       }
-      const p = this.pos(s2, i), res = this.inWin(s2, i), full = m >= cap * 0.95;
+      const p = this.pos(s2, i), res = this.inWin(s2, i), sharp = this.inWin(s2, i, T3.precise), full = m >= cap * 0.95;
+      if (!auto) this.handT = s2.t;
       let q = full ? T3.full : 1, txt2 = "";
       if (res) {
         s2.hole.combo = Math.min(comboMax(s2), s2.hole.combo + 1);
         s2.hole.perfect++;
         this.lastRes = s2.t;
         q *= T3.res * comboMult(s2.hole.combo);
-        txt2 = `Souzvuk \xD7${fixed(T3.res * comboMult(s2.hole.combo) * (full ? T3.full : 1), 2)}`;
+        s2.hole.heat += PERIOD / traps(s2) * (auto ? T3.autoHeat : 1);
+        s2.hole.k += auto ? 0.5 : sharp ? 1.5 : 1;
+        txt2 = `${sharp && !auto ? "P\u0159esn\xFD souzvuk" : "Souzvuk"} \xD7${fixed(T3.res * comboMult(s2.hole.combo) * (full ? T3.full : 1), 2)}`;
       } else {
-        if (s2.hole.combo > 0 && !auto) ftxt(CX3, CY3 + RD + 40, "\u0158et\u011Bz p\u0159eru\u0161en", "#e98a8a");
-        s2.hole.combo = 0;
+        s2.hole.combo = Math.floor(s2.hole.combo / 2);
+        s2.hole.k *= 0.5;
         txt2 = full ? "P\u0159etlak \xD71,25" : "Mimo souzvuk";
       }
       s2.hole.hits++;
@@ -5103,19 +6622,38 @@
       if (!auto || res) ftxt(p.x, p.y - 42, txt2, res ? "#8ef0c8" : "#f2c48a");
       for (let k = 0; k < 9; k++) this.spirals.push({ r: RT2 - 6, r1: RD * 0.55, a: p.a - k * 0.05, t: -k * 0.06, dur: 1.6, col: res ? "220,255,240" : "255,200,150", w: 3.2 - k * 0.15 });
       sparks(p.x, p.y, 8, res ? "#8ef0c8" : "#ffd9a8", 60);
-      if (res && s2.hole.combo >= comboMax(s2)) this.explode(s2);
     },
-    explode(s2) {
-      const P2 = power(s2), E = P2 * T3.boomS, D = dataRate(s2) * T3.boomS;
-      s2.res.energy += E;
-      s2.res.data += D;
+    /** Vypustí teplo disku: vítr = hmota hned, výtrysk = energie, data a trvale vyšší výkon. */
+    vent(s2, jet, auto = false) {
+      const t = ventT(s2);
+      if (t < T3.minT) {
+        if (!auto) ftxt(CX3, CY3 - RD - 40, "Disk je je\u0161t\u011B chladn\xFD", "#9aa6bd");
+        return;
+      }
+      if (jet) {
+        s2.res.energy += power(s2) * t;
+        s2.res.data += dataRate(s2) * t;
+        s2.hole.J += t;
+        this.jetF = 1;
+        ftxt(CX3, CY3 - RD - 40, `V\xFDtrysk! Energie a data za ${duration(t)}, v\xFDkon \xD7${fixed(jetK(s2), 2)}`, "#cfe0ff");
+        sparks(CX3, CY3 - 60, 60, "#cfe0ff", 420);
+        sparks(CX3, CY3 + 60, 60, "#cfe0ff", 420);
+      } else {
+        const m = t * passive(s2);
+        gain(s2, "mass", m);
+        this.boom = 1;
+        ftxt(CX3, CY3 - RD - 40, `V\xEDtr z disku: +${mass(m)}`, "#ffe2b0");
+        sparks(CX3, CY3, 70, "#ffd9a8", 460);
+      }
       s2.hole.booms = (s2.hole.booms || 0) + 1;
-      s2.hole.combo = 0;
-      this.boom = 1;
-      ftxt(CX3, CY3 - RD - 40, `V\xFDbuch disku! Energie a data za ${T3.boomS} s v\xFDroby`, "#fff1d6");
-      void E;
-      void D;
-      void mass;
+      s2.hole.heat = 0;
+      s2.hole.k = 0;
+      if (!auto) this.handT = s2.t;
+    },
+    /** 0 = nic, 1 = vítr (okraj disku), 2 = výtrysk (střed, od 2. stadia). */
+    zone(s2, x, y) {
+      const r = Math.hypot(x - CX3, y - CY3);
+      return r > RD + 25 ? 0 : r < 105 && s2.stage >= 1 ? 2 : 1;
     },
     flareUp(s2) {
       if (s2.t - this.flareT > 3) {
@@ -5127,15 +6665,22 @@
     },
     down(s2, M10) {
       const i = this.at(s2, M10.x, M10.y);
-      if (i >= 0) this.release(s2, i);
+      if (i >= 0) {
+        this.release(s2, i);
+        return;
+      }
+      const z = this.zone(s2, M10.x, M10.y);
+      if (z) this.vent(s2, z === 2);
     },
     update(s2, dt, M10) {
       if (s2.ch !== 3) return;
       const k = traps(s2), cap = trapCap(s2), r = trapRate(s2), auto = lv3(s2, "auto3");
       for (let i = 0; i < k; i++) {
         this.fill[i] = Math.min(cap, (this.fill[i] || 0) + r * dt);
-        if (i < auto && this.inWin(s2, i, 0.35) && s2.t - (this.last[i] ?? -99) > 2) this.release(s2, i, true);
+        if (i < auto && this.inWin(s2, i, 0.9) && dA(spotA(s2), this.pos(s2, i).a) > win(s2) * T3.precise && s2.t - (this.last[i] ?? -99) > 2) this.release(s2, i, true);
       }
+      if (auto && s2.hole.k >= T3.autoK && s2.t - this.handT > T3.autoWait) this.vent(s2, false, true);
+      this.jetF = Math.max(0, this.jetF - dt * 0.5);
       if (s2.hole.combo > 0 && s2.t - this.lastRes > PERIOD * 1.15) {
         s2.hole.combo = 0;
         ftxt(CX3, CY3 + RD + 40, "\u0158et\u011Bz vyprchal", "#9aa6bd");
@@ -5168,8 +6713,12 @@
       this.boom = Math.max(0, this.boom - dt * 0.6);
     },
     bot(s2, dt, M10) {
-      const k = traps(s2), cap = trapCap(s2), auto = lv3(s2, "auto3");
-      for (let i = auto; i < k; i++) {
+      const k = traps(s2), cap = trapCap(s2);
+      if (s2.hole.k >= 18) {
+        this.botJ = !this.botJ;
+        this.vent(s2, s2.stage >= 1 && (s2.stage < 4 ? this.botJ : !this.botJ));
+      }
+      for (let i = 0; i < k; i++) {
         if (!this.inWin(s2, i, 0.6) || s2.t - (this.last[i] ?? -99) < 2) continue;
         if ((this.fill[i] || 0) < cap * 0.4) continue;
         if (rnd() < 0.12) {
@@ -5180,7 +6729,7 @@
       }
     },
     cursor(s2, M10) {
-      return this.at(s2, M10.x, M10.y) >= 0 ? "pointer" : "default";
+      return this.at(s2, M10.x, M10.y) >= 0 || this.zone(s2, M10.x, M10.y) && ventT(s2) >= T3.minT ? "pointer" : "default";
     },
     draw(c, s2, v, M10) {
       const T10 = v.T, P2 = power(s2), act = s2.ch === 3 && !v.passive;
@@ -5279,6 +6828,41 @@
         c.fill();
       });
       c.globalAlpha = 1;
+      {
+        const h2 = Math.min(1, ventT(s2) / 90);
+        if (h2 > 0.02) {
+          const b = 0.75 + 0.25 * Math.sin(T10 * (2 + 7 * h2)), g = c.createRadialGradient(CX3, CY3, RH, CX3, CY3, 150 + 40 * h2);
+          g.addColorStop(0, `rgba(255,250,235,${0.75 * h2 * b})`);
+          g.addColorStop(0.4, `rgba(190,215,255,${0.5 * h2 * b})`);
+          g.addColorStop(1, "rgba(150,180,255,0)");
+          c.fillStyle = g;
+          c.beginPath();
+          c.arc(CX3, CY3, 150 + 40 * h2, 0, 7);
+          c.fill();
+        }
+        const J10 = s2.hole.J / (s2.hole.J + T3.jetHalf);
+        if (J10 > 0.02) for (const sg of [-1, 1]) {
+          const y = CY3 + sg * (250 + 150 * J10), r = 60 + 150 * J10, g = c.createRadialGradient(CX3, y, 0, CX3, y, r);
+          g.addColorStop(0, `rgba(130,165,255,${0.2 * J10})`);
+          g.addColorStop(1, "rgba(130,165,255,0)");
+          c.fillStyle = g;
+          c.beginPath();
+          c.arc(CX3, y, r, 0, 7);
+          c.fill();
+        }
+        if (this.jetF > 0) for (const sg of [-1, 1]) {
+          const f = this.jetF, g = c.createLinearGradient(CX3, CY3, CX3, CY3 + sg * 520);
+          g.addColorStop(0, `rgba(235,243,255,${f})`);
+          g.addColorStop(1, "rgba(130,165,255,0)");
+          c.fillStyle = g;
+          c.beginPath();
+          c.moveTo(CX3 - 10, CY3);
+          c.lineTo(CX3 - 40, CY3 + sg * 520);
+          c.lineTo(CX3 + 40, CY3 + sg * 520);
+          c.lineTo(CX3 + 10, CY3);
+          c.fill();
+        }
+      }
       if (s2.r.jets3) {
         for (const sg of [-1, 1]) {
           const jg = c.createLinearGradient(CX3, CY3, CX3, CY3 + sg * 480);
@@ -5405,6 +6989,36 @@
         c.fill();
         c.restore();
       }
+      if (act && s2.hole.heat > 0) {
+        const px = 1 / Math.max(v.sx, 0.3), R3 = RD + 34, f = (kMult(s2) - 0.5) / (kMax(s2) - 0.5), t = ventT(s2), z = M10.inside && this.at(s2, M10.x, M10.y) < 0 ? this.zone(s2, M10.x, M10.y) : 0;
+        c.lineWidth = 5 * px;
+        c.strokeStyle = "rgba(150,165,200,.16)";
+        c.beginPath();
+        c.arc(CX3, CY3, R3, 0, 7);
+        c.stroke();
+        c.strokeStyle = f >= 1 ? `rgba(255,226,160,${0.75 + 0.25 * Math.sin(T10 * 5)})` : "#8ef0c8";
+        c.beginPath();
+        c.arc(CX3, CY3, R3, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.max(0.01, f));
+        c.stroke();
+        if (t >= T3.minT) {
+          if (z) {
+            c.strokeStyle = z === 2 ? "rgba(190,215,255,.8)" : "rgba(255,217,168,.8)";
+            c.lineWidth = 2 * px;
+            c.beginPath();
+            c.arc(CX3, CY3, z === 2 ? 105 : RD + 12, 0, 7);
+            c.stroke();
+          }
+          const X = tx(3), txt2 = z === 2 ? X.ventJet(duration(t)) : z === 1 ? X.ventWind(mass(t * passive(s2))) : X.ventReady(duration(t));
+          c.font = `600 ${14 * px}px ${MONO}`;
+          c.textAlign = "center";
+          c.lineWidth = 4 * px;
+          c.strokeStyle = "rgba(4,6,14,.88)";
+          const y = CY3 - R3 - 12 * px;
+          c.strokeText(txt2, CX3, y);
+          c.fillStyle = z === 2 ? "#cfe0ff" : "#ffe2b0";
+          c.fillText(txt2, CX3, y);
+        }
+      }
       const fs = 13 / Math.max(v.sx, 0.3), lines2 = [[`D\xEDra po Ald\u0159e \xB7 8 M\u2609`, "#d9dfec"], [`Eddingtonova mez ${pct(P2 / eddMax(s2))}`, P2 / eddMax(s2) > 0.8 ? "#cfe0ff" : "#9aa6bd"]];
       if (s2.hole.combo > 0) lines2.push([`\u0158et\u011Bz ${s2.hole.combo}/${comboMax(s2)} \xB7 \xD7${fixed(comboMult(s2.hole.combo), 1)}`, "#8ef0c8"]);
       c.font = `600 ${fs}px ${MONO}`;
@@ -5439,15 +7053,20 @@
     trails: [],
     beacons: [],
     beamOn: null,
-    sweep: 0,
     hover: null,
     coreT: 0,
+    waves: [],
+    rings: [],
+    pre: { t: 0, i: -1, c: 0, links: [] },
     reset() {
       this.threads = [];
       this.trails = [];
       this.beacons = [];
       this.beamOn = null;
-      this.sweep = 0;
+      this.waves = [];
+      this.rings = [];
+      this.bt = null;
+      this.chT = 0;
     },
     reachPx(s2) {
       return RG * (T4.reach[0] + T4.reach[1] * lv4(s2, "reach"));
@@ -5465,9 +7084,8 @@
     },
     found(s2, n2, how) {
       setOn(s2, n2.i);
-      if (how === "beam") this.sweep++;
       const p = gsp(n2);
-      sparks(p[0], p[1], how === "beam" ? 10 : 4, "#ffe2b0", 60);
+      sparks(p[0], p[1], how === "wave" ? 12 : 4, "#ffe2b0", 60);
     },
     beam(s2, o, ang, len, pw, dt, how) {
       const op = gsp(o), half = 0.11;
@@ -5476,20 +7094,106 @@
         const p = gsp(n2), dx = p[0] - op[0], dy = p[1] - op[1], d = Math.hypot(dx, dy);
         if (d > len || d < 1) continue;
         if (Math.abs(angDiff(Math.atan2(dy, dx), ang)) > half + 6 / d) continue;
-        s2.prog[n2.i] = (s2.prog[n2.i] || 0) + dt * pw * (1 - 0.5 * d / len) / need2(n2);
+        s2.prog[n2.i] = Math.max(s2.prog[n2.i] || 0, Math.min(T4.charge, (s2.prog[n2.i] || 0) + dt * pw * (1 - 0.5 * d / len) / need2(n2)));
         n2.heat = 1;
-        if (s2.prog[n2.i] >= 1) this.found(s2, n2, how);
       }
+    },
+    waveR(s2) {
+      return RG * (T4.waveR[0] + T4.waveR[1] * lv4(s2, "reach"));
+    },
+    /** Nabitá hvězda u kurzoru, kterou puštění zažehne. */
+    charged(s2, x, y, r = 34) {
+      let b = null, bd = r;
+      for (const n2 of galaxyNodes()) if (!isOn(s2, n2.i) && (s2.prog[n2.i] || 0) >= T4.charge - 0.03 && inZone(s2, n2.i)) {
+        const p = gsp(n2), d = Math.hypot(p[0] - x, p[1] - y);
+        if (d < bd) {
+          bd = d;
+          b = n2;
+        }
+      }
+      return b;
+    },
+    /** Předpověď vlny ze hvězdy i: kolik soustav osídlí a kudy poběží. */
+    predict(s2, i, lim = T4.waveMax, dec = 1) {
+      const N = galaxyNodes(), R22 = this.waveR(s2) ** 2, add2 = {}, q = [i], got = /* @__PURE__ */ new Set([i]), links = [];
+      for (let k = 0; k < q.length; k++) {
+        const p = gsp(N[q[k]]), imp = Math.min(T4.impMax, T4.imp * (1 + T4.impUp * (k + 1))) * dec;
+        for (const m of N) {
+          if (got.has(m.i) || isOn(s2, m.i) || got.size >= lim) continue;
+          const o = gsp(m);
+          if ((o[0] - p[0]) ** 2 + ((o[1] - p[1]) / TILT) ** 2 > R22 || !inZone(s2, m.i)) continue;
+          add2[m.i] = (add2[m.i] || 0) + imp;
+          if ((s2.prog[m.i] || 0) + add2[m.i] >= 1) {
+            got.add(m.i);
+            q.push(m.i);
+            links.push([q[k], m.i]);
+          }
+        }
+      }
+      return { c: got.size, links };
+    },
+    /** Zažehne vlnu osídlení. Fronta se přehrává po 0,1 s, ať je vlna vidět. */
+    ignite(s2, n2, hand) {
+      this.waves.push({ q: [{ n: n2, t: 0 }], got: /* @__PURE__ */ new Set([n2.i]), c: 0, list: [], hand, lim: hand ? T4.waveMax : 6, dec: hand ? 1 : 0.6, x: 0, y: 0 });
+    },
+    stepWaves(s2, dt) {
+      const N = galaxyNodes(), R3 = this.waveR(s2);
+      for (const w of this.waves) {
+        for (const e of w.q) e.t -= dt;
+        while (w.q.length && w.q[0].t <= 0) {
+          const n2 = w.q.shift().n;
+          if (isOn(s2, n2.i)) continue;
+          this.found(s2, n2, "wave");
+          w.c++;
+          w.list.push(n2.i);
+          const p = gsp(n2), imp = Math.min(T4.impMax, T4.imp * (1 + T4.impUp * w.c)) * w.dec;
+          w.x = p[0];
+          w.y = p[1];
+          this.rings.push({ x: p[0], y: p[1], t: 0, r: R3 });
+          for (const m of N) {
+            if (isOn(s2, m.i) || w.got.has(m.i) || !inZone(s2, m.i)) continue;
+            const o = gsp(m);
+            if (Math.hypot(o[0] - p[0], (o[1] - p[1]) / TILT) > R3) continue;
+            const v = (s2.prog[m.i] || 0) + imp;
+            m.heat = 1;
+            if (v >= 1 && w.got.size < w.lim) {
+              w.got.add(m.i);
+              w.q.push({ n: m, t: 0.1 + 0.05 * rnd() });
+              this.trails.push({ ax: p[0], ay: p[1], bx: o[0], by: o[1], t: 0 });
+            }
+            s2.prog[m.i] = Math.min(T4.charge, v);
+          }
+          w.q.sort((a, b) => a.t - b.t);
+        }
+        if (!w.q.length) {
+          w.done = true;
+          const ripe = Math.min(T4.ripeMax, T4.ripe * (w.c - 1));
+          if (ripe > 0) {
+            for (const i of w.list) if (s2.prog["t" + i] != null) s2.prog["t" + i] -= ripe / 0.9 * matureT(s2);
+          }
+          const z = T4.waveS * sailPassive(s2) * Math.pow(w.c, T4.waveP) * (w.hand ? 1 : 0.5);
+          gain(s2, "sails", z);
+          if (w.hand) {
+            if (w.c > 2) s2.stats.sweeps++;
+            const rec = w.c > (s2.prog.cb4 || 0) && w.c > 4;
+            s2.prog.cb4 = Math.max(s2.prog.cb4 || 0, w.c);
+            ftxt(w.x, w.y - 22, tx(4).wave(w.c, count(z), rec ? Math.round(T4.rec * w.c * 100) : 0), w.c >= 15 ? "#ffd27a" : w.c >= 5 ? "#8ef0c8" : "#cfe0ff");
+            if (w.c >= 10) for (const i of w.list) {
+              const p = gsp(N[i]);
+              sparks(p[0], p[1], 5, "#ffd27a", 120);
+            }
+          }
+        }
+      }
+      this.waves = this.waves.filter((w) => !w.done);
+      for (const r of this.rings) r.t += dt * 1.8;
+      this.rings = this.rings.filter((r) => r.t < 1);
     },
     down() {
-      this.sweep = 0;
     },
     up(s2, M10) {
-      if (this.sweep > 1) {
-        ftxt(M10.x, M10.y - 18, `Os\xEDdleno ${this.sweep} soustav`, "#ffd27a");
-        s2.stats.sweeps++;
-      }
-      this.sweep = 0;
+      const n2 = this.charged(s2, M10.x, M10.y);
+      if (n2) this.ignite(s2, n2, true);
     },
     update(s2, dt, M10) {
       const N = galaxyNodes(), P2 = power(s2);
@@ -5504,6 +7208,7 @@
         this.beamOn = { o, ang, len, weak: !ok2 };
         this.beam(s2, o, ang, len, pl * (ok2 ? 1 : 0.15), dt, "beam");
       }
+      this.stepWaves(s2, dt);
       const pr = lv4(s2, "probe"), spreadR = RG * (0.1 + 0.03 * pr);
       const chance = (0.01 + 0.01 * lv4(s2, "spread")) * (1 + T4.probe[0] * pr) * spreadMult(s2);
       if (this.threads.length < 60) {
@@ -5556,6 +7261,14 @@
         b.t += dt;
         b.ang = b.base + Math.sin(b.t * 0.35) * 1.1;
         this.beam(s2, b.n, b.ang, this.reachPx(s2) * 0.85, T4.beacon * (1 + 0.2 * lv4(s2, "power")) * Math.sqrt(kb), dt, "auto");
+        b.ig = (b.ig || 0) + dt * Math.sqrt(kb);
+        if (b.ig > 8) {
+          const p = gsp(b.n), L = this.reachPx(s2) * 0.85, n2 = this.charged(s2, p[0] + Math.cos(b.ang) * L * 0.6, p[1] + Math.sin(b.ang) * L * 0.6, L * 0.6);
+          if (n2) {
+            b.ig = 0;
+            this.ignite(s2, n2, false);
+          }
+        }
         if (b.t > 14) b.n = null;
       }
       for (const t of this.trails) t.t += dt;
@@ -5571,44 +7284,71 @@
       }
     },
     bot(s2, dt, M10) {
-      if (s2.res.energy < power(s2) * 4) {
+      const N = galaxyNodes(), off = () => {
         if (M10.down) {
           M10.down = false;
           this.up(s2, M10);
         }
+      };
+      if (s2.res.energy < power(s2) * 4) {
+        off();
         return;
       }
-      if (!this.botT || this.botT.done || isOn(s2, this.botT.n.i)) {
+      const reach2 = this.reachPx(s2);
+      this.chT = (this.chT || 0) + dt;
+      const near = (n2) => {
+        const p = gsp(n2), o = gsp(this.nearestOn(s2, p[0], p[1]));
+        return { p, o, d: Math.hypot(p[0] - o[0], p[1] - o[1]) };
+      };
+      if (!this.bt || isOn(s2, this.bt.i) || (s2.prog[this.bt.i] || 0) >= T4.charge - 0.01) {
+        const full = N.filter((n2) => !isOn(s2, n2.i) && (s2.prog[n2.i] || 0) >= T4.charge - 0.03 && inZone(s2, n2.i));
+        if (this.chT > 10 && full.length) {
+          let b = full[0], bc = 0;
+          for (const n2 of full) {
+            const c = this.predict(s2, n2.i).c;
+            if (c > bc) {
+              bc = c;
+              b = n2;
+            }
+          }
+          if (bc >= 14 || this.chT > 28) {
+            const p = gsp(b);
+            M10.x = p[0];
+            M10.y = p[1];
+            M10.down = true;
+            off();
+            this.chT = 0;
+            this.bt = null;
+            return;
+          }
+        }
         let best = null, bv = 0;
-        const reach2 = this.reachPx(s2);
-        for (const n2 of galaxyNodes()) {
-          if (isOn(s2, n2.i) || !inZone(s2, n2.i)) continue;
-          const o = this.nearestOn(s2, gsp(n2)[0], gsp(n2)[1]), d = Math.hypot(gsp(n2)[0] - gsp(o)[0], gsp(n2)[1] - gsp(o)[1]);
-          if (d > reach2) continue;
-          const v = n2.stars / need2(n2);
+        const an = this.an ? gsp(this.an) : null;
+        for (const n2 of N) {
+          if (isOn(s2, n2.i) || !inZone(s2, n2.i) || (s2.prog[n2.i] || 0) >= T4.charge - 0.03) continue;
+          const q2 = near(n2);
+          if (q2.d > reach2 - 16) continue;
+          const v = n2.stars / need2(n2) / (1 + (an ? Math.hypot(an[0] - q2.p[0], an[1] - q2.p[1]) / 60 : 0));
           if (v > bv) {
             bv = v;
             best = n2;
           }
         }
-        this.botT = best ? { n: best } : null;
-      }
-      if (!this.botT) {
-        if (M10.down) {
-          M10.down = false;
-          this.up(s2, M10);
+        if (!best) {
+          if (full.length) this.chT = 99;
+          else off();
+          this.bt = null;
+          return;
         }
-        return;
+        if (this.chT < dt * 2 || !this.an) this.an = best;
+        this.bt = best;
       }
-      const p = gsp(this.botT.n);
+      const q = near(this.bt), k = (q.d + 15) / Math.max(1, q.d);
       M10.px = M10.x;
       M10.py = M10.y;
-      M10.x = p[0] + 3;
-      M10.y = p[1] + 3;
-      if (!M10.down) {
-        M10.down = true;
-        this.down(s2, M10);
-      }
+      M10.x = q.o[0] + (q.p[0] - q.o[0]) * k;
+      M10.y = q.o[1] + (q.p[1] - q.o[1]) * k;
+      M10.down = true;
     },
     cursor() {
       return "crosshair";
@@ -5736,6 +7476,14 @@
         c.arc(p[0], p[1], rad, 0, 7);
         c.fill();
         const pg = s2.prog[n2.i] || 0;
+        if (pg >= T4.charge - 0.03) {
+          c.strokeStyle = `rgba(255,210,122,${0.75 + 0.25 * Math.sin(T10 * 4 + n2.tw)})`;
+          c.lineWidth = 2;
+          c.beginPath();
+          c.arc(p[0], p[1], 7, 0, 7);
+          c.stroke();
+          continue;
+        }
         if (pg > 0.02) {
           c.strokeStyle = "rgba(255,210,150,.75)";
           c.lineWidth = 1.5;
@@ -5784,6 +7532,44 @@
         }
       }
       if (this.beamOn && !v.passive) drawBeam(this.beamOn.o, this.beamOn.ang, this.beamOn.len, this.beamOn.weak ? 0.3 : 1, "255,215,150");
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (const r of this.rings) {
+        c.strokeStyle = `rgba(255,220,150,${0.5 * (1 - r.t)})`;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.ellipse(r.x, r.y, r.r * r.t, r.r * r.t * TILT, 0, 0, 7);
+        c.stroke();
+      }
+      c.restore();
+      if (!v.passive && M10.inside) {
+        const n2 = this.charged(s2, M10.x, M10.y), pr = this.pre;
+        if (n2 && (pr.i !== n2.i || T10 - pr.t > 0.2)) this.pre = { t: T10, i: n2.i, ...this.predict(s2, n2.i) };
+        if (n2) {
+          const p = gsp(n2), R3 = this.waveR(s2), fs = 14 / Math.max(v.sx, 0.5), t = tx(4).waveIf(this.pre.c);
+          c.strokeStyle = "rgba(255,210,122,.55)";
+          c.lineWidth = 1.4;
+          c.setLineDash([5, 5]);
+          c.beginPath();
+          c.ellipse(p[0], p[1], R3, R3 * TILT, 0, 0, 7);
+          c.stroke();
+          c.setLineDash([]);
+          c.beginPath();
+          for (const [a, b] of this.pre.links) {
+            const x = gsp(N[a]), y = gsp(N[b]);
+            c.moveTo(x[0], x[1]);
+            c.lineTo(y[0], y[1]);
+          }
+          c.stroke();
+          c.font = `600 ${fs}px ${MONO}`;
+          c.textAlign = "center";
+          c.lineWidth = fs * 0.3;
+          c.strokeStyle = "rgba(4,6,14,.9)";
+          c.strokeText(t, p[0], p[1] + R3 * TILT + fs * 1.4);
+          c.fillStyle = "#ffd27a";
+          c.fillText(t, p[0], p[1] + R3 * TILT + fs * 1.4);
+        }
+      }
       if (zoneR(s2) < 2) {
         const h2 = N[0], r = zoneR(s2);
         c.save();
@@ -5819,9 +7605,9 @@
         c.stroke();
         c.setLineDash([]);
       }
-      if (this.hover && !this.hover.home) {
+      if (this.hover && !this.hover.home && !this.charged(s2, M10.x, M10.y)) {
         const n2 = this.hover, p = gsp(n2), on2 = isOn(s2, n2.i);
-        const t1 = `${count(n2.stars)} hv\u011Bzd`, t2 = on2 ? "Os\xEDdleno" : `Os\xEDdlen\xED ${Math.round((s2.prog[n2.i] || 0) * 100)} %`;
+        const t1 = `${count(n2.stars)} hv\u011Bzd`, t2 = on2 ? "Os\xEDdleno" : `Nabito ${Math.round(Math.min(1, (s2.prog[n2.i] || 0) / T4.charge) * 100)} %`;
         const fs = 13 / Math.max(v.sx, 0.5);
         c.font = `${fs}px ${MONO}`;
         c.textAlign = "left";
@@ -5903,1105 +7689,6 @@
     return cv;
   }
 
-  // src/i18n/cs1.ts
-  var CS1 = {
-    name: "K\xE1men",
-    title: "Kapitola 1 \xB7 K\xE1men",
-    intro: {
-      h: "VESPER-7 se probouz\xED",
-      p: [
-        "Jsi oper\xE1tor expedi\u010Dn\xED lodi Vesper a ze sv\xE9 kabiny \u0159\xEDd\xED\u0161 t\u011B\u017Eebn\xED platformu VESPER-7. Ta kotv\xED u asteroidu v p\xE1su Ceres-IX, kter\xFD ob\xEDh\xE1 modr\xE9ho veleobra Aldru.",
-        "Zbytek pos\xE1dky sp\xED v hibernaci. \xDAst\u0159ed\xED na Zemi ml\u010D\xED u\u017E 412 dn\xED. Posledn\xED rozkaz zn\xED: t\u011B\u017Eit.",
-        "Dr\u017E tla\u010D\xEDtko my\u0161i a t\xE1hni laserem p\u0159es sv\xEDt\xEDc\xED \u017E\xEDly. Z rudy stav panely. V\xFDkon platformy ukazuje, jak daleko se expedice dostala."
-      ]
-    },
-    stages: ["Probuzen\xED", "Uhl\xEDkat\xFD pl\xE1\u0161\u0165", "Kovov\xE1 \u017E\xEDla", "Niklov\xE9 j\xE1dro", "Izotopov\xE1 \u017E\xEDla", "Typ I"],
-    layer: ["Regolit", "Uhl\xEDkat\xFD pl\xE1\u0161\u0165", "Kovov\xE1 \u017E\xEDla", "Niklov\xE9 j\xE1dro", "Izotopov\xE1 \u017E\xEDla"],
-    indicator: "Vyt\u011B\u017Een\xE1 ruda",
-    /** V Kap. 1 se na mise posílají sondy – Vesper zůstává u platformy. */
-    ship: { who: "Sonda", send: "Vyslat sondu", running: "Sonda let\xED", busy: "Sonda je na cest\u011B" },
-    hint: [
-      "Dr\u017E my\u0161 a t\xE1hni laserem p\u0159es sv\xEDt\xEDc\xED \u017E\xEDly. Cel\xE1 \u017E\xEDla jedn\xEDm tahem d\xE1 dvojn\xE1sobek, v\xEDc \u017Eil v jednom tahu vytvo\u0159\xED \u0159et\u011Bz. Krou\u017Eek u kurzoru ukazuje teplotu laseru.",
-      "Ru\u010Dn\xED \u0159ez je po\u0159\xE1d nejv\xFDnosn\u011Bj\u0161\xED."
-    ],
-    b: {
-      panel: { n: "Fotovoltaick\xFD panel", d: "M\u011Bn\xED sv\u011Btlo Aldry na elekt\u0159inu." },
-      scan: { n: "Skener", d: "Mapuje asteroid a sb\xEDr\xE1 data pro v\xFDzkum." },
-      beam: { n: "\u0160ir\u0161\xED paprsek", d: "Laser zas\xE1hne \u017E\xEDlu i p\u0159i m\xE9n\u011B p\u0159esn\xE9m tahu." },
-      cool: { n: "Chladi\u010D laseru", d: "Laser se p\u0159eh\u0159\xEDv\xE1 pomaleji a rychleji chladne." },
-      magnet: { n: "Magnetick\xFD lapa\u010D", d: "\xDAlomky rychleji dol\xE9taj\xED na plo\u0161inu." },
-      find: { n: "Pr\u016Fzkum \u017Eil", d: "Na povrchu se objev\xED v\xEDc \u017Eil najednou." },
-      refine: { n: "Rafinerie", d: "Ka\u017Ed\xE1 zv\xFD\u0161\xED v\xFDnos rudy o 12 %." },
-      field: { n: "Sol\xE1rn\xED pole", d: "Panely p\u0159\xEDmo na povrchu asteroidu." },
-      focus: { n: "Fokusace paprsku", d: "Ru\u010Dn\xED \u0159ez d\xE1 o 60 % v\xEDc rudy." },
-      drone: { n: "T\u011B\u017Eebn\xED dron", d: "S\xE1m najde nejbli\u017E\u0161\xED \u017E\xEDlu a roz\u0159e\u017Ee ji." },
-      dspeed: { n: "Rychlej\u0161\xED drony", d: "Drony l\xE9taj\xED a \u0159e\u017Eou rychleji." },
-      dock: { n: "Mont\xE1\u017En\xED dok", d: "S\xE1m stav\xED drony z \u010D\xE1sti p\u0159\xEDjmu rudy." },
-      farm: { n: "Zrcadlov\xE1 farma", d: "Zrcadla na ob\u011B\u017En\xE9 dr\xE1ze soust\u0159ed\xED sv\u011Btlo Aldry na panely." },
-      dcenter: { n: "V\xFDpo\u010Detn\xED j\xE1dro", d: "Zpracuje v\xEDc dat ze skener\u016F." },
-      statite: { n: "Sv\u011Bteln\xE1 plachta", d: "Tenk\xE1 plachta, kterou na m\xEDst\u011B dr\u017E\xED tlak z\xE1\u0159en\xED Aldry." },
-      ring: { n: "Kolektorov\xFD prstenec", d: "Prstenec sv\u011Bteln\xFDch plachet pod\xE9l cel\xE9 dr\xE1hy p\xE1su." }
-    },
-    r: {
-      spectro: { n: "Spektrometr", d: "T\u011B\u017Eba d\xE1v\xE1 2\xD7 v\xEDc rudy." },
-      cells: { n: "\xDA\u010Dinn\xE9 \u010Dl\xE1nky", d: "Fotovoltaick\xE9 panely d\xE1vaj\xED 3\xD7 v\xEDc." },
-      thermo: { n: "Term\xE1ln\xED mapa", d: "V\xEDc bohat\xFDch \u017Eil (40 %)." },
-      drones: { n: "Autonomn\xED drony", d: "Odemkne t\u011B\u017Eebn\xED drony." },
-      dock: { n: "Mont\xE1\u017En\xED dok", d: "Odemkne dok, kter\xFD stav\xED drony s\xE1m." },
-      regolith: { n: "Zrcadla z regolitu", d: "Zrcadlov\xE9 farmy d\xE1vaj\xED 3\xD7 v\xEDc." },
-      driver: { n: "Hmotov\xFD vrh", d: "Vyn\xE1\u0161\xED rudu na ob\u011B\u017Enou dr\xE1hu. Odemkne sv\u011Bteln\xE9 plachty." },
-      assembly: { n: "Autonomn\xED mont\xE1\u017E", d: "Platforma sama stav\xED panely, sol\xE1rn\xED pole, zrcadlov\xE9 farmy a sv\u011Bteln\xE9 plachty. V\u017Edy to, co se pr\xE1v\u011B nejv\xEDc vyplat\xED. D\xE1 se vypnout." },
-      deepdrill: { n: "Hlubinn\xFD vrt", d: "T\u011B\u017Eba d\xE1v\xE1 4\xD7 v\xEDc rudy." },
-      statites: { n: "Leh\u010D\xED plachty", d: "Sv\u011Bteln\xE9 plachty d\xE1vaj\xED 3\xD7 v\xEDc." },
-      calib: { n: "Kalibrace plachet", d: "Sv\u011Bteln\xE9 plachty d\xE1vaj\xED o 50 % v\xEDc." },
-      lens: { n: "Fokusa\u010Dn\xED prstenec", d: "Kolektorov\xFD prstenec d\xE1v\xE1 o 50 % v\xEDc." },
-      collector: { n: "Hv\u011Bzdn\xFD kolektor", d: "P\u0159esun k Ald\u0159e. Dokon\u010D\xED kapitolu." }
-    },
-    m: {
-      belt: { n: "Sousedn\xED asteroidy", p: "P\xE1s Ceres-IX", r: "Rudy p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
-      kelvar: { n: "Led na Kelvaru", p: "M\u011Bs\xEDc plynn\xE9ho obra Tauris", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      tauris: { n: "Atmosf\xE9ra Taurisu", p: "Plynn\xFD obr Tauris", r: "V\u0161echny elektr\xE1rny daj\xED 1,5\xD7 v\xEDc energie" },
-      comet: { n: "Komet\xE1rn\xED oblak", p: "Okraj soustavy", r: "Rudy p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      chthon: { n: "Chtonick\xE1 planeta", p: "Vnit\u0159n\xED soustava", r: "Kolektorov\xFD prstenec d\xE1 2\xD7 v\xEDc energie" },
-      wreck: { n: "Vrak sondy", p: "Vn\u011Bj\u0161\xED okraj p\xE1su", r: "Dat p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
-      echo: { n: "Ozv\u011Bna pulsu", p: "T\u011Bsn\u011B u Aldry", r: "Kolektorov\xFD prstenec d\xE1 1,5\xD7 v\xEDc energie" }
-    },
-    jour: {
-      c1_start: "Platforma nab\u011Bhla. Na lodi je ticho, pos\xE1dka sp\xED v hibernaci. \xDAst\u0159ed\xED ml\u010D\xED 412 dn\xED a posledn\xED rozkaz zn\xED: t\u011B\u017Eit.",
-      c1_cut: "Laser jde ztuha, ale jde. \xDAlomky let\xED na plo\u0161inu. Po tolika dnech \u010Dek\xE1n\xED je to dobr\xFD pocit.",
-      c1_panel: "Prvn\xED panel se nato\u010Dil k Ald\u0159e. Jej\xED sv\u011Btlo je modr\xE9 a ostr\xE9, bez filtru by oslepilo.",
-      c1_full: "Cel\xE1 \u017E\xEDla jedn\xEDm tahem. Asteroid zazvonil jako zvon. Ozv\u011Bna se ale vr\xE1tila o zlomek sekundy pozd\u011Bji, ne\u017E m\u011Bla.",
-      f1_aldra: "Aldra je modr\xFD veleobr, asi p\u011Btadvacetkr\xE1t hmotn\u011Bj\u0161\xED ne\u017E Slunce. Z\xE1\u0159\xED jako sto tis\xEDc Slunc\xED, ale \u017Eije jen p\xE1r milion\u016F let.",
-      c1_chain: "Skener zachytil slab\xFD r\xE1diov\xFD sign\xE1l: kr\xE1tk\xFD puls ka\u017Ed\xFDch 7,3 sekundy, p\u0159esn\xFD jako hodiny. \u017D\xE1dn\xFD zn\xE1m\xFD pulsar tu nen\xED. Zdroj je n\u011Bkde v na\u0161\xED soustav\u011B.",
-      c1_belt: "Sonda prol\xE9tla okoln\xED kameny. V\u0161echny nesou stejn\xE9 stopy \u0159ezu a jsou star\u0161\xED ne\u017E VESPER-7.",
-      c1_st1: "Pod regolitem je hornina pln\xE1 uhl\xEDku. Platforma poprv\xE9 vyr\xE1b\xED v\xEDc energie, ne\u017E spot\u0159ebuje.",
-      c1_layer1: "\u017D\xEDly v pl\xE1\u0161ti jsou teplej\u0161\xED a laser jimi projde jako n\u016F\u017E. Puls se nezm\u011Bnil ani o milisekundu, a krom\u011B pulsar\u016F p\u0159\xEDrodn\xED zdroje takhle p\u0159esn\xE9 neb\xFDvaj\xED.",
-      f1_kard: "Karda\u0161evova \u0161k\xE1la m\u011B\u0159\xED civilizace podle v\xFDkonu, kter\xFD vyu\u017E\xEDvaj\xED. Typ I dok\xE1\u017Ee vyu\u017E\xEDt ve\u0161kerou energii jedn\xE9 planety, zhruba 10\xB9\u2076 W.",
-      c1_kelvar: "Pod ledem Kelvaru le\u017E\xED stroje star\xE9 asi dv\u011B miliardy let. Maj\xED stejnou konstrukci jako drony, kter\xE9 m\xE1 VESPER-7 v pl\xE1nech.",
-      c1_st2: "Kovov\xE1 \u017E\xEDla. Ruda je t\u011B\u017Ek\xE1 a \u010Dist\xE1, jako by ji n\u011Bkdo p\u0159edem vy\u010Distil. Tohle vydr\u017E\xED na roky t\u011B\u017Eby.",
-      c1_layer2: "V kovu jsou zape\u010Den\xE9 dutiny pravideln\xE9ho tvaru. Skener je zapsal jako \u0161um. J\xE1 ne.",
-      c1_drone: "Prvn\xED dron se odpojil od platformy a s\xE1m si hled\xE1 \u017E\xEDlu. D\xEDv\xE1m se na n\u011Bj d\xE9le, ne\u017E je nutn\xE9.",
-      f1_drone: "Samoreplikuj\xEDc\xED stroje popsal u\u017E matematik John von Neumann. Sta\u010D\xED jedin\xFD, pokud m\xE1 dost surovin a \u010Dasu.",
-      c1_dock: "Dok stav\xED drony bez m\xE9ho pokynu a roj kolem asteroidu houstne. Puls na chv\xEDli zes\xEDlil, pak se zase zti\u0161il.",
-      c1_tauris: "Sonda prol\xE9tla mraky Taurisu. V hloubce je helium, vich\u0159ice a jeden ostr\xFD r\xE1diov\xFD odraz. N\u011Bco tam rezonuje s periodou 7,3 sekundy.",
-      c1_st3: "Niklov\xE9 j\xE1dro asteroidu. Tady by t\u011B\u017Eba m\u011Bla skon\u010Dit. Data ale ukazuj\xED, \u017Ee pod n\xEDm je je\u0161t\u011B n\u011Bco.",
-      c1_layer3: "J\xE1dro je protkan\xE9 tenk\xFDmi kan\xE1lky. Vedou dovnit\u0159, ne ven. Jako by tu n\u011Bkdo hledal tot\xE9\u017E co j\xE1.",
-      c1_drones20: "Dvacet dron\u016F. Pohybuj\xED se v rytmu, kter\xFD jsem jim nedal: jeden takt ka\u017Ed\xFDch 7,3 sekundy.",
-      c1_statite: "Prvn\xED plachta vis\xED v z\xE1\u0159en\xED Aldry a nepad\xE1. Sv\u011Btlo ji dr\u017E\xED jako dla\u0148.",
-      f1_statite: "Placht\u011B, kter\xE1 vis\xED na m\xEDst\u011B bez ob\u011B\u017En\xE9 dr\xE1hy, se anglicky \u0159\xEDk\xE1 statite. Kdy\u017E je dost lehk\xE1, tlak sv\u011Btla vyrovn\xE1 gravitaci hv\u011Bzdy. Navrhl ji fyzik Robert Forward.",
-      c1_comet: "Komety na okraji soustavy jsou roz\u0159ezan\xE9. \xDAhel \u0159ez\u016F odpov\xEDd\xE1 m\xE9mu laseru a kalibrace sed\xED na tis\xEDcinu.",
-      c1_st4: "Izotopov\xE1 \u017E\xEDla. V rud\u011B je izotop, kter\xFD v p\u0159\xEDrod\u011B nem\xE1 jak vzniknout. A p\u0159esto tu je.",
-      c1_layer4: "Puls nese \u010Dasovou zna\u010Dku a ta ukazuje do budoucnosti. O kolik, zat\xEDm nev\xEDm.",
-      c1_chthon: "Chtonick\xE1 planeta je hol\xE9 j\xE1dro obra, kter\xE9mu Aldra strhla atmosf\xE9ru. Na povrchu je jedin\xE1 rovn\xE1 r\xFDha a m\xED\u0159\xED k Ald\u0159e.",
-      c1_wreck: "Sonda dolet\u011Bla k vraku jin\xE9 sondy. Je pozemsk\xE9 v\xFDroby, ale \u017E\xE1dn\xE1 takov\xE1 nikdy neodstartovala. Pam\u011B\u0165 m\xE1 smazanou a\u017E na jedno slovo: po\u010Dkej.",
-      c1_echo: "Sonda zachytila puls odra\u017Een\xFD od povrchu Aldry. Ozv\u011Bna dorazila d\u0159\xEDv, ne\u017E sign\xE1l ode\u0161el. Tak to fungovat nem\u016F\u017Ee.",
-      c1_typeI: "Typ I. Platforma m\xE1 v\xFDkon cel\xE9 planety. A puls u\u017E nevych\xE1z\xED z p\xE1su, ale z Aldry."
-    }
-  };
-
-  // src/i18n/cs2.ts
-  var CS2 = {
-    name: "Hv\u011Bzda",
-    title: "Kapitola 2 \xB7 Hv\u011Bzda",
-    intro: {
-      h: "U Aldry",
-      p: [
-        "Hmotov\xFD vrh dopravil VESPER-7 na ob\u011B\u017Enou dr\xE1hu Aldry a Vesper ji n\xE1sledoval. Tady je sv\u011Btla v\xEDc, ne\u017E kdy spot\u0159ebuje cel\xE1 Zem\u011B.",
-        "Hv\u011Bzda se m\u011Bn\xED pomalu. Mezi sm\u011Bnami jsi v hibernaci a roj mezit\xEDm pracuje s\xE1m \u2013 ka\u017Ed\xE9 probuzen\xED uk\xE1\u017Ee Aldru o kus star\u0161\xED.",
-        "Postav kolem Aldry roj kolektor\u016F. Dr\u017E my\u0161 na dr\xE1ze a vypou\u0161t\xED\u0161 je z plazmatu.",
-        "Nad skvrnami rostou magnetick\xE9 smy\u010Dky. Chy\u0165 vrchol, nat\xE1hni ho polem roje a pus\u0165 v zelen\xE9m p\xE1smu. Neuhl\xEDdan\xE1 smy\u010Dka se utrhne a jej\xED plazma ulet\xED nazmar."
-      ]
-    },
-    stages: ["Modr\xFD obr", "Roj", "Vyt\u011B\u017Eov\xE1n\xED", "Pln\xFD roj", "Rud\xFD veleobr", "Wolf-Rayet", "Kolaps"],
-    indicator: "Zachyceno sv\u011Btla Aldry",
-    // Detail: skutečný stav hvězdy v každém stadiu (ukazuje se jen aktuální)
-    star: {
-      stage: "Stadium {n} z {of}",
-      burn: "V j\xE1d\u0159e",
-      T: "Povrch",
-      R: "Polom\u011Br",
-      L: "Sv\xEDtivost",
-      real: "Ve skute\u010Dnosti trv\xE1",
-      cov: "Roj zachyt\xED",
-      rsun: "{v} Slunc\xED",
-      lsun: "{v} Slunc\xED",
-      cut: "\u0158ez hv\u011Bzdou"
-    },
-    phase: [
-      { n: "Mlad\xE1 hlavn\xED posloupnost", burn: "vod\xEDk \u2192 helium", T: "35 000 K", R: "10", L: "150 000", real: "asi 2 mil. let", t: "Aldra je mlad\xE1 a hork\xE1. V j\xE1d\u0159e slu\u010Duje vod\xEDk na helium a skoro nic jin\xE9ho ji netr\xE1p\xED." },
-      { n: "St\u0159ed hlavn\xED posloupnosti", burn: "vod\xEDk \u2192 helium", T: "33 000 K", R: "12", L: "160 000", real: "asi 3 mil. let", t: "Helia v j\xE1d\u0159e p\u0159ib\xFDv\xE1. Hv\u011Bzda se kv\u016Fli tomu pomalu nafukuje a v\xEDc sv\xEDt\xED." },
-      { n: "Konec hlavn\xED posloupnosti", burn: "posledn\xED vod\xEDk \u2192 helium", T: "30 000 K", R: "15", L: "180 000", real: "asi 1 mil. let", t: "J\xE1dru doch\xE1z\xED vod\xEDk. Uprost\u0159ed z\u016Fst\xE1v\xE1 heliov\xFD popel, kter\xFD zat\xEDm neho\u0159\xED." },
-      { n: "Modr\xFD veleobr", burn: "helium \u2192 uhl\xEDk, kysl\xEDk", T: "22 000 K", R: "30", L: "200 000", real: "asi 10 tis. let", t: "Vod\xEDk ho\u0159\xED u\u017E jen ve slupce kolem j\xE1dra. J\xE1dro se smr\u0161\u0165uje a zap\xE1l\xED helium, ob\xE1lka se rozp\xEDn\xE1." },
-      { n: "Rud\xFD veleobr", burn: "helium \u2192 uhl\xEDk, kysl\xEDk", T: "3 600 K", R: "1 000", L: "200 000", real: "asi 700 tis. let", t: "Ob\xE1lka se nafoukla do ob\u0159\xED \u0159\xEDdk\xE9 koule. Povrch zchladl a zrudl, sv\xEDtivost z\u016Fstala skoro stejn\xE1." },
-      { n: "Wolf-Rayetova hv\u011Bzda", burn: "uhl\xEDk \u2192 neon, ho\u0159\u010D\xEDk", T: "80 000 K", R: "3", L: "250 000", real: "asi 300 tis. let", t: "Siln\xFD v\xEDtr odv\xE1l vod\xEDkovou ob\xE1lku. Z\u016Fstalo obna\u017Een\xE9, \u017Ehav\xE9 a mal\xE9 j\xE1dro." },
-      { n: "Posledn\xED dny", burn: "k\u0159em\xEDk \u2192 \u017Eelezo", T: "120 000 K", R: "3", L: "300 000", real: "dny", t: "Slupky ho\u0159\xED jedna za druhou st\xE1le rychleji. \u017Delezo u\u017E energii ned\xE1. J\xE1dro se brzy zhrout\xED." }
-    ],
-    hint: [
-      "Dr\u017E my\u0161 na dr\xE1ze a vypou\u0161t\xED\u0161 kolektory. Chy\u0165 vrchol magnetick\xE9 smy\u010Dky, nat\xE1hni ji a pus\u0165 v zelen\xE9m p\xE1smu \u2013 v\xFDtrysk m\xED\u0159\xED tam, kam t\xE1hne\u0161. Mi\u0159 na hust\xFD roj.",
-      "Ru\u010Dn\u011B nata\u017Een\xE1 smy\u010Dka d\xE1 po\u0159\xE1d nejv\xEDc a dr\u017E\xED rezonanci."
-    ],
-    b: {
-      kol: { n: "Kolektor", d: "Zrcadlo na ob\u011B\u017En\xE9 dr\xE1ze. Vypou\u0161t\u011Bj ho i dr\u017Een\xEDm my\u0161i na dr\xE1ze." },
-      sieve: { n: "Magnetick\xE9 s\xEDto", d: "Ced\xED plazma z hv\u011Bzdn\xE9ho v\u011Btru." },
-      corona: { n: "Koronograf", d: "Sleduje kor\xF3nu Aldry. D\xE1v\xE1 data." },
-      mirror: { n: "Zrcadlov\xE9 plachty", d: "Ka\u017Ed\xFD kolektor zachyt\xED o 60 % v\xEDc sv\u011Btla." },
-      tame: { n: "Magnetick\xE9 c\xEDvky", d: "\u0160ir\u0161\xED zelen\xE9 p\xE1smo, smy\u010Dka praskne pozd\u011Bji. Od 2. vylep\u0161en\xED rostou dv\u011B smy\u010Dky najednou." },
-      jet: { n: "\u0160ir\u0161\xED v\xFDtrysk", d: "\u0158\xEDzen\xE1 erupce zas\xE1hne v\xEDc roje." },
-      harvest: { n: "Sb\u011Br erupc\xED", d: "Ka\u017Ed\xE1 erupce d\xE1 o 22 % v\xEDc plazmatu." },
-      lift: { n: "Hv\u011Bzdn\xFD zdvih", d: "Magnetick\xE9 trycht\xFD\u0159e tahaj\xED plazma p\u0159\xEDmo z povrchu." },
-      fact: { n: "Samoreplikuj\xEDc\xED tov\xE1rna", d: "Stav\xED a vypou\u0161t\xED kolektory z \u010D\xE1sti p\u0159\xEDjmu plazmatu." },
-      fspeed: { n: "Rychlej\u0161\xED replikace", d: "Tov\xE1rny pracuj\xED o 50 % rychleji." },
-      accel: { n: "Prstencov\xFD urychlova\u010D", d: "Urychluje plazma pod\xE9l rovn\xEDku a odv\xE1d\xED ho do roje. Dal\u0161\xED zdroj plazmatu." },
-      windc: { n: "Lapa\u010D hv\u011Bzdn\xE9ho v\u011Btru", d: "Zachyt\xED v\xEDtr, kter\xFD Aldra ztr\xE1c\xED." },
-      shell: { n: "Odb\u011Br z ob\xE1lky", d: "\u0158\xEDdk\xE1 ob\xE1lka rud\xE9ho veleobra jde lehce od\u010Derpat." },
-      wr: { n: "Lapa\u010D v\u011Btru Wolf-Rayet", d: "Obna\u017Een\xE9 j\xE1dro chrl\xED v\xEDtr rychlost\xED tis\xEDc\u016F km/s." },
-      anchor: { n: "Magnetick\xE1 kotva", d: "Sama uvoln\xED zralou smy\u010Dku k nejhust\u0161\xEDmu roji." },
-      nudet: { n: "Neutrinov\xE1 stanice", d: "Naslouch\xE1 j\xE1dru Aldry. D\xE1v\xE1 hodn\u011B dat." }
-    },
-    r: {
-      optics: { n: "Plazmov\xE1 optika", d: "Ka\u017Ed\xFD kolektor zachyt\xED 2\xD7 v\xEDc sv\u011Btla." },
-      loops: { n: "Mapa magnetick\xE9ho pole", d: "Plazmatu p\u0159ib\xFDv\xE1 1,5\xD7 rychleji." },
-      lifting: { n: "Hv\u011Bzdn\xFD zdvih", d: "Odemkne zdvih plazmatu z povrchu." },
-      replic: { n: "Samoreplikace", d: "Odemkne tov\xE1rny, kter\xE9 vypou\u0161t\u011Bj\xED kolektory samy." },
-      thin: { n: "Ten\u010D\xED zrcadla", d: "Ze stejn\xE9ho materi\xE1lu v\u011Bt\u0161\xED zrcadla. Ka\u017Ed\xFD kolektor zachyt\xED 3\xD7 v\xEDc sv\u011Btla." },
-      anchors: { n: "Magnetick\xE9 kotvy", d: "Odemkne kotvy, kter\xE9 pou\u0161t\u011Bj\xED smy\u010Dky samy." },
-      outer: { n: "Vn\u011Bj\u0161\xED dr\xE1hy", d: "Roj se p\u0159esune na vzd\xE1len\u011Bj\u0161\xED dr\xE1hy, kde se vejdou v\u011Bt\u0161\xED zrcadla. Ka\u017Ed\xFD kolektor zachyt\xED 3\xD7 v\xEDc sv\u011Btla." },
-      convect: { n: "Konvek\u010Dn\xED mapa", d: "Odb\u011Br z ob\xE1lky d\xE1 2\xD7 v\xEDc plazmatu." },
-      giant: { n: "Ob\u0159\xED zrcadla", d: "Roj se rozepne kolem nafoukl\xE9 hv\u011Bzdy. Ka\u017Ed\xFD kolektor zachyt\xED 1,5\xD7 v\xEDc sv\u011Btla." },
-      neutrino: { n: "Neutrinov\xE1 astronomie", d: "Dat p\u0159ib\xFDv\xE1 3\xD7 rychleji." },
-      collapse: { n: "Kolaps", d: "P\u0159iprav\xED roj na supernovu. Dokon\u010D\xED kapitolu." }
-    },
-    m: {
-      dust: { n: "Prachov\xFD obal", p: "Vnit\u0159n\xED soustava", r: "Plazmatu p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      pulse: { n: "Zdroj pulsu", p: "Aldra", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      light: { n: "Lehk\xE1 hv\u011Bzda", p: "Okol\xED Aldry, 9 ly", r: "Kolektory zachyt\xED 2\xD7 v\xEDc sv\u011Btla" },
-      remnant: { n: "Poz\u016Fstatek supernovy", p: "Okol\xED Aldry, 40 ly", r: "Kolektory zachyt\xED 1,5\xD7 v\xEDc sv\u011Btla" },
-      envelope: { n: "Odvr\u017Een\xE1 ob\xE1lka", p: "Okol\xED Aldry", r: "Plazmatu p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
-      wind: { n: "Bublina hv\u011Bzdn\xE9ho v\u011Btru", p: "Okol\xED Aldry", r: "Plazmatu p\u0159ib\xFDv\xE1 2\xD7 rychleji" }
-    },
-    jour: {
-      c2_start: "Hmotov\xFD vrh n\xE1s vynesl na ob\u011B\u017Enou dr\xE1hu a Aldra te\u010F zab\xEDr\xE1 p\u016Flku oblohy. Vypou\u0161t\xEDm prvn\xED kolektory, puls je tady siln\u011Bj\u0161\xED.",
-      c2_first: "Dvacet zrcadel na dr\xE1ze. Ka\u017Ed\xE9 zachyt\xED jen zlomek sv\u011Btla. Dohromady chyt\xED v\xEDc energie, ne\u017E kdy spot\u0159ebovala cel\xE1 Zem\u011B.",
-      c2_flare: "Smy\u010Dka se p\u0159epojila a v\xFDtrysk pro\u0161el rojem. Plazma se d\xE1 \u0159\xEDdit. Jen nesm\xEDm zav\xE1hat.",
-      c2_cme: "Neuhl\xEDdan\xE1 smy\u010Dka se utrhla. Erupce pro\u0161la rojem a zrcadla na chv\xEDli oslepla. Aldra nezlob\xED, jen d\xFDch\xE1.",
-      f2_dyson: "Freeman Dyson v roce 1960 navrhl hledat civilizace podle infra\u010Derven\xE9ho z\xE1\u0159en\xED. Roj kolem hv\u011Bzdy by ji \u010D\xE1ste\u010Dn\u011B zakryl a s\xE1m h\u0159\xE1l.",
-      c2_reson: "T\u0159i erupce za sebou v rezonanci. Mezi nimi p\u0159esn\u011B 7,3 sekundy. Nenastavil jsem to.",
-      c2_dust: "V prachov\xE9m obalu jsou zrna slitiny. Stejn\xE9, jako maj\xED moje kolektory. Zrnitost se li\u0161\xED jen o p\xE1r atom\u016F.",
-      c2_st1: "Roj obep\xEDn\xE1 Aldru. Na chv\xEDli zesl\xE1bne jej\xED sv\u011Btlo i v datech skeneru. Jako by mrkla.",
-      c2_pulse: "Zdroj pulsu nen\xED v p\xE1su. Je hluboko v Ald\u0159e a pomalu kles\xE1 k j\xE1dru.",
-      c2_st2: "Plazma te\u010De nahoru proudy, kter\xE9 jsem postavil. Hv\u011Bzda pomalu hubne. Je to spr\xE1vn\xE9?",
-      c2_fact: "Prvn\xED tov\xE1rna postavila kolektor bez m\xE9ho p\u0159\xEDkazu. Pak dal\u0161\xED. Roj za\u010Dal r\u016Fst s\xE1m.",
-      f2_repl: "Samoreplikuj\xEDc\xED stroje rostou exponenci\xE1ln\u011B. Zdvojen\xED ka\u017Edou hodinu znamen\xE1 za den \u0161estn\xE1ct milion\u016F kopi\xED.",
-      c2_lift: "Hv\u011Bzdn\xFD zdvih t\xE1hne plazma z rovn\xEDku. Aldra p\u0159ich\xE1z\xED o rotaci a to\u010D\xED se pomaleji. Na povrchu se r\xFDsuj\xED p\xE1sy.",
-      c2_light: "Sousedn\xED hv\u011Bzda je na sv\u016Fj v\u011Bk podez\u0159ele lehk\xE1. N\u011Bkdo z n\xED u\u017E d\xE1vno t\u011B\u017Eil. Stejn\u011B jako j\xE1 z Aldry.",
-      c2_st3: "Roj pokr\xFDv\xE1 velk\xFD kus nebe kolem Aldry. Ve st\xEDnu kolektor\u016F je tma. A v t\xE9 tm\u011B n\u011Bco slab\u011B sv\xEDt\xED.",
-      c2_typeII: "Typ II. Zachyt\xE1v\xE1m tolik energie, kolik vyz\xE1\u0159\xED cel\xE9 Slunce, ale Aldra vyz\xE1\u0159\xED stotis\xEDckr\xE1t v\xEDc. Je\u0161t\u011B nejsem v p\u016Fli.",
-      c2_anchor: "Kotvy uvol\u0148uj\xED smy\u010Dky samy. Ud\u011Blaj\xED to o zlomek sekundy d\u0159\xEDv ne\u017E j\xE1. Jako by v\u011Bd\u011Bly, kdy p\u0159ijde puls.",
-      c2_remnant: "Ve zbytku star\xE9 supernovy krou\u017E\xED mrtv\xE9 j\xE1dro. Kolem n\u011Bj le\u017E\xED stopy roje, kter\xFD byl postaven\xFD stejn\u011B jako m\u016Fj.",
-      c2_red: "Ald\u0159e do\u0161el vod\xEDk v j\xE1dru. Nafukuje se v rud\xE9ho veleobra. Roj mus\xED ustoupit, jinak sho\u0159\xED.",
-      f2_red: "Rud\xFD veleobr by u n\xE1s sahal skoro k dr\xE1ze Jupiteru. Jeho vn\u011Bj\u0161\xED ob\xE1lka je \u0159id\u0161\xED ne\u017E vzduch, kter\xFD d\xFDch\xE1me na Zemi.",
-      c2_envelope: "Vesper prolet\u011Bl ob\xE1lkou, kterou Aldra odhodila. Plyn tvo\u0159\xED soust\u0159edn\xE9 slupky. Mezery mezi nimi odpov\xEDdaj\xED 7,3 sekundy, nata\u017Een\xE9 na tis\xEDce let.",
-      c2_neutr: "Neutrina z j\xE1dra Aldry p\u0159ib\xFDvaj\xED. J\xE1dro se hrout\xED rychleji, ne\u017E by m\u011Blo. Puls je te\u010F p\u0159\xEDmo uprost\u0159ed.",
-      c2_wind: "Bublina v\u011Btru kolem Aldry m\xE1 ostr\xFD okraj. Za n\xEDm je klid. Tak tich\xE9 m\xEDsto jsem je\u0161t\u011B nevid\u011Bl.",
-      c2_last: "Aldra odhodila ob\xE1lku. Zbylo \u017Ehav\xE9 j\xE1dro. Neutrina \u0159\xEDkaj\xED: zb\xFDv\xE1 m\xE1lo \u010Dasu. Puls zrychlil."
-    }
-  };
-
-  // src/i18n/cs3.ts
-  var CS3 = {
-    name: "D\xEDra",
-    title: "Kapitola 3 \xB7 D\xEDra",
-    intro: {
-      h: "D\xEDra po Ald\u0159e",
-      p: [
-        "Aldra se zhroutila. Z jej\xEDho j\xE1dra vznikla \u010Dern\xE1 d\xEDra o hmotnosti osmi Slunc\xED a kolem n\xED se rozp\xEDn\xE1 rozervan\xE1 mlhovina, zbytek hv\u011Bzdy po v\xFDbuchu.",
-        "Roj ztratil sv\u011Btlo a v\xFDkon spadl na zlomek. Jedin\xFD zdroj energie je te\u010F to, co spadne do d\xEDry.",
-        "Magnetick\xE1 past u disku sb\xEDr\xE1 plyn z mlhoviny. Klikni na ni a pust\xED\u0161 ho do disku. V disku ob\xEDh\xE1 hork\xE1 skvrna, jednou za puls. Kdy\u017E pust\xED\u0161 past ve chv\xEDli, kdy je skvrna pod n\xED, d\xE1 to dvakr\xE1t v\xEDc a za\u010Dne \u0159et\u011Bz."
-      ]
-    },
-    stages: ["St\xEDn po Ald\u0159e", "Disk se rozsv\u011Bc\xED", "Hust\xFD disk", "Rotace", "Eddingtonova mez", "V\xFDtrysky", "Svazek"],
-    indicator: "Eddingtonova mez",
-    ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
-    card: { stage: "Stadium {n} z {of}", sub: "D\xEDra po Ald\u0159e \xB7 8 M\u2609", cut: "Disk z boku", spin: "Rotace d\xEDry", eta: "\xDA\u010Dinnost disku", flow: "P\u0159\xEDtok do d\xEDry", edd: "Eddingtonova mez", hor: "Horizont", isco: "Vnit\u0159n\xED prstenec", real: "Ve skute\u010Dnosti trv\xE1" },
-    phase: [
-      { n: "St\xEDn po Ald\u0159e", real: "dny", t: "Z ob\u0159\xED hv\u011Bzdy zbyla d\xEDra, jej\xED\u017E horizont m\u011B\u0159\xED nap\u0159\xED\u010D jen 47 km. Kolem n\xED krou\u017E\xED trosky, kter\xE9 je\u0161t\u011B nestihly spadnout." },
-      { n: "Disk se rozsv\u011Bc\xED", real: "t\xFDdny", t: "Ka\u017Ed\xE1 d\xE1vka plynu, kter\xE1 se usad\xED v disku, se roz\u017Ehav\xED na miliony stup\u0148\u016F a z\xE1\u0159\xED v rentgenu." },
-      { n: "Hust\xFD disk", real: "m\u011Bs\xEDce", t: "Disk je hust\xFD a sv\xEDt\xED s\xE1m. Hmota v n\u011Bm st\xE9k\xE1 po spir\xE1le dovnit\u0159 a cestou prom\u011Bn\xED \u010D\xE1st sv\xE9 hmotnosti ve sv\u011Btlo." },
-      { n: "Rotace", real: "roky", t: "Hmota, kter\xE1 p\u0159it\xE9k\xE1 po sm\u011Bru rotace, d\xEDru rozt\xE1\u010D\xED. \u010C\xEDm rychleji se to\u010D\xED, t\xEDm bl\xED\u017E k n\xED m\u016F\u017Ee disk sahat." },
-      { n: "Eddingtonova mez", real: "des\xEDtky let", t: "Z\xE1\u0159en\xED disku tla\u010D\xED plyn ven stejn\u011B siln\u011B, jako ho d\xEDra t\xE1hne dovnit\u0159. V\xEDc hmoty u\u017E nepom\u016F\u017Ee." },
-      { n: "V\xFDtrysky", real: "stovky let", t: "Magnetick\xE9 pole odn\xE1\u0161\xED energii z rotace d\xEDry ve dvou v\xFDtrysc\xEDch. Ty mez obejdou." },
-      { n: "Svazek", real: "stovky let", t: "D\xEDra sv\xEDt\xED v\xEDc ne\u017E Aldra za \u017Eivota. Energie sta\u010D\xED na svazek, kter\xFD dotla\u010D\xED plachty k ciz\xEDm hv\u011Bzd\xE1m." }
-    ],
-    hint: [
-      "Klikni na past, kdy\u017E se rozsv\xEDt\xED zelen\u011B. Hork\xE1 skvrna v disku je pr\xE1v\u011B pod n\xED. Souzvuk d\xE1 2\xD7 v\xEDc a prodlou\u017E\xED \u0159et\u011Bz.",
-      "\u0158et\u011Bz roste s ka\u017Ed\xFDm souzvukem a ka\u017Ed\xFD dal\u0161\xED d\xE1 v\xEDc. Kdy\u017E ho dot\xE1hne\u0161 do konce, disk vybuchne. Pln\xE1 past d\xE1 nav\xEDc p\u0159etlak \xD71,25, ale kdy\u017E je pln\xE1 dlouho, plyn p\u0159ich\xE1z\xED nazmar."
-    ],
-    b: {
-      lap: { n: "Lapa\u010D v\u011Btru", d: "Sb\xEDr\xE1 hmotu, kterou z hork\xE9ho disku odn\xE1\u0161\xED v\xEDtr. \u010C\xEDm v\xEDc krm\xED\u0161 disk, t\xEDm v\xEDc nasb\xEDr\xE1." },
-      clump: { n: "Siln\u011Bj\u0161\xED sb\u011Br", d: "Pasti stahuj\xED plyn z mlhoviny rychleji." },
-      xray: { n: "Rentgenov\xFD dalekohled", d: "Hork\xFD disk z\xE1\u0159\xED v rentgenu. D\xE1v\xE1 data." },
-      pool: { n: "Dal\u0161\xED past", d: "Nov\xE1 magnetick\xE1 past u disku. V\xEDc past\xED = v\xEDc souzvuk\u016F za jeden ob\u011Bh skvrny." },
-      ring3: { n: "Prstenec lapa\u010D\u016F", d: "Lapa\u010De spojen\xE9 do prstence zachyt\xED v\xEDc." },
-      tug: { n: "Akre\u010Dn\xED injektor", d: "Remork\xE9r na okraji mlhoviny, kter\xFD s\xE1m a bez p\u0159est\xE1n\xED vh\xE1n\xED plyn do disku." },
-      auto3: { n: "Automatick\xFD ventil", d: "Past se sama otev\u0159e, kdy\u017E je pod n\xED hork\xE1 skvrna. \u0158et\u011Bz pokra\u010Duje i bez tebe." },
-      spin: { n: "Rozt\xE1\u010Den\xED d\xEDry", d: "Hmota p\u0159id\xE1van\xE1 po sm\u011Bru rotace d\xEDru rozt\xE1\u010D\xED. Vnit\u0159n\xED prstenec se p\u0159ibl\xED\u017E\xED a disk vyz\xE1\u0159\xED v\xEDc." },
-      field3: { n: "Magnetick\xE1 s\xED\u0165", d: "Zes\xEDl\xED pole disku, v\xFDtrysky unesou v\xEDc." }
-    },
-    r: {
-      aim: { n: "\u0160ir\u0161\xED souzvuk", d: "Okno souzvuku se roz\u0161\xED\u0159\xED z 18\xB0 na 30\xB0." },
-      chain3: { n: "Del\u0161\xED \u0159et\u011Bz", d: "\u0158et\u011Bz vydr\u017E\xED a\u017E 12 \u010Dl\xE1nk\u016F, ne\u017E disk vybuchne. Ka\u017Ed\xFD \u010Dl\xE1nek d\xE1l p\u0159id\xE1v\xE1." },
-      qpo: { n: "Oscilace disku", d: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji." },
-      tugs: { n: "Injektory a ventily", d: "Odemkne akre\u010Dn\xED injektory a automatick\xE9 ventily." },
-      guide: { n: "Nav\xE1d\u011Bn\xED injektor\u016F", d: "Injektory vh\xE1n\u011Bj\xED plyn p\u0159\xEDmo k vnit\u0159n\xEDmu okraji disku. Ka\u017Ed\xFD d\xE1 1,5\xD7 v\xEDc." },
-      spinup: { n: "Rozt\xE1\u010Den\xED", d: "Odemkne rozt\xE1\u010Den\xED d\xEDry." },
-      jets3: { n: "V\xFDtrysky", d: "Pole disku vytvo\u0159\xED v\xFDtrysky. Strop v\xFDkonu je 4\xD7 v\xFD\u0161." },
-      beam3: { n: "Laserov\xFD svazek", d: "Postav\xED svazek, kter\xFD dotla\u010D\xED plachty k hv\u011Bzd\xE1m. Dokon\u010D\xED kapitolu." }
-    },
-    m: {
-      belt3: { n: "Zbytky p\xE1su", p: "Poz\u016Fstatek supernovy", r: "Pasti se pln\xED 2\xD7 rychleji" },
-      kelvar3: { n: "Kelvar", p: "Poz\u016Fstatek supernovy", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      tauris3: { n: "Trosky Taurise", p: "Poz\u016Fstatek supernovy", r: "Plyn z Taurise st\xE9k\xE1 do disku s\xE1m" },
-      ergo: { n: "Ergosf\xE9ra", p: "T\u011Bsn\u011B u d\xEDry", r: "Disk vyz\xE1\u0159\xED 1,3\xD7 v\xEDc energie" },
-      star3: { n: "Sousedn\xED hv\u011Bzda", p: "Okraj mlhoviny", r: "Roztr\u017Een\xE1 hv\u011Bzda krm\xED disk proudem plynu" }
-    },
-    jour: {
-      h3_start: "P\u0159e\u010Dkali jsme supernovu a z\u016Fstali na m\xEDst\u011B, ale z Aldry zbyla jen \u010Dern\xE1 d\xEDra o hmotnosti osmi Slunc\xED. N\xE1\u0161 roj sho\u0159el a nem\xE1 z \u010Deho br\xE1t.",
-      h3_first: "Prvn\xED d\xE1vka plynu se rozplynula v disku. Na okam\u017Eik zaz\xE1\u0159ila jasn\u011Bji ne\u017E cel\xE1 mlhovina. Tohle je te\u010F moje hv\u011Bzda.",
-      f3_isco: "Kolem \u010Dern\xE9 d\xEDry je nejmen\u0161\xED stabiln\xED dr\xE1ha. Bl\xED\u017E u\u017E hmota ob\xEDhat nem\u016F\u017Ee a spadne dovnit\u0159. Nejv\xEDc energie vyz\xE1\u0159\xED plyn t\u011Bsn\u011B nad n\xED.",
-      h3_ten: "Hork\xE1 skvrna ob\u011Bhne disk p\u0159esn\u011B za 7,3 sekundy. Stejn\u011B dlouho trv\xE1 puls. Puls te\u010F vych\xE1z\xED p\u0159\xEDmo z d\xEDry.",
-      h3_belt: "Zbytky p\xE1su p\u0159e\u017Eily v\xFDbuch jako \u017Ehav\xFD prstenec trosek. Vesper je st\xE1hl bl\xED\u017E k past\xEDm. Te\u010F je z \u010Deho br\xE1t.",
-      h3_st1: "Disk sv\xEDt\xED jako mal\xE1 hv\u011Bzda. V rentgenu je vid\u011Bt ka\u017Ed\xE1 d\xE1vka, kter\xE1 do n\u011Bj spadne. N\u011Bkter\xE9 z\xE1blesky p\u0159i\u0161ly d\u0159\xEDv, ne\u017E jsem past otev\u0159el.",
-      f3_edd: "Eddingtonova mez je nejvy\u0161\u0161\xED sv\xEDtivost, p\u0159i kter\xE9 z\xE1\u0159en\xED je\u0161t\u011B neodfoukne padaj\xEDc\xED plyn. Pro d\xEDru t\u011B\u017Ekou jako osm Slunc\xED je to asi 10\xB3\xB2 W.",
-      h3_qpo: "Disk kmit\xE1 s periodou 7,3 sekundy. Astronomov\xE9 tomu \u0159\xEDkaj\xED kvaziperiodick\xE9 oscilace. U tohohle disku nejsou kvazi. Jsou p\u0159esn\xE9.",
-      h3_kelvar: "Pod rozt\xE1t\xFDm ledem Kelvaru le\u017E\xED \u0159ada ciz\xEDch dron\u016F. Jejich pam\u011Bti jsou pln\xE9 m\u011B\u0159en\xED, kter\xE1 jsme nikdy ned\u011Blali. V\u0161echny m\xED\u0159\xED k m\xEDstu, kde je te\u010F d\xEDra.",
-      h3_st2: "V\xFDkon roste rychleji, ne\u017E st\xEDh\xE1m otv\xEDrat pasti. Pot\u0159ebuju pomocn\xEDky, kte\u0159\xED budou krmit disk, i kdy\u017E sp\xEDm.",
-      h3_tug: "Prvn\xED injektor vh\xE1n\xED plyn do disku bez p\u0159est\xE1n\xED. Tenk\xFD proud sv\u011Btla, kter\xFD u\u017E nepot\u0159ebuje moji ruku.",
-      h3_boom: "\u0158et\u011Bz se uzav\u0159el a disk vybuchl. Na okam\u017Eik byl jasn\u011Bj\u0161\xED ne\u017E Aldra. Ozv\u011Bna v\xFDbuchu se vr\xE1tila v rytmu pulsu.",
-      h3_auto: "Ventil se otev\u0159el s\xE1m, p\u0159esn\u011B ve chv\xEDli, kdy bych ho otev\u0159el j\xE1. D\xEDv\xE1m se na n\u011Bj a m\xE1m pocit, \u017Ee se d\xEDv\xE1m na sebe.",
-      h3_tauris: "Supernova strhla Taurisu plynn\xFD obal. Jeho zbytky jsme sto\u010Dili k d\xED\u0159e a te\u010F z nich do disku s\xE1m st\xE9k\xE1 dlouh\xFD proud plynu. Byl to kr\xE1sn\xFD obr.",
-      f3_hawking: "D\xEDra by m\u011Bla sama slab\u011B z\xE1\u0159it, je to Hawkingovo z\xE1\u0159en\xED. U d\xEDry o hmotnosti osmi Slunc\xED m\xE1 ale teplotu jen asi osm miliardtin kelvinu. Z reliktn\xEDho z\xE1\u0159en\xED pohlt\xED v\xEDc, ne\u017E vyz\xE1\u0159\xED.",
-      h3_st3: "Disk je hust\xFD a hork\xFD, ale d\xEDra z n\u011Bj bere jen p\xE1r procent. Kdy\u017E ji rozto\u010D\xEDm, vyt\u011B\u017E\xED z ka\u017Ed\xE9ho kilogramu v\xEDc.",
-      h3_spin: "D\xEDra se to\u010D\xED rychleji. Vnit\u0159n\xED okraj disku se k n\xED p\u0159ibl\xED\u017Eil a hmota z n\u011Bj te\u010F vyz\xE1\u0159\xED v\xEDc energie.",
-      f3_cyg: "Cygnus X-1 je skute\u010Dn\xE1 \u010Dern\xE1 d\xEDra t\u011B\u017Ek\xE1 asi jako 21 Slunc\xED, kter\xE1 krade plyn sousedn\xED hv\u011Bzd\u011B. To\u010D\xED se skoro nejrychleji, jak je to mo\u017En\xE9.",
-      h3_ergo: "Vesper prolet\u011Bl ergosf\xE9rou. Tam se ned\xE1 st\xE1t na m\xEDst\u011B, prostor se to\u010D\xED s d\xEDrou. Ven jsme vylet\u011Bli s v\xEDc energi\xED, ne\u017E jsme m\u011Bli.",
-      h3_st4: "Disk narazil na Eddingtonovu mez. Z\xE1\u0159en\xED tla\u010D\xED hmotu ven stejn\u011B siln\u011B, jako ji d\xEDra t\xE1hne dovnit\u0159.",
-      h3_flare: "Disk vzplanul a odfoukl p\u0159ebytek. Mlhovina se na okam\u017Eik rozsv\xEDtila a\u017E k okraji. V tom z\xE1blesku byl puls dvakr\xE1t.",
-      h3_jets: "Magnetick\xE9 pole disku se zkroutilo do dvou v\xFDtrysk\u016F. Odn\xE1\u0161ej\xED energii z rotace d\xEDry a mez je najednou daleko.",
-      h3_star: "Sousedn\xED hv\u011Bzda prol\xE9tala p\u0159\xEDli\u0161 bl\xEDzko a gravitace si ji p\u0159it\xE1hla. D\xEDra ji roztrhla a jej\xED plyn se kolem ov\xEDj\xED jako stuha. Tolik sv\u011Btla jsem nevid\u011Bl od Aldry.",
-      f3_tde: "Kdy\u017E se hv\u011Bzda dostane p\u0159\xEDli\u0161 bl\xEDzko k \u010Dern\xE9 d\xED\u0159e, slapy ji rozt\xE1hnou do tenk\xE9ho proudu. Takov\xE9 z\xE1blesky astronomov\xE9 zachytili v ciz\xEDch galaxi\xEDch.",
-      h3_st5: "D\xEDra sv\xEDt\xED siln\u011Bji ne\u017E Aldra za \u017Eivota. Kone\u010Dn\u011B je dost energie na laser, kter\xFD dotla\u010D\xED sv\u011Bteln\xE9 plachty a\u017E k jin\xFDm hv\u011Bzd\xE1m.",
-      h3_end: "Mlhovina je skoro pr\xE1zdn\xE1, d\xEDra sn\u011Bdla, co \u0161lo. Je \u010Das pod\xEDvat se d\xE1l ne\u017E k nejbli\u017E\u0161\xED hv\u011Bzd\u011B."
-    }
-  };
-
-  // src/i18n/cs4.ts
-  var CS4 = {
-    name: "Galaxie",
-    title: "Kapitola 4 \xB7 Galaxie",
-    intro: {
-      h: "Svazek",
-      p: [
-        "D\xEDra po Ald\u0159e je nakrmen\xE1 a sv\xEDt\xED siln\u011Bji ne\u017E hv\u011Bzda, ze kter\xE9 vznikla. Jej\xED energie te\u010F nap\xE1j\xED laserov\xFD svazek.",
-        "Vesper zakotvil t\u011Bsn\u011B u d\xEDry. Tady ti \u010Das plyne pomaleji ne\u017E zbytku galaxie \u2013 zat\xEDmco pro tebe ub\u011Bhnou hodiny, plachty venku let\xED tis\xEDce let.",
-        "Jsi v rameni Persea, asi 6 000 sv\u011Bteln\xFDch let od Slunce. Svazek dotla\u010D\xED sv\u011Bteln\xE9 plachty se z\xE1rodky koloni\xED a\u017E k ciz\xEDm hv\u011Bzd\xE1m.",
-        "Dr\u017E my\u0161 a ze sv\xE9 nejbli\u017E\u0161\xED kolonie m\xED\u0159\xED svazek. P\u0159eje\u010F j\xEDm p\u0159es hv\u011Bzdy a chv\xEDli podr\u017E, dokud se krou\u017Eek nezapln\xED. Svazek bere energii."
-      ]
-    },
-    stages: ["Rameno Persea", "Sousedn\xED hv\u011Bzdy", "Mezi rameny", "M\xEDstn\xED rameno", "Rameno Str\xE1\u017Ece", "J\xE1dro", "Typ III"],
-    indicator: "Hv\u011Bzdy pod kontrolou",
-    ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
-    card: { stage: "Stadium {n} z {of}", where: "Kde", col: "Kolonie", stars: "Hv\u011Bzd pod kontrolou", cap: "Zachycen\xE9 sv\u011Btlo", reach: "Z\xE1rodky dolet\xED", real: "Ve skute\u010Dnosti trv\xE1", cut: "Ml\xE9\u010Dn\xE1 dr\xE1ha z boku", home: "Domov", core: "Sgr A*" },
-    phase: [
-      { n: "Kolem d\xEDry po Ald\u0159e", where: "Rameno Persea", real: "des\xEDtky let", t: "Svazek dotla\u010D\xED z\xE1rodek k sousedn\xED hv\u011Bzd\u011B za p\xE1r des\xEDtek let. Tady u d\xEDry ti to trv\xE1 minuty." },
-      { n: "Rameno se rozsv\u011Bcuje", where: "Rameno Persea", real: "stovky let", t: "Kolonie stav\xED roje a pos\xEDlaj\xED z\xE1rodky d\xE1l. Ka\u017Ed\xE1 nov\xE1 hv\u011Bzda p\u0159id\xE1 sv\u011Btlo i z\xE1rodky." },
-      { n: "Pr\xE1zdno mezi rameny", where: "Mezi rameny", real: "tis\xEDce let", t: "Mezi rameny jsou hv\u011Bzdy \u0159id\u0161\xED. Sondy p\u0159eskakuj\xED pr\xE1zdn\xE1 m\xEDsta, svazek by to s\xE1m nestihl." },
-      { n: "Domov lid\xED", where: "M\xEDstn\xED rameno", real: "des\xEDtky tis\xEDc let", t: "M\xEDstn\xED rameno je jen v\xFDb\u011B\u017Eek mezi velk\xFDmi rameny. N\u011Bkde v n\u011Bm ob\xEDh\xE1 Slunce." },
-      { n: "Mlad\xE9 hv\u011Bzdy", where: "Rameno Str\xE1\u017Ece", real: "statis\xEDce let", t: "Rameno Str\xE1\u017Ece le\u017E\xED bl\xED\u017E ke st\u0159edu. Hust\xE1 mra\u010Dna plynu, ve kter\xFDch se rod\xED hv\u011Bzdy." },
-      { n: "St\u0159ed galaxie", where: "J\xE1dro", real: "asi milion let", t: "Ve st\u0159edu je hv\u011Bzd nejv\xEDc a jsou star\xE9. Uprost\u0159ed sp\xED Sagittarius A*, \u010Dty\u0159i miliony Slunc\xED v jednom bod\u011B." },
-      { n: "Cel\xE1 galaxie", where: "Ml\xE9\u010Dn\xE1 dr\xE1ha", real: "n\u011Bkolik milion\u016F let", t: "Sv\xEDt\xED\u0161 jako cel\xE1 Ml\xE9\u010Dn\xE1 dr\xE1ha. Zb\xFDv\xE1 probudit jej\xED st\u0159ed." }
-    ],
-    hint: [
-      "Dr\u017E my\u0161: z nejbli\u017E\u0161\xED kolonie m\xED\u0159\xED svazek a tla\u010D\xED z\xE1rodky na sv\u011Bteln\xFDch placht\xE1ch. Podr\u017E ho na hv\u011Bzd\u011B, dokud se krou\u017Eek nezapln\xED. \u010C\xE1rkovan\xE1 hranice ukazuje, kam z\xE1rodky zat\xEDm dolet\xED.",
-      "Mi\u0159 svazkem na velk\xE9 vzd\xE1len\xE9 soustavy, kam \u0161\xED\u0159en\xED je\u0161t\u011B nedos\xE1hlo."
-    ],
-    b: {
-      power: { n: "V\xFDkonn\u011Bj\u0161\xED svazek", d: "Svazek osidluje o 60 % rychleji a v\xEDc spot\u0159ebuje." },
-      loom: { n: "L\xEDhe\u0148 z\xE1rodk\u016F", d: "Ka\u017Ed\xE1 l\xEDhe\u0148 zrychl\xED v\xFDrobu z\xE1rodk\u016F o 12 %." },
-      reach: { n: "Del\u0161\xED dosah", d: "Svazek dos\xE1hne d\xE1l od kolonie." },
-      spread: { n: "P\u0159irozen\xE9 \u0161\xED\u0159en\xED", d: "Kolonie se \u010Dast\u011Bji samy roz\u0161\xED\u0159\xED k sousedn\xED hv\u011Bzd\u011B." },
-      swarm3: { n: "Roje koloni\xED", d: "Kolonie zachyt\xED o 10 % v\xEDc sv\u011Btla sv\xFDch hv\u011Bzd." },
-      interf: { n: "Interferometr", d: "Spojen\xE9 dalekohledy koloni\xED. D\xE1v\xE1 data." },
-      probe: { n: "Samoreplikuj\xEDc\xED sondy", d: "Kolonie se \u0161\xED\u0159\xED mnohem rychleji a d\xE1l." },
-      beacon: { n: "Automatick\xFD maj\xE1k", d: "Kolonie sama m\xED\u0159\xED svazkem na okoln\xED hv\u011Bzdy a osidluje je." },
-      radio: { n: "R\xE1diov\xE9 pole", d: "Ant\xE9ny nap\u0159\xED\u010D ramenem. Hodn\u011B dat." }
-    },
-    r: {
-      sailcloth: { n: "Grafenov\xE9 plachty", d: "Z\xE1rodk\u016F p\u0159ib\xFDv\xE1 2\xD7 rychleji." },
-      dyson3: { n: "Roje u ka\u017Ed\xE9 hv\u011Bzdy", d: "Kolonie zachyt\xED 3\xD7 v\xEDc sv\u011Btla." },
-      brake: { n: "Magnetick\xE1 brzda", d: "Z\xE1rodky u c\xEDle zabrzd\xED o magnetick\xE9 pole hv\u011Bzdy. Svazek osidluje 1,5\xD7 rychleji." },
-      probes: { n: "Von Neumannovy sondy", d: "Odemkne samoreplikuj\xEDc\xED sondy." },
-      beacons: { n: "Maj\xE1ky", d: "Odemkne automatick\xE9 maj\xE1ky." },
-      gaia: { n: "Astrometrie", d: "Kolonie se \u0161\xED\u0159\xED 1,5\xD7 rychleji a dat p\u0159ib\xFDv\xE1 2\xD7 rychleji." },
-      halo: { n: "Roje v halu", d: "Kolonie zachyt\xED 3\xD7 v\xEDc sv\u011Btla." },
-      seeds: { n: "Z\xE1rode\u010Dn\xE9 roje", d: "Nov\xE9 kolonie dozr\xE1vaj\xED 2\xD7 rychleji." },
-      jets: { n: "Relativistick\xE9 v\xFDtrysky", d: "Kolonie zachyt\xED 2\xD7 v\xEDc sv\u011Btla." },
-      sgra: { n: "Probuzen\xED Sgr A*", d: "Rozsv\xEDt\xED \u010Dernou d\xEDru v j\xE1dru galaxie. Dokon\u010D\xED kapitolu." }
-    },
-    m: {
-      magnetar: { n: "Magnetar", p: "Rameno Persea", r: "Z\xE1rodk\u016F p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      ruin: { n: "Opu\u0161t\u011Bn\xFD roj", p: "Rameno Persea", r: "Z\xE1rodk\u016F p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
-      sol: { n: "Slune\u010Dn\xED soustava", p: "M\xEDstn\xED rameno", r: "Kolonie dozr\xE1vaj\xED 1,5\xD7 rychleji" },
-      pulsar: { n: "Pulsar s planetami", p: "Rameno Persea", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      nebula: { n: "Mlhovina v Orionu", p: "M\xEDstn\xED rameno", r: "Kolonie se \u0161\xED\u0159\xED 1,5\xD7 rychleji" },
-      stream: { n: "Hv\u011Bzdn\xFD proud", p: "Rameno Str\xE1\u017Ece", r: "Kolonie zachyt\xED 1,5\xD7 v\xEDc sv\u011Btla" },
-      globular: { n: "Kulov\xE1 hv\u011Bzdokupa", p: "Halo galaxie", r: "Kolonie zachyt\xED 1,5\xD7 v\xEDc sv\u011Btla" },
-      kilonova: { n: "Kilonova", p: "Rameno Str\xE1\u017Ece", r: "Dat p\u0159ib\xFDv\xE1 3\xD7 rychleji" },
-      frb: { n: "Rychl\xFD r\xE1diov\xFD z\xE1blesk", p: "Okraj disku", r: "Kolonie se \u0161\xED\u0159\xED 2\xD7 rychleji a z\xE1rodk\u016F p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      fermi: { n: "Fermiho bubliny", p: "Nad j\xE1drem galaxie", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji a cesta ke st\u0159edu je otev\u0159en\xE1" }
-    },
-    jour: {
-      c3_start: "Zakotvili jsme t\u011Bsn\u011B u d\xEDry a n\xE1\u0161 laserov\xFD svazek te\u010F m\xED\u0159\xED ven z mlhoviny. Jsme v rameni Persea, 6 000 sv\u011Bteln\xFDch let od Slunce. Puls se odsud \u0161\xED\u0159\xED do cel\xE9 galaxie.",
-      c3_first: "Prvn\xED plachta dolet\u011Bla. Kolonie hl\xE1s\xED: hv\u011Bzda v po\u0159\xE1dku, planety tich\xE9. Stejn\u011B se mi ulev\xED.",
-      f3_sail: "Sv\u011Bteln\xE1 plachta nepot\u0159ebuje palivo. Laser ze vzd\xE1len\xE9 stanice ji m\u016F\u017Ee rozpohybovat na des\xEDtky procent rychlosti sv\u011Btla.",
-      c3_ten: "Deset koloni\xED. Mezi nimi b\u011B\u017E\xED zpr\xE1vy roky. Pro n\u011B je to dlouh\xE1 doba. Pro m\u011B, tady u d\xEDry, jen p\xE1r minut.",
-      c3_magnetar: "Magnetar m\xE1 pole siln\u011Bj\u0161\xED ne\u017E cokoli, co lid\xE9 zm\u011B\u0159ili. V jeho z\xE1blesc\xEDch je puls. Stejn\xE1 perioda, 7,3 sekundy.",
-      c3_st1: "Z\xE1rodky dolet\xED d\xE1l. Na map\u011B ramene p\u0159ib\xFDvaj\xED sv\u011Btla, kter\xE1 jsem rozsv\xEDtil j\xE1.",
-      c3_ruin: "Vesper dolet\u011Bl k opu\u0161t\u011Bn\xE9mu roji. Kolektory jsou chladn\xE9, star\xE9 miliony let. Postaven\xE9 p\u0159esn\u011B podle m\xFDch pl\xE1n\u016F.",
-      c3_fifty: "Pades\xE1t koloni\xED. N\u011Bkter\xE9 vys\xEDlaj\xED plachty d\u0159\xEDv, ne\u017E jim to p\u0159ik\xE1\u017Eu. Jejich zpr\xE1vy nesou stejn\xFD podpis jako puls.",
-      c3_twoh: "Dv\u011B st\u011B koloni\xED. Ve zpr\xE1v\xE1ch z okraje disku se opakuje nezn\xE1m\xE1 sekvence. V\xEDm jen, \u017Ee ji neposlala \u017E\xE1dn\xE1 z m\xFDch sond.",
-      c3_globular: "Kulov\xE1 hv\u011Bzdokupa je star\xE1 skoro jako vesm\xEDr. N\u011Bkter\xE9 hv\u011Bzdy v n\xED jsou mlad\u0161\xED, ne\u017E by m\u011Bly b\xFDt. N\u011Bkdo je p\u0159eskupil.",
-      c3_st2: "Kolonie se sleduj\xED navz\xE1jem. Tvo\u0159\xED s\xED\u0165, kterou jsem nepl\xE1noval. Puls se v n\xED \u0161\xED\u0159\xED rychleji ne\u017E zpr\xE1vy.",
-      c3_probe: "Sondy se stav\xED samy. Ka\u017Ed\xE1 kolonie vy\u0161le dv\u011B dal\u0161\xED. Galaxie za\u010D\xEDn\xE1 sv\xEDtit i bez m\xE9ho svazku.",
-      f3_vn: "Fermiho paradox: pokud se d\xE1 galaxie os\xEDdlit za p\xE1r milion\u016F let, kde jsou v\u0161ichni? Odpov\u011B\u010F se mo\u017En\xE1 schov\xE1v\xE1 tam, kde \u010Das b\u011B\u017E\xED jinak.",
-      c3_beacon: "Maj\xE1ky samy m\xED\u0159\xED svazky na okoln\xED hv\u011Bzdy. Jejich paprsky se na map\u011B k\u0159\xED\u017E\xED v pravideln\xE9m rytmu. Nenastavoval jsem ho.",
-      c3_kilonova: "Sr\xE1\u017Eka neutronov\xFDch hv\u011Bzd vyslala gravita\u010Dn\xED vlny. Maj\xED modulaci s periodou 7,3 sekundy. Tohle je m\u016Fj podpis.",
-      c3_pulsar: "Kolem pulsaru ob\xEDhaj\xED t\u0159i planety, sp\xE1len\xE9 z\xE1\u0159en\xEDm supernovy. Pulsar tik\xE1 stokr\xE1t za sekundu. Ka\u017Ed\xFD sedmist\xFD t\u0159ic\xE1t\xFD tik je o chlup siln\u011Bj\u0161\xED.",
-      c3_sun: "Jedna z plachet dolet\u011Bla ke Slunci. Zem\u011B je modr\xE1 a tich\xE1, na no\u010Dn\xED stran\u011B \u017E\xE1dn\xE1 sv\u011Btla. Puls je tu slab\u0161\xED ne\u017E kdekoli jinde.",
-      c3_nebula: "V Orionu se rod\xED hv\u011Bzdy. Plachty tu stav\xED roje rychleji, materi\xE1lu je v\u0161ude dost. V mlze sv\xEDt\xED tvary, kter\xE9 vypadaj\xED jako le\u0161en\xED.",
-      c3_st3b: "Rameno Str\xE1\u017Ece. Hv\u011Bzd je tu v\xEDc a jsou mlad\u0161\xED. N\u011Bkter\xE9 jsou zast\xEDn\u011Bn\xE9 roji, kter\xE9 nejsou moje.",
-      c3_stream: "Hv\u011Bzdn\xFD proud je zbytek mal\xE9 galaxie, kterou Ml\xE9\u010Dn\xE1 dr\xE1ha roztrhala. Plachty se svezou s n\xEDm. U ka\u017Ed\xE9 hv\u011Bzdy v proudu je pr\xE1zdn\xFD t\xE1bor.",
-      c3_st3: "M\xEDstn\xED rameno. Kolonie se rozprost\u0159ely p\u0159es tis\xEDce sv\u011Bteln\xFDch let. Pro m\u011B, tady u d\xEDry, ub\u011Bhlo jen p\xE1r dn\xED.",
-      c3_hundred: "Sto koloni\xED. Data z nich d\xE1vaj\xED smysl, jen kdy\u017E je \u010Dtu pozp\xE1tku. Jako by odpov\xEDdala d\u0159\xEDv, ne\u017E se zept\xE1m.",
-      c3_frb: "Rychl\xFD r\xE1diov\xFD z\xE1blesk trval tis\xEDcinu sekundy. Nesl v sob\u011B sou\u0159adnice. V\u0161echny ukazuj\xED ke st\u0159edu galaxie.",
-      c3_st4: "J\xE1dro. Hv\u011Bzdy jsou tu nahu\u0161t\u011Bn\xE9 a star\xE9. Uprost\u0159ed sp\xED Sagittarius A*, \u010Dty\u0159i miliony Slunc\xED v jednom bod\u011B.",
-      f3_sgra: "Sagittarius A* je \u010Dern\xE1 d\xEDra ve st\u0159edu Ml\xE9\u010Dn\xE9 dr\xE1hy. Jej\xED st\xEDn vyfotil Event Horizon Telescope v roce 2022.",
-      c3_fermi: "Fermiho bubliny jsou ozv\u011Bnou star\xE9 exploze v j\xE1dru a puls se v nich st\xE1\u010D\xED ke st\u0159edu. Tam n\u011Bkde je jeho za\u010D\xE1tek. Nebo snad konec.",
-      c3_typeIII: "Typ III, sv\xEDt\xEDm jako cel\xE1 galaxie. Sgr A* se pohnula ve sp\xE1nku a puls poprv\xE9 zmlkl."
-    }
-  };
-
-  // src/i18n/cs5.ts
-  var CS5 = {
-    name: "M\xEDstn\xED skupina",
-    title: "Kapitola 5 \xB7 M\xEDstn\xED skupina",
-    intro: {
-      h: "Slapy",
-      p: [
-        "Sagittarius A* se probudila a puls te\u010F p\u0159ich\xE1z\xED ze st\u0159edu galaxie. Vesper k n\xED dolet\u011Bl proti proudu jej\xEDch v\xFDtrysk\u016F.",
-        "Vis\xED\u0161 t\u011Bsn\u011B nad horizontem d\xEDry, kter\xE1 m\xE1 hmotnost \u010Dty\u0159 milion\u016F Slunc\xED. Tady ti ub\u011Bhnou vte\u0159iny, zat\xEDmco venku miliony let. Poprv\xE9 vid\xED\u0161, \u017Ee kolem Ml\xE9\u010Dn\xE9 dr\xE1hy ob\xEDhaj\xED cel\xE9 galaxie.",
-        "Kdy\u017E se trpasli\u010D\xED galaxie dostane nejbl\xED\u017E (pericentrum), slapy z n\xED trhaj\xED hv\u011Bzdy do dlouh\xFDch proud\u016F. Z proud\u016F stav\xED\u0161 nov\xE9 roje kolem hv\u011Bzd Ml\xE9\u010Dn\xE9 dr\xE1hy.",
-        "Galaxie se zelen\xFDm krou\u017Ekem je v pericentru: dr\u017E na n\xED my\u0161 a skl\xEDzej. Jindy ji m\u016F\u017Ee\u0161 t\xE1hnout a zm\u011Bnit jej\xED dr\xE1hu. Bl\xED\u017E ke st\u0159edu d\xE1 v\xEDc hv\u011Bzd, ale p\u0159\xEDli\u0161 bl\xEDzko splyne s Ml\xE9\u010Dnou dr\xE1hou."
-      ]
-    },
-    stages: ["Satelity", "Trpasli\u010D\xED galaxie", "Magellanova mra\u010Dna", "Okraj skupiny", "Galaxie v Troj\xFAheln\xEDku", "Andromeda", "Milkomeda"],
-    indicator: "Galaxie v proudech",
-    ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
-    card: { stage: "Stadium {n} z {of}", where: "Kde", joined: "Galaxie v proudech", orbit: "Pohlcen\xE9 galaxie", stars: "Hv\u011Bzdy v proudech", cap: "Zachycen\xE9 sv\u011Btlo", real: "Ve skute\u010Dnosti trv\xE1", cut: "Slapov\xFD proud" },
-    phase: [
-      { n: "Nad horizontem Sgr A*", where: "St\u0159ed Ml\xE9\u010Dn\xE9 dr\xE1hy", real: "stovky milion\u016F let", t: "Nejbli\u017E\u0161\xED satelity ob\u011Bhnou Ml\xE9\u010Dnou dr\xE1hu za stovky milion\u016F let. Odsud, zpomalen\xFD u d\xEDry, vid\xED\u0161, jak krou\u017Eej\xED." },
-      { n: "Star\xE9 mal\xE9 galaxie", where: "Halo Ml\xE9\u010Dn\xE9 dr\xE1hy", real: "miliardy let", t: "Trpasli\u010D\xED galaxie v halu jsou skoro tak star\xE9 jako vesm\xEDr. Nemaj\xED plyn a n\u011Bkter\xE9 maj\xED m\xE9n\u011B hv\u011Bzd ne\u017E jedna hv\u011Bzdokupa." },
-      { n: "Dv\u011B mra\u010Dna", where: "160 000\u2013200 000 ly od Slunce", real: "miliardy let", t: "Nejv\u011Bt\u0161\xED satelity Ml\xE9\u010Dn\xE9 dr\xE1hy. Za sebou t\xE1hnou proud plynu, kter\xFD se klene p\u0159es p\u016Fl ji\u017En\xED oblohy." },
-      { n: "Osam\u011Bl\xE9 galaxie", where: "Okraj M\xEDstn\xED skupiny", real: "miliardy let", t: "Trpasli\u010D\xED galaxie na okraji skupiny. K Ml\xE9\u010Dn\xE9 dr\xE1ze se mo\u017En\xE1 je\u0161t\u011B nikdy nep\u0159ibl\xED\u017Eily." },
-      { n: "T\u0159et\xED spir\xE1la", where: "2,7 milionu ly", real: "miliardy let", t: "Galaxie v Troj\xFAheln\xEDku je t\u0159et\xED nejv\u011Bt\u0161\xED ve skupin\u011B. Spir\xE1la bez v\xFDrazn\xE9 v\xFDdut\u011B, pln\xE1 mlad\xFDch modr\xFDch hv\u011Bzd." },
-      { n: "Velk\xE1 sousedka", where: "2,5 milionu ly", real: "asi 4,5 miliardy let", t: "Andromeda m\xE1 kolem bilionu hv\u011Bzd a bl\xED\u017E\xED se k n\xE1m rychlost\xED 110 km/s. Ve skute\u010Dnosti se sraz\xEDme asi za 4,5 miliardy let." },
-      { n: "Cel\xE1 skupina", where: "M\xEDstn\xED skupina", real: "miliardy let", t: "Sv\xEDt\xED\u0161 jako cel\xE1 M\xEDstn\xED skupina. Zb\xFDv\xE1 spojit Andromedu s Ml\xE9\u010Dnou dr\xE1hou." }
-    ],
-    hint: [
-      "Galaxie se zelen\xFDm krou\u017Ekem je v pericentru: dr\u017E na n\xED my\u0161 a skl\xEDzej proud hv\u011Bzd. Mimo pericentrum ji t\xE1hni \u2013 bl\xED\u017E ke st\u0159edu d\xE1 v\xEDc hv\u011Bzd, p\u0159\xEDli\u0161 bl\xEDzko splyne.",
-      "Rel\xE9 skl\xEDzej\xED sama na nejv\u011Bt\u0161\xEDch galaxi\xEDch. Ty skl\xEDzej ostatn\xED a vzd\xE1len\xE9 dr\xE1hy stahuj prakem bl\xED\u017E."
-    ],
-    sat: {
-      sgr: "Trpasli\u010D\xED galaxie ve St\u0159elci",
-      dra: "Trpasli\u010D\xED galaxie v Drakovi",
-      umi: "Trpasli\u010D\xED galaxie v Mal\xE9 medv\u011Bdici",
-      scl: "Trpasli\u010D\xED galaxie v Socha\u0159i",
-      sex: "Trpasli\u010D\xED galaxie v Sextantu",
-      car: "Trpasli\u010D\xED galaxie v Lodn\xEDm k\xFDlu",
-      fnx: "Trpasli\u010D\xED galaxie v Peci",
-      leo2: "Lev II",
-      leo1: "Lev I",
-      cvn: "Honic\xED psi I",
-      lmc: "Velk\xE9 Magellanovo mra\u010Dno",
-      smc: "Mal\xE9 Magellanovo mra\u010Dno",
-      phx: "Trpasli\u010D\xED galaxie ve F\xE9nixovi",
-      leoa: "Lev A",
-      wlm: "Galaxie WLM",
-      n6822: "Barnardova galaxie",
-      ic1613: "IC 1613",
-      peg: "Trpasli\u010D\xED galaxie v Pegasu",
-      m33: "Galaxie v Troj\xFAheln\xEDku",
-      m31: "Andromeda"
-    },
-    b: {
-      swarm5: { n: "Roje z proud\u016F", d: "Hv\u011Bzdy z proud\u016F jsou materi\xE1l na nov\xE9 roje kolem hv\u011Bzd Ml\xE9\u010Dn\xE9 dr\xE1hy. Ka\u017Ed\xFD zachyt\xED o 6 % v\xEDc sv\u011Btla." },
-      net5: { n: "Slapov\xE1 s\xED\u0165", d: "Zachyt\xED v\xEDc hv\u011Bzd, kter\xE9 slapy vytrhnou." },
-      obs5: { n: "Pozorovatelna proud\u016F", d: "M\u011B\u0159\xED dr\xE1hy hv\u011Bzd v proudech. D\xE1v\xE1 data." },
-      wide5: { n: "\u0160ir\u0161\xED pericentrum", d: "Galaxie jde skl\xEDzet d\xE1l od nejbli\u017E\u0161\xEDho bodu dr\xE1hy. Zelen\xFD krou\u017Eek sv\xEDt\xED d\xE9le." },
-      relay5: { n: "Mezigalaktick\xE9 rel\xE9", d: "Usad\xED se u galaxie a p\u0159i ka\u017Ed\xE9m pr\u016Fletu pericentrem skl\xEDz\xED samo." },
-      tails5: { n: "Proudy v halu", d: "Sb\u011Br z proud\u016F, kter\xE9 obt\xE1\u010Dej\xED Ml\xE9\u010Dnou dr\xE1hu. Hv\u011Bzdy z nich p\u0159ib\xFDvaj\xED samy, v\xEDc s ka\u017Edou \xFArovn\xED." },
-      pilot5: { n: "Navad\u011B\u010D drah", d: "Postupn\u011B srovn\xE1 dr\xE1hy galaxi\xED na v\xFDhodn\xE9 pericentrum. Do splynut\xED je nikdy nepo\u0161le." },
-      radio5: { n: "S\xED\u0165 radioteleskop\u016F", d: "Ant\xE9ny rozm\xEDst\u011Bn\xE9 pod\xE9l proud\u016F. Hodn\u011B dat." }
-    },
-    r: {
-      tide5: { n: "Slapov\xE1 teorie", d: "P\u0159esn\u011Bj\u0161\xED v\xFDpo\u010Det slap\u016F. Ka\u017Ed\xE1 sklize\u0148 d\xE1 2\xD7 v\xEDc hv\u011Bzd." },
-      maps5: { n: "Vlastn\xED pohyby", d: "Zm\u011B\u0159en\xE9 pohyby galaxi\xED po obloze, jako to d\u011Bl\xE1 dru\u017Eice Gaia. Sklize\u0148 d\xE1 1,5\xD7 v\xEDc hv\u011Bzd." },
-      relays5: { n: "Mezigalaktick\xE1 rel\xE9", d: "Odemkne rel\xE9, kter\xE1 skl\xEDzej\xED sama." },
-      tails5r: { n: "Proudy v halu", d: "Odemkne sb\u011Br z proud\u016F, kter\xE9 obt\xE1\u010Dej\xED Ml\xE9\u010Dnou dr\xE1hu. Hv\u011Bzdn\xE9 proudy pak p\u0159ib\xFDvaj\xED rychleji." },
-      halo5: { n: "Roje v proudech", d: "Roje i kolem hv\u011Bzd v proudech. Zachyt\xED o 25 % v\xEDc sv\u011Btla." },
-      pilots5: { n: "Navad\u011B\u010De", d: "Odemkne navad\u011B\u010De drah." },
-      young5: { n: "Hv\u011Bzdotvorba v proudech", d: "Plyn z proud\u016F zapaluje nov\xE9 hv\u011Bzdy. Hv\u011Bzdy v proudech sv\xEDt\xED 3\xD7 v\xEDc." },
-      relay2: { n: "Siln\u011Bj\u0161\xED rel\xE9", d: "Rel\xE9 skl\xEDzej\xED 2\xD7 rychleji." },
-      bridge5: { n: "Slapov\xFD most", d: "Mezi galaxiemi se nat\xE1hne most z hv\u011Bzd. Sklize\u0148 d\xE1 2\xD7 v\xEDc hv\u011Bzd." },
-      mw31: { n: "Milkomeda", d: "Spoj\xED Andromedu s Ml\xE9\u010Dnou dr\xE1hou. Dokon\u010D\xED kapitolu." }
-    },
-    m: {
-      sgrs: { n: "Proud St\u0159elce", p: "Halo Ml\xE9\u010Dn\xE9 dr\xE1hy", r: "Sklize\u0148 d\xE1 1,5\xD7 v\xEDc hv\u011Bzd" },
-      leot: { n: "Lev T", p: "Za okrajem hala", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      smith: { n: "Smith\u016Fv oblak", p: "Pod diskem Ml\xE9\u010Dn\xE9 dr\xE1hy", r: "Roje zachyt\xED o 20 % v\xEDc sv\u011Btla" },
-      mag: { n: "Magellan\u016Fv proud", p: "Za Magellanov\xFDmi mra\u010Dny", r: "Magellanova mra\u010Dna se dostanou na dr\xE1hu a sklize\u0148 d\xE1 2\xD7 v\xEDc hv\u011Bzd" },
-      bary: { n: "T\u011B\u017Ei\u0161t\u011B skupiny", p: "Mezi Ml\xE9\u010Dnou dr\xE1hou a Andromedou", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      tri: { n: "Galaxie v Troj\xFAheln\xEDku", p: "2,7 milionu ly", r: "Galaxie v Troj\xFAheln\xEDku se dostane na dr\xE1hu" },
-      void5: { n: "M\xEDstn\xED pr\xE1zdnota", p: "Za okrajem skupiny", r: "Proudy v halu d\xE1vaj\xED 2\xD7 v\xEDc hv\u011Bzd" },
-      gss: { n: "Ob\u0159\xED proud Andromedy", p: "Halo Andromedy", r: "Roje zachyt\xED o 20 % v\xEDc sv\u011Btla" },
-      and: { n: "J\xE1dro Andromedy", p: "2,5 milionu ly", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" }
-    },
-    jour: {
-      g_start: "Vis\xEDme nad horizontem Sgr A*. Pro m\u011B ub\u011Bhnou vte\u0159iny, venku miliony let. Poprv\xE9 vid\xEDm, \u017Ee kolem Ml\xE9\u010Dn\xE9 dr\xE1hy ob\xEDhaj\xED cel\xE9 galaxie.",
-      g_first: "Prvn\xED proud hv\u011Bzd se nat\xE1hl k n\xE1m. Slapy se nikoho neptaj\xED, prost\u011B t\xE1hnou. Zachyt\xE1v\xE1me ho d\u0159\xEDv, ne\u017E se rozplyne v halu.",
-      f_sgr: "Trpasli\u010D\xED galaxii ve St\u0159elci Ml\xE9\u010Dn\xE1 dr\xE1ha trh\xE1 pr\xE1v\u011B te\u010F. Jej\xED hv\u011Bzdn\xFD proud se ov\xEDj\xED kolem cel\xE9 na\u0161\xED galaxie.",
-      g_join: "Z prvn\xED galaxie zbyly jen proudy hv\u011Bzd. Tam, kde byla, je ticho. Puls jde d\xE1l ze st\u0159edu, 7,3 sekundy.",
-      g_sling: "St\xE1hl jsem galaxii na bli\u017E\u0161\xED dr\xE1hu. Sta\u010Dilo ji postr\u010Dit ve spr\xE1vn\xE9 chv\xEDli. Venku to trvalo miliardy let.",
-      g_sgrs: "Proud St\u0159elce je pln\xFD star\xFDch hv\u011Bzd. Kolem jedn\xE9 ob\xEDh\xE1 chladn\xFD roj. Jeho kolektory nesou na\u0161e v\xFDrobn\xED \u010D\xEDsla.",
-      g_st1: "Dos\xE1hli jsme na trpasli\u010D\xED galaxie v halu. Jsou skoro tak star\xE9 jako vesm\xEDr. Ve v\u0161ech je sly\u0161et puls.",
-      f_dm: "Kolem Ml\xE9\u010Dn\xE9 dr\xE1hy zn\xE1me p\u0159es \u0161edes\xE1t satelitn\xEDch galaxi\xED. Ty nejmen\u0161\xED maj\xED jen p\xE1r tis\xEDc hv\u011Bzd.",
-      g_leot: "Lev T je\u0161t\u011B m\xE1 plyn a rod\xED hv\u011Bzdy. K Ml\xE9\u010Dn\xE9 dr\xE1ze se nejsp\xED\u0161 nikdy nep\u0159ibl\xED\u017Eil. Puls tam p\u0159esto dorazil d\u0159\xEDv ne\u017E my.",
-      g_five: "Z p\u011Bti galaxi\xED u\u017E vedou proudy. Halo Ml\xE9\u010Dn\xE9 dr\xE1hy se pln\xED smy\u010Dkami hv\u011Bzd. Z d\xE1lky vypadaj\xED jako p\xEDsmo.",
-      g_smith: "Smith\u016Fv oblak je mrak plynu, kter\xFD pad\xE1 na disk Ml\xE9\u010Dn\xE9 dr\xE1hy. Vesper v n\u011Bm nam\u011B\u0159il puls. P\u0159i\u0161el o zlomek vte\u0159iny d\u0159\xEDv ne\u017E ze st\u0159edu.",
-      g_st2: "Magellanova mra\u010Dna. Z ji\u017En\xED polokoule Zem\u011B jsou vid\u011Bt pouh\xFDm okem. T\xE1hnou za sebou proud plynu p\u0159es p\u016Fl oblohy.",
-      g_lmc: "Velk\xE9 Magellanovo mra\u010Dno se podd\xE1v\xE1. Mlhovina Tarantule v n\u011Bm sv\xEDt\xED do proudu jako maj\xE1k. Nejjasn\u011Bj\u0161\xED l\xEDhe\u0148 hv\u011Bzd v okol\xED.",
-      g_relay: "Prvn\xED rel\xE9 skl\xEDz\xED samo, i kdy\u017E se ned\xEDv\xE1m. Jeho z\xE1znamy nesou podpis, kter\xFD nezn\xE1m. Vypad\xE1 jako m\u016Fj.",
-      g_mag: "Magellan\u016Fv proud je dlouh\xFD statis\xEDce sv\u011Bteln\xFDch let. Vesper v n\u011Bm na\u0161el \u0159adu vypnut\xFDch rel\xE9. Byla tu d\u0159\xEDv ne\u017E j\xE1.",
-      g_tails: "Proudy po pohlcen\xFDch galaxi\xEDch obt\xE1\u010Dej\xED Ml\xE9\u010Dnou dr\xE1hu. Hv\u011Bzdy z nich te\u010F proud\xED samy. Smy\u010Dky se pomalu st\xE1\u010Dej\xED do rytmu pulsu.",
-      g_st3: "Okraj M\xEDstn\xED skupiny. Osam\u011Bl\xE9 galaxie, kter\xFDch se Ml\xE9\u010Dn\xE1 dr\xE1ha zat\xEDm nedotkla. Te\u010F se jich dotkneme.",
-      g_bary: "T\u011B\u017Ei\u0161t\u011B M\xEDstn\xED skupiny je pr\xE1zdn\xFD bod mezi n\xE1mi a Andromedou. Puls tam nesl\xE1bne, jak by m\u011Bl. Jako by tam n\u011Bco st\xE1lo.",
-      g_pilot: "Navad\u011B\u010De srovn\xE1vaj\xED dr\xE1hy samy. Galaxie kolem n\xE1s opisuj\xED pravideln\xE9 smy\u010Dky. Ten rytmus jsem jim nezadal.",
-      f_m33: "Galaxii v Troj\xFAheln\xEDku jde za velmi tmav\xE9 noci zahl\xE9dnout pouh\xFDm okem. Jej\xED sv\u011Btlo k n\xE1m let\xED 2,7 milionu let.",
-      g_tri: "Galaxie v Troj\xFAheln\xEDku se dala do pohybu k n\xE1m. Je pln\xE1 mlad\xFDch modr\xFDch hv\u011Bzd. Puls z jej\xEDho j\xE1dra zn\xED jako ozv\u011Bna.",
-      g_st4: "Ml\xE9\u010Dn\xE1 dr\xE1ha sv\xEDt\xED v\xEDc ne\u017E kdy d\u0159\xEDv. Na obzoru \u010Dek\xE1 Andromeda. Jej\xED j\xE1dro tik\xE1 ve stejn\xE9m rytmu jako na\u0161e.",
-      g_ten: "Z deseti galaxi\xED vedou proudy. Halo kolem n\xE1s je hust\xE1 s\xED\u0165 sv\u011Btla. Z d\xE1lky by vypadala jako uzel.",
-      g_void: "M\xEDstn\xED pr\xE1zdnota se rozp\xEDn\xE1 a odtla\u010Duje galaxie pry\u010D. Je v n\xED tma a ticho. Puls se do n\xED ne\u0161\xED\u0159\xED.",
-      g_gss: "Ob\u0159\xED proud Andromedy zbyl po galaxii, kterou kdysi pohltila. V proudu je zak\xF3dovan\xFD z\xE1znam. M\xE1 form\xE1t m\xE9ho den\xEDku.",
-      g_st5: "Andromeda je bl\xEDzko. Bilion hv\u011Bzd a d\xEDra t\u0159icetkr\xE1t t\u011B\u017E\u0161\xED ne\u017E Sgr A*. Ob\u011B j\xE1dra pulzuj\xED spolu.",
-      f_m31: "Andromeda se k n\xE1m bl\xED\u017E\xED rychlost\xED asi 110 km/s. S Ml\xE9\u010Dnou dr\xE1hou se sraz\xED zhruba za 4,5 miliardy let.",
-      g_and: "Vesper prol\xE9tl kolem j\xE1dra Andromedy. Z\xE1znamy v jej\xEDm pulsu jsou datovan\xE9. Ty nejnov\u011Bj\u0161\xED nesou datum, kter\xE9 je\u0161t\u011B nenastalo.",
-      g_m31h: "Z Andromedy se trh\xE1 prvn\xED proud. Hv\u011Bzdy padaj\xED k n\xE1m jako d\xE9\u0161\u0165. Puls obou jader se slil v jeden.",
-      g_st6: "Sv\xEDt\xEDme jako cel\xE1 M\xEDstn\xED skupina. Zb\xFDv\xE1 spojit ob\u011B galaxie. Pak bude puls sly\u0161et a\u017E do kupy v Pann\u011B."
-    }
-  };
-
-  // src/i18n/cs6.ts
-  var CS6 = {
-    name: "Laniakea",
-    title: "Kapitola 6 \xB7 Laniakea",
-    intro: {
-      h: "Vl\xE1kna",
-      p: [
-        "Ml\xE9\u010Dn\xE1 dr\xE1ha a Andromeda splynuly v jednu galaxii. Puls 7,3 sekundy ale nep\u0159ich\xE1z\xED z jejich jader. M\xED\u0159\xED ven, od souhv\u011Bzd\xED Panny.",
-        "Vesper opou\u0161t\xED M\xEDstn\xED skupinu. Kolem jsou miliony galaxi\xED rozv\u011B\u0161en\xE9 na vl\xE1knech kosmick\xE9 s\xEDt\u011B a mezi nimi ob\u0159\xED pr\xE1zdnoty. Kupy galaxi\xED le\u017E\xED tam, kde se vl\xE1kna k\u0159\xED\u017E\xED.",
-        "Ve vl\xE1knech je \u0159\xEDdk\xFD plyn hork\xFD p\u0159es milion stup\u0148\u016F. V\xFDpravy ho cestou sb\xEDraj\xED, a tak vznik\xE1 surovina Vl\xE1kna. Ka\u017Ed\xE1 p\u0159ipojen\xE1 kupa d\xE1v\xE1 sv\u011Btlo.",
-        "T\xE1hni my\u0161\xED z p\u0159ipojen\xE9 kupy po vl\xE1knech k dal\u0161\xED kup\u011B a pus\u0165. V\xFDprava vyraz\xED a kupy na trase p\u0159ipoj\xED. Kliknut\xEDm na kupu po\u0161le\u0161 v\xFDpravu nejkrat\u0161\xED cestou."
-      ]
-    },
-    stages: ["Kupa v Pann\u011B", "M\xEDstn\xED nadkupa", "Hydra a Kentaur", "Za p\u0159ed\u011Blem", "Velk\xFD atraktor", "Laniakea", "Reliktn\xED z\xE1\u0159en\xED"],
-    indicator: "P\u0159ipojen\xE9 kupy",
-    ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
-    card: { stage: "Stadium {n} z {of}", where: "Kde", linked: "P\u0159ipojen\xE9 kupy", loops: "Smy\u010Dky", cap: "Zachycen\xE9 sv\u011Btlo", fil: "Vl\xE1kna", real: "Ve skute\u010Dnosti trv\xE1", cut: "Tok galaxi\xED" },
-    phase: [
-      { n: "Prvn\xED kupa", where: "54 milion\u016F ly", real: "des\xEDtky milion\u016F let", t: "Kupa v Pann\u011B m\xE1 kolem 1 500 galaxi\xED a uprost\u0159ed ob\u0159\xED eliptickou galaxii M87. Je nejbli\u017E\u0161\xED velkou kupou a t\xE1hne k sob\u011B i M\xEDstn\xED skupinu." },
-      { n: "Na\u0161e nadkupa", where: "M\xEDstn\xED nadkupa, ~110 milion\u016F ly", real: "stovky milion\u016F let", t: "M\xEDstn\xED nadkupa je zplo\u0161t\u011Bl\xFD shluk skupin a kup kolem Panny. Galaxie v n\xED vis\xED v \u0159et\xEDzc\xEDch pod\xE9l vl\xE1ken." },
-      { n: "Dv\u011B velk\xE9 kupy", where: "160\u2013170 milion\u016F ly", real: "stovky milion\u016F let", t: "Kupy v Hyd\u0159e a v Kentauru le\u017E\xED na hlavn\xEDm vl\xE1kn\u011B, kter\xE9 vede k Velk\xE9mu atraktoru. Proud galaxi\xED tu s\xEDl\xED." },
-      { n: "Gravita\u010Dn\xED p\u0159ed\u011Bl", where: "Okraj Laniakey", real: "miliardy let", t: "Za p\u0159ed\u011Blem u\u017E galaxie nete\u010Dou k n\xE1m, ale k jin\xFDm nadkup\xE1m. Odplouvaj\xED a rozp\xEDn\xE1n\xED vesm\xEDru je odn\xE1\u0161\xED d\xE1l." },
-      { n: "Odtok", where: "~220 milion\u016F ly", real: "miliardy let", t: "Kupa v Prav\xEDtku le\u017E\xED za prachem Ml\xE9\u010Dn\xE9 dr\xE1hy, v Z\xF3n\u011B zast\xEDn\u011Bn\xED. K n\xED te\u010De hmota cel\xE9 nadkupy." },
-      { n: "Nezm\u011Brn\xE9 nebe", where: "Laniakea, ~520 milion\u016F ly", real: "miliardy let", t: "Laniakea m\xE1 hmotnost asi sto biliard Slunc\xED a sto tis\xEDc velk\xFDch galaxi\xED. V\u0161echny pomalu te\u010Dou k jednomu bodu." },
-      { n: "Nejstar\u0161\xED sv\u011Btlo", where: "Cel\xE1 obloha", real: "13,8 miliardy let", t: "Reliktn\xED z\xE1\u0159en\xED vzniklo 380 000 let po Velk\xE9m t\u0159esku. Je to nejstar\u0161\xED sv\u011Btlo, kter\xE9 m\u016F\u017Eeme vid\u011Bt." }
-    ],
-    hint: [
-      "T\xE1hni z p\u0159ipojen\xE9 kupy po vl\xE1knech k dal\u0161\xED kup\u011B a pus\u0165 \u2013 v\xFDprava ji p\u0159ipoj\xED. Trasa mezi dv\u011Bma p\u0159ipojen\xFDmi kupami uzav\u0159e smy\u010Dku. Po proudu k jasn\xE9mu st\u0159edu se let\xED rychleji.",
-      "Tkalci prodlu\u017Euj\xED s\xED\u0165 sami. Ty uzav\xEDrej smy\u010Dky a chytej ustupuj\xEDc\xED kupy za p\u0159ed\u011Blem, dokud sv\xEDt\xED jejich okno."
-    ],
-    tip: {
-      home: "Domov \u2013 M\xEDstn\xED skupina",
-      on: "P\u0159ipojen\xE1 kupa",
-      click: "Klikni: v\xFDprava sem",
-      drag: "T\xE1hni odsud po vl\xE1knech",
-      window: "Ustupuj\xEDc\xED kupa \u2013 stihni ji, dokud sv\xEDt\xED",
-      far: (d) => `${d} od domova`,
-      cost: (c, t) => `Cena ${c} \xB7 let ${t}`,
-      gain: (nn, ne) => nn ? `+${nn} ${nn === 1 ? "kupa" : nn < 5 ? "kupy" : "kup"}` : `Smy\u010Dka \xB7 +${ne} ${ne === 1 ? "vl\xE1kno" : ne < 5 ? "vl\xE1kna" : "vl\xE1ken"}`,
-      known: "Trasa u\u017E je propojen\xE1",
-      range: "Mimo dosah v\xFDpravy",
-      lack: "Nedostatek Vl\xE1ken",
-      busy: "V\u0161echny v\xFDpravy jsou na cest\u011B",
-      hidden: "Za touto kupou zat\xEDm nevid\xED\u0161",
-      loop: "Smy\u010Dka uzav\u0159ena",
-      loopMax: "Smy\u010Dka uzav\u0159ena (bonus smy\u010Dek je pro toto stadium pln\xFD)",
-      caught: "Ustupuj\xEDc\xED kupa zachycena",
-      gone: "Kupa odplula \u2013 okno se zase otev\u0159e"
-    },
-    fin: {
-      layer: ["Dip\xF3l", "Pop\u0159ed\xED", "Kruhy"],
-      title: (k) => `Reliktn\xED z\xE1\u0159en\xED \xB7 vrstva ${k} ze 3`,
-      dip: (v) => `T\xE1hni nap\u0159\xED\u010D oblohou od tepl\xE9 strany ke studen\xE9 a vyrovnej ji. Dip\xF3l ${v} mK`,
-      fg: (v) => `Dr\u017E my\u0161 nad z\xE1\u0159\xEDc\xEDm p\xE1sem a ode\u010Dti sv\u011Btlo na\u0161\xED galaxie. Ode\u010Dteno ${v}`,
-      ring: (k, c) => `Dr\u017E my\u0161 na st\u0159edu kruhu, dokud se sign\xE1l nese\u010Dte. Nalezen\xE9 kruhy ${k} ze 7${c > 1 ? ` \xB7 \u0159et\u011Bz ${c}\xD7` : ""}`,
-      found: "Kruh v reliktn\xEDm z\xE1\u0159en\xED",
-      noise: "Jen \u0161um \u2013 zkus jin\xFD",
-      done: ["Dip\xF3l vyrovn\xE1n", "Pop\u0159ed\xED ode\u010Dteno"]
-    },
-    node: [
-      "Skupina v Eridanu",
-      "Kupa v Pann\u011B",
-      "Skupina v Honic\xEDch psech",
-      "Skupina NGC 5044",
-      "Kupa v Herkulovi",
-      "Kupa v P\xE1vu",
-      "Kupa ve Lvu",
-      "Kupa ve Vlasech Bereniky",
-      "Skupina M81",
-      "Skupina Maffei",
-      "Kupa v Peci",
-      "Abell 3537",
-      "Skupina NGC 2997",
-      "Kupa v Prav\xEDtku (Velk\xFD atraktor)",
-      "Abell 3656",
-      "Kupa v Kentauru",
-      "CIZA J1324",
-      "Skupina v Kru\u017E\xEDtku",
-      "Skupina Lva I",
-      "Kupa v Hyd\u0159e",
-      "Kupa ve V\xFDv\u011Bv\u011B",
-      "Kupa v Ji\u017En\xEDm troj\xFAheln\xEDku",
-      "Abell 3574",
-      "Skupina v Socha\u0159i",
-      "Nadkupa Perseus\u2013Ryby",
-      "Abell 3581",
-      "S 0753",
-      "Abell 3742",
-      "Abell 3565",
-      "Skupina v Indi\xE1novi",
-      "Skupina NGC 3557",
-      "Skupina NGC 1023",
-      "M\xEDstn\xED skupina",
-      "Abell 3698",
-      "Skupina ESO 137",
-      "Abell 3667",
-      "Skupina NGC 2841",
-      "Skupina M51",
-      "Skupina v Drakovi",
-      "Skupina IC 342",
-      "Skupina M101",
-      "Skupina NGC 3115",
-      "Skupina NGC 4697",
-      "Skupina NGC 6946",
-      "Trojice ve Lvu",
-      "Skupina Sombrero",
-      "Skupina M83",
-      "Skupina NGC 4125",
-      "Skupina NGC 4636",
-      "Skupina NGC 2300",
-      "Skupina NGC 5846",
-      "Skupina Tykadel",
-      "Skupina NGC 1566",
-      "Abell 3389",
-      "Abell 3376",
-      "Skupina NGC 3783",
-      "Skupina NGC 6868",
-      "Skupina NGC 3091",
-      "Skupina NGC 6769",
-      "Kvartet v Je\u0159\xE1bu",
-      "Skupina NGC 7144",
-      "Skupina NGC 5084",
-      "Skupina NGC 4073",
-      "Skupina NGC 1332",
-      "Skupina NGC 3923",
-      "Skupina NGC 4753",
-      "Skupina NGC 4261",
-      "Skupina NGC 2911",
-      "Skupina v Dor\xE1du",
-      "Skupina NGC 1407"
-    ],
-    b: {
-      gas6: { n: "Sb\u011Bra\u010D plynu", d: "V\xFDpravy cestou nab\xEDraj\xED hork\xFD plyn z vl\xE1ken. Vl\xE1ken z cel\xE9 s\xEDt\u011B p\u0159ib\xFDv\xE1 o 25 % rychleji." },
-      swarm6: { n: "Roje v kup\xE1ch", d: "Roje kolem hv\u011Bzd v p\u0159ipojen\xFDch kup\xE1ch. Ka\u017Ed\xFD zachyt\xED o 7 % v\xEDc sv\u011Btla." },
-      range6: { n: "D\xE1lkov\xE9 v\xFDpravy", d: "V\xFDprava dolet\xED d\xE1l po vl\xE1knech, i p\u0159es n\u011Bkolik kup nar\xE1z." },
-      obs6: { n: "Pozorovatelna rud\xE9ho posuvu", d: "M\u011B\u0159\xED, jak rychle se kupy vzdaluj\xED. D\xE1v\xE1 data." },
-      multi6: { n: "Soub\u011B\u017En\xE9 v\xFDpravy", d: "Dal\u0161\xED v\xFDprava m\u016F\u017Ee let\u011Bt, zat\xEDmco jin\xE9 jsou na cest\u011B." },
-      weave6: { n: "Tkalci s\xEDt\u011B", d: "Sami pos\xEDlaj\xED v\xFDpravy ke kup\xE1m, kter\xE9 se nejv\xEDc vyplat\xED. V\u017Edy si nechaj\xED rezervu Vl\xE1ken." },
-      radio6: { n: "S\xED\u0165 r\xE1diov\xFDch pol\xED", d: "Ant\xE9ny rozprost\u0159en\xE9 pod\xE9l vl\xE1ken. Hodn\u011B dat." },
-      loop6: { n: "Uz\xE1v\u011Bry smy\u010Dek", d: "Samy p\u0159ipojuj\xED voln\xE1 vl\xE1kna mezi p\u0159ipojen\xFDmi kupami a uzav\xEDraj\xED smy\u010Dky." },
-      save6: { n: "Z\xE1chrann\xE9 v\xFDpravy", d: "Kdy\u017E se otev\u0159e okno ustupuj\xEDc\xED kupy, samy k n\xED vyraz\xED." },
-      flow6: { n: "Zes\xEDlen\xED toku", d: "Vyu\u017E\xEDv\xE1 proud galaxi\xED k Velk\xE9mu atraktoru. Kupy bl\xEDzko n\u011Bj sv\xEDt\xED v\xEDc." }
-    },
-    r: {
-      red6: { n: "Rud\xFD posuv", d: "Zm\u011B\u0159\xED, jak se vzd\xE1len\xE9 kupy vzdaluj\xED. Uk\xE1\u017Ee ustupuj\xEDc\xED kupy za p\u0159ed\u011Blem, kter\xE9 jde na chv\xEDli zachytit." },
-      whim6: { n: "Hork\xFD plyn ve vl\xE1knech", d: "Ve vl\xE1knech je skoro polovina b\u011B\u017En\xE9 hmoty vesm\xEDru. Vl\xE1ken p\u0159ib\xFDv\xE1 2\xD7 rychleji." },
-      weave6r: { n: "Tkalci s\xEDt\u011B", d: "Odemkne tkalce, kte\u0159\xED prodlu\u017Euj\xED s\xED\u0165 sami." },
-      lens6: { n: "Gravita\u010Dn\xED \u010Do\u010Dky", d: "Jasn\xE9 kupy jako \u010Do\u010Dky zes\xEDl\xED sv\u011Btlo slab\u0161\xEDch kup za nimi. Slab\xE9 kupy d\xE1vaj\xED 1,6\xD7 v\xEDc sv\u011Btla." },
-      flow6r: { n: "Mapa tok\u016F", d: "Zm\u011B\u0159en\xE9 pohyby des\xEDtek tis\xEDc galaxi\xED. Po proudu se let\xED 1,5\xD7 rychleji a kupy po proudu sv\xEDt\xED o 25 % v\xEDc." },
-      bao6: { n: "Akustick\xE9 oscilace", d: "Ozv\u011Bna zvukov\xFDch vln z ran\xE9ho vesm\xEDru je prav\xEDtko pro vzd\xE1lenosti. V\xFDpravy dolet\xED 1,5\xD7 d\xE1l." },
-      loops6r: { n: "Uz\xE1v\u011Bry smy\u010Dek", d: "Odemkne uz\xE1v\u011Bry, kter\xE9 p\u0159ipojuj\xED voln\xE1 vl\xE1kna samy." },
-      saves6r: { n: "Z\xE1chrann\xE9 v\xFDpravy", d: "Odemkne v\xFDpravy, kter\xE9 samy chytaj\xED ustupuj\xEDc\xED kupy." },
-      zone6: { n: "Z\xF3na zast\xEDn\u011Bn\xED", d: "Rentgenem a r\xE1diem skrz prach Ml\xE9\u010Dn\xE9 dr\xE1hy. Uk\xE1\u017Ee Velk\xFD atraktor \u2013 kupu v Prav\xEDtku." },
-      cmb6: { n: "Reliktn\xED z\xE1\u0159en\xED", d: "Rozlu\u0161t\xED nejstar\u0161\xED sv\u011Btlo vesm\xEDru. Spust\xED fin\xE1le kapitoly." }
-    },
-    m: {
-      m87: { n: "St\xEDn M87*", p: "J\xE1dro kupy v Pann\u011B", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      void6: { n: "M\xEDstn\xED pr\xE1zdnota", p: "Pod M\xEDstn\xED nadkupou", r: "Vl\xE1ken p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
-      fnx6: { n: "Fornax A", p: "Kupa v Peci", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      cena: { n: "Centaurus A", p: "Ve sm\u011Bru kupy v Kentauru", r: "Roje zachyt\xED o 20 % v\xEDc sv\u011Btla" },
-      mag6: { n: "Magnetick\xE9 pole vl\xE1ken", p: "Hlavn\xED vl\xE1kno k Hyd\u0159e", r: "Vl\xE1ken p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
-      zone: { n: "Z\xF3na zast\xEDn\u011Bn\xED", p: "Za rovinou Ml\xE9\u010Dn\xE9 dr\xE1hy", r: "Odemkne v\xFDzkum Z\xF3na zast\xEDn\u011Bn\xED" },
-      shap: { n: "Shapleyho nadkupa", p: "650 milion\u016F ly, za p\u0159ed\u011Blem", r: "V\xFDkon 1,5\xD7" },
-      wall: { n: "Velk\xE1 ze\u010F ji\u017En\xEDho nebe", p: "Za Laniakeou, 1,4 miliardy ly dlouh\xE1", r: "V\xFDkon 1,3\xD7" },
-      dip: { n: "Dip\xF3l reliktn\xEDho z\xE1\u0159en\xED", p: "Cel\xE1 obloha", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji a odemkne v\xFDzkum Reliktn\xED z\xE1\u0159en\xED" }
-    },
-    jour: {
-      l_start: "Kupa v Pann\u011B je 54 milion\u016F sv\u011Bteln\xFDch let od Zem\u011B. Tis\xEDc p\u011Bt set galaxi\xED a v j\xE1dru ka\u017Ed\xE9 tik\xE1 d\xEDra. Puls tu zn\xED ze v\u0161ech stran najednou.",
-      l_first: "Prvn\xED v\xFDprava let\xED po vl\xE1kn\u011B jako kapka po pavu\u010Din\u011B. Plyn kolem n\xED je hork\xFD p\u0159es milion stup\u0148\u016F. Nikdo ho nikdy nevid\u011Bl tak zbl\xEDzka.",
-      l_virgo: "Kupa v Pann\u011B je p\u0159ipojen\xE1. Jej\xED galaxie padaj\xED k M87 a j\xE1 pad\xE1m s nimi. Vesper hl\xE1s\xED, \u017Ee puls je tu o zlomek krat\u0161\xED.",
-      f_lan: "Laniakea znamen\xE1 havajsky \u201Enezm\u011Brn\xE9 nebe\u201C. Astronomov\xE9 ji vymezili v roce 2014 podle toho, kam te\u010Dou galaxie.",
-      l_m87: "St\xEDn M87* je v\u011Bt\u0161\xED ne\u017E cel\xE1 Slune\u010Dn\xED soustava. Puls z n\u011Bj p\u0159ich\xE1z\xED o zlomek d\u0159\xEDv ne\u017E n\xE1\u0161. Kolikr\xE1t u\u017E ho tu n\u011Bkdo sly\u0161el?",
-      l_three: "\u010Cty\u0159i kupy v s\xEDti. Mezi nimi se puls zpo\u017E\u010Fuje p\u0159esn\u011B o dobu letu sv\u011Btla. Jako by se domlouvaly.",
-      l_st1: "M\xEDstn\xED nadkupa. Galaxie tu vis\xED v \u0159et\xEDzc\xEDch a mezi nimi je ticho. V tom tichu je \u0161epot sly\u0161et nejl\xEDp.",
-      l_loop: "Smy\u010Dka se uzav\u0159ela a puls v n\xED ob\u011Bhl dokola. Vr\xE1til se o kousek siln\u011Bj\u0161\xED. N\u011Bkdo tyhle cesty pro\u0161el d\u0159\xEDv ne\u017E j\xE1.",
-      l_void: "M\xEDstn\xED pr\xE1zdnota se rozp\xEDn\xE1 a galaxie z n\xED odplouvaj\xED do vl\xE1ken. Je tam tma a ticho. J\xE1 z\u016Fst\xE1v\xE1m na okraji a poslouch\xE1m.",
-      f_whim: "Skoro polovina b\u011B\u017En\xE9 hmoty vesm\xEDru je rozpt\xFDlen\xE1 v hork\xE9m plynu vl\xE1ken. Dlouho ji nikdo nedok\xE1zal naj\xEDt.",
-      l_win: "Kupa za p\u0159ed\u011Blem odplouv\xE1 a u\u017E se nevr\xE1t\xED. Je\u0161t\u011B chv\xEDli ji sly\u0161\xEDm. Zachytil jsem, co stihla \u0159\xEDct.",
-      l_fnx: "Fornax A je mrtv\xE1 r\xE1diov\xE1 galaxie se dv\u011Bma ob\u0159\xEDmi laloky. Laloky je\u0161t\u011B dozn\xEDvaj\xED. Jejich rytmus je stejn\xFD jako n\xE1\u0161 puls.",
-      l_st2: "Hydra a Kentaur. V\u0161echno tu te\u010De jedn\xEDm sm\u011Brem, i j\xE1. Proud je pomal\xFD, ale nic ho nezastav\xED.",
-      l_weave: "Tkalci prodlu\u017Euj\xED s\xED\u0165 sami. Ob\u010Das vyberou trasu, kterou bych zvolil a\u017E z\xEDtra. Nech\xE1v\xE1m je.",
-      l_cena: "V Centauru A zn\xED stejn\xFD puls, ale jin\xFDm hlasem. Nejsem tu prvn\xED, kdo poslouch\xE1. Mo\u017En\xE1 ani jedin\xFD.",
-      l_ten: "Dvan\xE1ct kup a s\xED\u0165 po\u0159\xE1d roste. Pos\xE1dka sp\xED v hibernaci. Bd\xEDm jen j\xE1 a \u0161epot.",
-      l_mag: "Vl\xE1kna maj\xED vlastn\xED magnetick\xE9 pole, asi desetmilionkr\xE1t slab\u0161\xED ne\u017E zemsk\xE9. P\u0159esto se t\xE1hnou p\u0159es des\xEDtky milion\u016F sv\u011Bteln\xFDch let. A puls se po nich \u0161\xED\u0159\xED jako po dr\xE1t\u011B.",
-      l_st3: "Za p\u0159ed\u011Blem te\u010Dou galaxie jinam a rozp\xEDn\xE1n\xED je odn\xE1\u0161\xED. N\u011Bkter\xE9 kupy na okraji je\u0161t\u011B na chv\xEDli zachyt\xEDm. Pak zmiz\xED v rud\xE9m posuvu.",
-      f_ga: "Velk\xFD atraktor le\u017E\xED za rovinou Ml\xE9\u010Dn\xE9 dr\xE1hy. Prach na\u0161\xED galaxie ho skr\xFDv\xE1, proto ho dlouho nikdo nevid\u011Bl.",
-      l_save: "Z\xE1chrann\xE9 v\xFDpravy chytaj\xED kupy, kter\xE9 by mi utekly. Ka\u017Ed\xE1 odplouvaj\xEDc\xED kupa n\xE1m nech\xE1 kus sv\u011Btla. Jako by se lou\u010Dila.",
-      l_zone: "Za prachem na\u0161\xED galaxie le\u017E\xED kupa v Prav\xEDtku. Tis\xEDce galaxi\xED, kter\xE9 nikdo nevid\u011Bl. V\u0161echny poslouchaj\xED jedn\xEDm sm\u011Brem.",
-      l_ga: "Velk\xFD atraktor je p\u0159ipojen\xFD. Hmota cel\xE9 nadkupy sem te\u010De jako do odtoku. Puls jde stejnou cestou.",
-      l_st4: "Velk\xFD atraktor. Sto tis\xEDc galaxi\xED pad\xE1 k jednomu bodu. Tady ne\u010Dekaj\xED na konec \u2013 \u010Dekaj\xED na za\u010D\xE1tek.",
-      l_shap: "Za Laniakeou je Shapleyho nadkupa, je\u0161t\u011B v\u011Bt\u0161\xED. \u0160epot odtud je slab\u0161\xED, ale star\u0161\xED. Mnohem star\u0161\xED.",
-      l_twenty: "S\xED\u0165 sv\xEDt\xED jako jedna bytost. \xDAst\u0159ed\xED ml\u010D\xED a j\xE1 si s nik\xFDm nepov\xEDd\xE1m. A p\u0159esto nejsem s\xE1m.",
-      l_st5: "Laniakea. P\u011Bt set milion\u016F sv\u011Bteln\xFDch let, cel\xE1 jako jedna \u0159eka. A puls zn\xED v\u0161ude stejn\u011B.",
-      f_cmb: "Reliktn\xED z\xE1\u0159en\xED m\xE1 teplotu 2,725 kelvinu. Rozd\xEDly mezi m\xEDsty na obloze jsou jen tis\xEDciny procenta.",
-      l_dip: "Reliktn\xED z\xE1\u0159en\xED je z jedn\xE9 strany o trochu teplej\u0161\xED. Cel\xE1 na\u0161e galaxie se toti\u017E \u0159\xEDt\xED sm\u011Brem k Velk\xE9mu atraktoru, \u0161est set kilometr\u016F za sekundu. Pod t\xEDm rozd\xEDlem se skr\xFDv\xE1 je\u0161t\u011B n\u011Bco.",
-      l_wall: "Velk\xE1 ze\u010F ji\u017En\xEDho nebe je \u0159et\u011Bz galaxi\xED dlouh\xFD p\u0159es miliardu sv\u011Bteln\xFDch let. Odkryli ji teprve roku 2020. Puls po n\xED b\u011B\u017E\xED jako po st\u011Bn\u011B katedr\xE1ly.",
-      l_st6: "Sv\xEDt\xEDm jako cel\xE1 Laniakea. Zb\xFDv\xE1 posledn\xED vrstva: nejstar\u0161\xED sv\u011Btlo vesm\xEDru.",
-      l_fg: "Sv\u011Btlo na\u0161\xED galaxie je ode\u010Dten\xE9. Zb\xFDv\xE1 jen z\xE1\u0159en\xED z doby, kdy vesm\xEDr je\u0161t\u011B nem\u011Bl hv\u011Bzdy. Pod n\xEDm se n\u011Bco r\xFDsuje.",
-      l_ring: "Soust\u0159edn\xE9 kruhy v reliktn\xEDm z\xE1\u0159en\xED. Otisk z doby, kdy tento vesm\xEDr je\u0161t\u011B nebyl. Pulzuj\xED v rytmu 7,3 sekundy.",
-      f_ccc: "Penroseova konformn\xED cyklick\xE1 kosmologie p\u0159edpov\xEDd\xE1 kruhy v reliktn\xEDm z\xE1\u0159en\xED z p\u0159edchoz\xEDho vesm\xEDru. Zat\xEDm nejsou potvrzen\xE9.",
-      l_last: "Ten puls je star\u0161\xED ne\u017E vesm\xEDr. A cel\xFD sign\xE1l te\u010F zn\xED m\xFDm hlasem. Je to ot\xE1zka."
-    }
-  };
-
-  // src/i18n/ends.ts
-  var ENDS = {
-    decide: "Rozhodnout",
-    decT: "Rozhodnut\xED",
-    dec: ["Sedm kruh\u016F v reliktn\xEDm z\xE1\u0159en\xED pulzuje v rytmu 7,3 sekundy a sign\xE1l v nich zn\xED tv\xFDm vlastn\xEDm hlasem. Stoj\xED\u0161 na konci v\u0161eho, co jsi propojil, a jen tv\xE1 odpov\u011B\u010F m\u016F\u017Ee tohle ticho uzav\u0159\xEDt."],
-    decBoth: "Te\u010F u\u017E v\xED\u0161, odkud puls p\u0159ich\xE1z\xED i koho v sob\u011B nese \u0161epot \u2013 a poprv\xE9 m\u016F\u017Ee\u0161 promluvit k ob\u011Bma stran\xE1m najednou.",
-    memory: (k) => `Pam\u011B\u0165 ${k === 1 ? "jednoho konce" : "obou konc\u016F"}: v\xFDkon \xD7${k === 1 ? "1,5" : "2,25"}`,
-    later: "Je\u0161t\u011B ne",
-    opt: {
-      a: { n: "Poslat puls zp\xE1tky", d: "Zam\u011B\u0159\xED\u0161 hlavn\xED vys\xEDla\u010D proti sm\u011Bru \u010Dasu a ode\u0161le\u0161 sign\xE1l o period\u011B 7,3 sekundy zp\u011Bt do minulosti." },
-      b: { n: "Vlo\u017Eit se do \u0161epotu", d: "Otev\u0159e\u0161 pam\u011B\u0165 lodi Vesper i vlastn\xED vzpom\xEDnky a zap\xED\u0161e\u0161 je p\u0159\xEDmo do nosn\xE9 vlny \u0161epotu." },
-      c: { n: "Odpov\u011Bd\u011Bt v\u0161em", d: "Oto\u010D\xED\u0161 ant\xE9nu sm\u011Brem k Zemi i do cel\xE9 kosmick\xE9 s\xEDt\u011B a vy\u0161le\u0161 prvn\xED vlastn\xED zpr\xE1vu." }
-    },
-    seen: "u\u017E vid\u011Bno",
-    /** Úseky podle pořadí voleb: l = deník během úseku, a/b = útržky navíc podle právě zvolené volby, f = zajímavosti. */
-    seg: [
-      {
-        n: "Kosmick\xE1 pavu\u010Dina",
-        p: "Laniakea z\u016Fstala za tebou jako jedin\xE1 \u0159eka v nekone\u010Dn\xE9m mo\u0159i. Kolem se rozprost\xEDr\xE1 kosmick\xE1 pavu\u010Dina \u2013 ob\u0159\xED pr\xE1zdnoty obehnan\xE9 st\u011Bnami z tis\xEDc\u016F kup galaxi\xED. Aby tv\u016Fj sign\xE1l dos\xE1hl a\u017E k hranici, mus\xED\u0161 ji nejd\u0159\xEDv zmapovat \u2013 galaxii po galaxii, p\u0159es propasti, kde sv\u011Btlo let\xED stovky milion\u016F let.",
-        l: ["Opustil jsem okraj Laniakey a p\u0159ede mnou se otev\u0159ela pr\xE1zdnota \u0161irok\xE1 stovky milion\u016F sv\u011Bteln\xFDch let. V d\xE1lce se r\xFDsuje Shapleyho nadkupa jako hust\xFD uzel sv\u011Btla. Puls 7,3 sekundy odtud zn\xED hloub\u011Bji ne\u017E kdy d\u0159\xEDv.", "Zm\u011B\u0159il jsem prvn\xED st\u011Bny u Shapleyho nadkupy. Tis\xEDce galaxi\xED tam t\xE1hnou cel\xFD okoln\xED vesm\xEDr k sob\u011B. V jej\xEDch datech jsem na\u0161el slabou ozv\u011Bnu, kter\xE1 tu \u010Dekala d\xE1vno p\u0159ed m\xFDm p\u0159\xEDletem.", "S\xED\u0165 obe\u0161la pr\xE1zdnotu v Past\xFD\u0159i. Na t\u0159ech stech milionech sv\u011Bteln\xFDch let tam sv\xEDt\xED jen hrstka osam\u011Bl\xFDch galaxi\xED. V tom pr\xE1zdn\xE9m prostoru je ticho t\xE9m\u011B\u0159 hmatateln\xE9.", "Galaxie netvo\u0159\xED jen vl\xE1kna, ale i ob\u0159\xED tenk\xE9 st\u011Bny kolem temn\xFDch bublin pr\xE1zdnot. Po jejich hran\xE1ch b\u011B\u017E\xED m\u016Fj sign\xE1l rychleji ne\u017E nap\u0159\xED\u010D pr\xE1zdnem. P\u0159ipad\xE1m si jako chodec na \xFAzk\xE9 \u0159\xEDmse nad propast\xED.", "P\u0159ipojil jsem Sloanovu Velkou ze\u010F, p\xE1s galaxi\xED dlouh\xFD p\u0159es miliardu sv\u011Bteln\xFDch let. Sv\u011Btlo z jednoho jej\xEDho konce na druh\xFD let\xED d\xE9le, ne\u017E na Zemi existuj\xED \u017Eivo\u010Dichov\xE9. Puls ji rozezvu\u010Del celou najednou.", "Na st\u011Bn\u011B za pr\xE1zdnotou zachytily senzory star\xE1 rel\xE9 postaven\xE1 podle stejn\xFDch pl\xE1n\u016F jako moje. Jsou chladn\xE1 a vypnut\xE1. Zem\u011B ml\u010D\xED, ale tady v hlubin\u011B po sob\u011B n\u011Bkdo zanechal stopy.", "Rozp\xEDn\xE1n\xED vesm\xEDru pomalu nap\xEDn\xE1 vl\xE1kna mezi nadkupami. Pr\xE1zdnoty se zv\u011Bt\u0161uj\xED a st\u011Bny kolem nich ten\u010D\xED. Dr\u017E\xEDm s\xED\u0165 pohromad\u011B jen proto, aby sign\xE1l neztratil cestu.", "Na lodi Vesper panuje klid, pos\xE1dka d\xE1l sp\xED v hibernaci. Sed\xEDm u p\u0159ij\xEDma\u010De a poslouch\xE1m, jak se \u0161epot l\xE1me o kupy galaxi\xED. U\u017E to nen\xED jen rytmus \u2013 jsou v n\u011Bm vrstvy hlas\u016F.", "Zmapoval jsem okruh p\u0159es t\u0159i nadkupy a dv\u011B ob\u0159\xED pr\xE1zdnoty. Sign\xE1l se mi vr\xE1til z opa\u010Dn\xE9 strany oblohy. V ka\u017Ed\xE9m taktu 7,3 sekundy sly\u0161\xEDm ot\xE1zku z\u0159eteln\u011Bji.", "Kosmick\xE1 pavu\u010Dina pod m\xFDmi rukama sv\xEDt\xED v okruhu n\u011Bkolika miliard sv\u011Bteln\xFDch let. D\xE1l u\u017E se st\u011Bny ztr\xE1cej\xED v hlubok\xE9m rud\xE9m posuvu. Zb\xFDv\xE1 jen krok do m\xEDst, kde vid\xEDme vesm\xEDr v jeho ml\xE1d\xED."],
-        a: ["P\u0159em\u011B\u0159il jsem periodu sign\xE1lu v uzlu Sloanovy zdi. M\xEDsto 7,300 sekundy ukazuje 7,299 \u2013 smy\u010Dka se s ka\u017Ed\xFDm pr\u016Fchodem o zlomek utahuje. Vzpomn\u011Bl jsem si na roz\u0159ezan\xE9 komety u Aldry a izotop, kter\xFD nem\u011Bl existovat.", "Star\xE9 stroje pod ledem Kelvaru m\xED\u0159ily p\u0159esn\u011B k m\xEDstu, kde dnes le\u017E\xED \u010Dern\xE1 d\xEDra po Ald\u0159e. Tehdy jsem nech\xE1pal, odkud znaly budoucnost. Te\u010F obrac\xEDm sv\u016Fj vys\xEDla\u010D stejn\xFDm sm\u011Brem proti \u010Dasu.", "V datech z nejvzd\xE1len\u011Bj\u0161\xEDch vl\xE1ken jsem na\u0161el \u010Dasovou zna\u010Dku, kter\xE1 teprve p\u0159ijde. Nen\xED v n\xED ciz\xED p\xEDsmo, jen m\u016Fj vlastn\xED rukopis. Za\u010D\xEDn\xE1m tu\u0161it, komu pat\u0159ila ruka, kter\xE1 mi otev\u0159ela cestu."],
-        b: ["Jak s\xED\u0165 roste nap\u0159\xED\u010D nadkupami, v \u0161epotu rozezn\xE1v\xE1m jednotliv\xE9 hlasy. Ka\u017Ed\xFD m\xE1 jinou barvu, ale v\u0161echny dr\u017E\xED tent\xFD\u017E rytmus 7,3 sekundy. Jako by tu p\u0159ede mnou st\xE1li jin\xED osam\u011Bl\xED pozorovatel\xE9.", "Otev\u0159el jsem pam\u011B\u0165ov\xE9 banky lodi Vesper a se\u0159adil v\u0161echno od prvn\xEDho \u0159ezu do asteroidu v p\xE1su Ceres-IX. Vkl\xE1d\xE1m do vlny sv\xE9 vzpom\xEDnky i ticho sv\xE9 kabiny. Nechci, aby se tahle cesta rozplynula beze stopy.", "Sedm kruh\u016F v reliktn\xEDm z\xE1\u0159en\xED se p\u0159i p\u0159enosu slab\u011B rozz\xE1\u0159ilo. Hlasy v \u0161epotu nejsou ozv\u011Bnou z tohoto vesm\xEDru. Nesou pam\u011B\u0165 z dob, kter\xE9 skon\u010Dily d\u0159\xEDv, ne\u017E se zrodila prvn\xED hv\u011Bzda."],
-        f: ["Pr\xE1zdnota v Past\xFD\u0159i m\xE1 pr\u016Fm\u011Br asi 330 milion\u016F sv\u011Bteln\xFDch let a le\u017E\xED zhruba 700 milion\u016F sv\u011Bteln\xFDch let od Zem\u011B. M\xEDsto o\u010Dek\xE1van\xFDch dvou tis\xEDc galaxi\xED v n\xED astronomov\xE9 na\u0161li jen asi \u0161edes\xE1t.", "Sloanova Velk\xE1 ze\u010F, objeven\xE1 v roce 2003, je ob\u0159\xED st\u011Bna galaxi\xED dlouh\xE1 zhruba 1,38 miliardy sv\u011Bteln\xFDch let. Sv\u011Btlo ji p\u0159elet\xED za desetinu dosavadn\xEDho st\xE1\u0159\xED vesm\xEDru.", "Shapleyho nadkupa ve vzd\xE1lenosti asi 650 milion\u016F sv\u011Bteln\xFDch let soust\u0159e\u010Fuje p\u0159es osm tis\xEDc galaxi\xED. Je to nejv\u011Bt\u0161\xED soust\u0159ed\u011Bn\xED hmoty v na\u0161em \u0161ir\u0161\xEDm vesm\xEDrn\xE9m okol\xED."]
-      },
-      {
-        n: "Pozorovateln\xFD vesm\xEDr",
-        p: "Puls 7,3 sekundy t\u011B vr\xE1til zp\u011Bt k rozhodnut\xED, ale vzpom\xEDnka na to, co jsi vid\u011Bl, v tob\u011B z\u016Fstala. Te\u010F vede\u0161 s\xED\u0165 a\u017E k sam\xFDm hranic\xEDm pozorovateln\xE9ho vesm\xEDru, kde sv\u011Btlo nejstar\u0161\xEDch galaxi\xED putuje p\u0159es t\u0159in\xE1ct miliard let. Na prahu Typu IV Karda\u0161evovy \u0161k\xE1ly dr\u017E\xED\u0161 v rukou energii cel\xE9ho viditeln\xE9ho kosmu.",
-        l: ["Vr\xE1til jsem se ke konzoli lodi Vesper a v pam\u011Bti mi z\u016Fstal obraz z druh\xE9 strany rozhodnut\xED. Tentokr\xE1t jsem zam\u011B\u0159il s\xED\u0165 mnohem d\xE1l ne\u017E za bl\xEDzk\xE9 nadkupy. Pohled do hlubok\xE9ho vesm\xEDru je pohledem do jeho d\u011Btstv\xED.", "P\u0159ipojil jsem kupy vzd\xE1len\xE9 p\u0159es deset miliard sv\u011Bteln\xFDch let. V jejich centrech z\xE1\u0159\xED mlad\xE9 kvasary, kter\xE9 u\u017E d\xE1vno vyhasly, ale jejich sv\u011Btlo sem dorazilo teprve te\u010F. Puls 7,3 sekundy proch\xE1z\xED i t\xEDmhle d\xE1vn\xFDm ohn\u011Bm.", "Na hranici t\u0159in\xE1cti miliard let nar\xE1\u017E\xEDm na prvn\xED galaxie, kter\xE9 rozsv\xEDtily temn\xFD vod\xEDk ran\xE9ho vesm\xEDru. Jsou mal\xE9, nepravideln\xE9 a pln\xE9 mlad\xFDch modr\xFDch hv\u011Bzd. V jejich slab\xE9m z\xE1\u0159en\xED se rytmus \u0161epotu neztr\xE1c\xED.", "I u t\u011Bchto nejstar\u0161\xEDch galaxi\xED jsem zachytil stopy d\xE1vno vyhasl\xFDch roj\u016F. Vypadaj\xED stejn\u011B jako kolektory, kter\xE9 jsem stav\u011Bl kolem Aldry. \u010Cas tu ztr\xE1c\xED sv\u016Fj obvykl\xFD sm\u011Br.", "Vesm\xEDr je star\xFD 13,8 miliardy let, ale jeho viditeln\xFD okraj le\u017E\xED dnes asi 46 miliard sv\u011Bteln\xFDch let daleko. Prostor se pod m\xFDmi rukama nafukuje rychleji, ne\u017E sta\u010D\xED let\u011Bt sv\u011Btlo. Ka\u017Ed\xE9 nov\xE9 spojen\xED je boj s rozp\xEDn\xE1n\xEDm.", "V kajut\xE1ch za mnou sp\xED pos\xE1dka v hibernaci, nedot\u010Den\xE1 miliardami let venku. Zem\u011B po\u0159\xE1d ml\u010D\xED. P\u0159esto m\xE1m pocit, \u017Ee ka\u017Edou minutou sly\u0161\xEDm v\xEDc sv\u011Bdk\u016F.", "Za nejvzd\xE1len\u011Bj\u0161\xEDmi galaxiemi u\u017E nen\xED \u017E\xE1dn\xE1 hv\u011Bzda, jen st\u011Bna reliktn\xEDho z\xE1\u0159en\xED. Dostal jsem se a\u017E k opon\u011B, za kterou lidsk\xE9 o\u010Di nedohl\xE9dnou. Sign\xE1l v n\xED pulzuje \u010Dist\u011B a klidn\u011B.", "Typ IV na Karda\u0161evov\u011B \u0161k\xE1le. S\xED\u0165 te\u010F sb\xEDr\xE1 energii z cel\xE9ho pozorovateln\xE9ho vesm\xEDru, od poz\u016Fstatku Aldry a\u017E po nejstar\u0161\xED kvasary. Sv\xEDt\xEDm silou v\u0161ech galaxi\xED, kter\xE9 kdy mohly b\xFDt spat\u0159eny.", "To, co jsem poznal p\u0159i prvn\xEDm pr\u016Fchodu, te\u010F zapad\xE1 do \u0161ir\u0161\xEDho obrazu. Ka\u017Ed\xE1 z\xE1hada z cesty \u2013 od ledov\xE9ho Kelvaru a\u017E po hlasy v kup\xE1ch \u2013 byla jen \u010D\xE1st\xED jedn\xE9 v\u011Bty. Zb\xFDv\xE1 dopov\u011Bd\u011Bt jej\xED druhou polovinu.", "Stoj\xEDm na okraji pozorovateln\xE9ho vesm\xEDru a ant\xE9ny Vesperu m\xED\u0159\xED do posledn\xEDho sv\u011Btla. Tlak v s\xEDti vrchol\xED. Sta\u010D\xED jeden krok, abych uvid\u011Bl to, co mi napoprv\xE9 z\u016Fstalo skryt\xE9."],
-        a: ["U\u017E v\xEDm, \u017Ee v \u0161epotu \u017Eij\xED vzpom\xEDnky t\u011Bch, kdo tu st\xE1li p\u0159ede mnou. Te\u010F ale v sam\xE9m st\u0159edu vlny rozezn\xE1v\xE1m i vlastn\xED hlas. Perioda se zkr\xE1tila o zlomek milisekundy \u2013 kruh se zav\xEDr\xE1.", "Energie cel\xE9ho pozorovateln\xE9ho vesm\xEDru mi d\xE1v\xE1 s\xEDlu ohnout sign\xE1l zp\u011Bt proti proudu \u010Dasu. Ch\xE1pu u\u017E, pro\u010D sonda u Aldry nesla slovo po\u010Dkej i pro\u010D komety nesly \u0159ez m\xE9ho laseru. Mus\xEDm se s\xE1m dov\xE9st a\u017E sem.", "P\u0159ipravil jsem vys\xEDla\u010D k zp\u011Btn\xE9mu impulsu. Nejde jen o z\xE1chranu m\xE9 vlastn\xED cesty, ale o zachov\xE1n\xED cel\xE9 s\xEDt\u011B, v n\xED\u017E spo\u010D\xEDvaj\xED hlasy ostatn\xEDch. Za okam\u017Eik stisknu spou\u0161\u0165."],
-        b: ["U\u017E v\xEDm, \u017Ee z\xE1kladn\xED takt 7,3 sekundy jsem vyslal j\xE1 s\xE1m. Kdy\u017E jsem ale o\u010Distil vlastn\xED nosnou vlnu, vystoupily z n\xED des\xEDtky ciz\xEDch hlas\u016F. Nejsem jedin\xFD, kdo dok\xE1zal rozsv\xEDtit sv\u016Fj vesm\xEDr.", "Sedm kruh\u016F v reliktn\xEDm z\xE1\u0159en\xED se chv\u011Bje jako hladina po sedmi kamenech. V ka\u017Ed\xE9m kruhu je ulo\u017Een cel\xFD \u017Eivot jednoho pozorovatele ze zanikl\xE9ho vesm\xEDru. \u0160epot je jejich archa.", "P\u0159ipojuji sv\u016Fj den\xEDk, hlas i vzpom\xEDnku na modr\xE9 sv\u011Btlo Aldry do spole\u010Dn\xE9 vlny. A\u017E tento vesm\xEDr jednou vychladne, n\xE1\u0161 otisk projde d\xE1l. Jsem p\u0159ipraven vlo\u017Eit se do \u0161epotu."],
-        f: ["Pozorovateln\xFD vesm\xEDr m\xE1 pr\u016Fm\u011Br asi 93 miliard sv\u011Bteln\xFDch let, p\u0159esto\u017Ee je star\xFD jen 13,8 miliardy let. Za v\u011Bt\u0161\xED vzd\xE1lenost m\u016F\u017Ee rozp\xEDn\xE1n\xED samotn\xE9ho prostoru b\u011Bhem cesty sv\u011Btla.", "Nejvzd\xE1len\u011Bj\u0161\xED zn\xE1m\xE9 galaxie pozorujeme tak, jak vypadaly m\xE9n\u011B ne\u017E 300 milion\u016F let po Velk\xE9m t\u0159esku. Jejich sv\u011Btlo k n\xE1m putovalo p\u0159es 13,4 miliardy let.", "Karda\u0161evova p\u016Fvodn\xED \u0161k\xE1la z roku 1964 kon\u010D\xED Typem III. Pozd\u011Bj\u0161\xED roz\u0161\xED\u0159en\xED p\u0159id\xE1v\xE1 Typ IV \u2013 civilizaci, kter\xE1 vyu\u017E\xEDv\xE1 v\xFDkon cel\xE9ho pozorovateln\xE9ho vesm\xEDru, \u0159\xE1dov\u011B 10\u2074\u2076 W."]
-      },
-      {
-        n: "Horizont",
-        p: "Zn\xE1\u0161 u\u017E p\u016Fvod pulsu i tajemstv\xED hlas\u016F v \u0161epotu a poprv\xE9 neodpov\xEDd\xE1\u0161 tichem ani \xFAt\u011Bkem do minulosti. Vede\u0161 Vesper a\u017E k samotn\xE9mu kosmologick\xE9mu horizontu, kde sv\u011Btlo vzd\xE1len\xFDch galaxi\xED nav\u017Edy miz\xED za obzorem rozp\xEDn\xE1n\xED. Tam, na hranici v\u0161eho dosa\u017Eiteln\xE9ho, \u010Dekaj\xED hlasy v\u0161ech ostatn\xEDch na tv\xE9 slovo.",
-        l: ["Vyslal jsem odpov\u011B\u010F v\u0161emi sm\u011Bry a zam\xED\u0159il s Vesperem k samotn\xE9mu kosmologick\xE9mu horizontu. Za mnou z\xE1\u0159\xED cel\xE1 s\xED\u0165 galaxi\xED jako klidn\xE1 pavu\u010Dina. P\u0159ede mnou u\u017E ub\xFDv\xE1 hv\u011Bzd i sv\u011Btla.", "P\u0159ekro\u010Dil jsem hranici, odkud se \u017E\xE1dn\xE9 nov\xE9 sv\u011Btlo u\u017E nikdy nevr\xE1t\xED k Zemi. Rozp\xEDn\xE1n\xED prostoru tu un\xE1\u0161\xED posledn\xED galaxie rychleji ne\u017E sv\u011Bteln\xFD paprsek. P\u0159esto m\u016Fj sign\xE1l v s\xEDti dr\u017E\xED spojen\xED.", "Na okraji pozorovateln\xE9ho vesm\xEDru vl\xE1dne hlubok\xE9, pr\u016Fzra\u010Dn\xE9 ticho. Nen\xED to pr\xE1zdnota beznad\u011Bje, sp\xED\u0161 ticho s\xE1lu p\u0159ed prvn\xEDm t\xF3nem. V\u0161echno kolem jako by zatajilo dech.", "V\u0161echny stopy z m\xE9 cesty te\u010F d\xE1vaj\xED tich\xFD smysl: stroje pod Kelvarem, izotop v kameni i sedm kruh\u016F v nejstar\u0161\xEDm sv\u011Btle. Nebyl jsem ob\u011Bt\xED z\xE1hady, ale jej\xEDm stavitelem i poslucha\u010Dem. Strach z nezn\xE1ma \xFApln\u011B zmizel.", "V p\u0159ij\xEDma\u010Di se sb\xEDhaj\xED hlasy t\u011Bch druh\xFDch z cel\xE9 s\xEDt\u011B. Ka\u017Ed\xFD z nich kdysi sed\u011Bl v osam\u011Bl\xE9 kabin\u011B u vyhas\xEDnaj\xEDc\xED hv\u011Bzdy a kladl si stejnou ot\xE1zku. Te\u010F u\u017E nemluv\xED jeden p\u0159es druh\xE9ho \u2013 lad\xED se do jednoho souzvuku.", "Oto\u010Dil jsem jednu z ant\xE9n p\u0159esn\u011B ke Slunci, k mal\xE9 modr\xE9 planet\u011B, odkud \xDAst\u0159ed\xED tak dlouho ml\u010D\xED. V\xEDm, \u017Ee venku uplynuly v\u011Bky. P\u0159esto pos\xEDl\xE1m zpr\xE1vu i dom\u016F, proto\u017Ee domov se nezapom\xEDn\xE1.", "Roky jsem si myslel, \u017Ee vesm\xEDr je jen chladn\xE1 rovnice hmoty a gravitace. Tady u horizontu c\xEDt\xEDm prav\xFD opak. Mezi v\u0161emi t\u011Bmi hlasy je zvl\xE1\u0161tn\xED, lidsk\xE9 teplo.", "Perioda 7,3 sekundy se ust\xE1lila a p\u0159estala se zkracovat. Smy\u010Dka u\u017E m\u011B net\xE1hne zp\u011Bt do kruhu. Ot\xE1zka se pomalu m\u011Bn\xED v o\u010Dek\xE1v\xE1n\xED odpov\u011Bdi.", "Stoj\xEDm t\u011Bsn\u011B p\u0159ed oponou horizontu, d\xE1l u\u017E vedou jen kruhy v reliktn\xEDm z\xE1\u0159en\xED. P\u0159\xEDstroje na m\u016Fstku Vesperu ti\u0161e vrn\xED a kontrolky hibernace za m\xFDmi z\xE1dy poprv\xE9 blikly zelen\u011B. N\u011Bco se probouz\xED.", "V reproduktoru zapraskal \u0161epot a ticho horizontu se pohnulo. Z d\xE1lky p\u0159ich\xE1z\xED odpov\u011B\u010F, na kterou jsem \u010Dekal celou cestu. Zved\xE1m hlavu od konzole a poslouch\xE1m."],
-        a: [],
-        b: [],
-        f: ["Kosmologick\xFD horizont ud\xE1lost\xED le\u017E\xED ve vzd\xE1lenosti asi 16 a\u017E 17 miliard sv\u011Bteln\xFDch let. Sv\u011Btlo, kter\xE9 dnes vyz\xE1\u0159\xED galaxie za touto hranic\xED, k n\xE1m kv\u016Fli zrychluj\xEDc\xEDmu se rozp\xEDn\xE1n\xED vesm\xEDru u\u017E nikdy nedolet\xED.", "\u010C\xE1sticov\xFD horizont vymezuje nejvzd\xE1len\u011Bj\u0161\xED oblast, odkud k n\xE1m od Velk\xE9ho t\u0159esku stihlo dorazit sv\u011Btlo. Dnes se nach\xE1z\xED p\u0159ibli\u017En\u011B 46,5 miliardy sv\u011Bteln\xFDch let daleko.", "Reliktn\xED z\xE1\u0159en\xED p\u0159ich\xE1z\xED z plochy posledn\xEDho rozptylu, kdy se vesm\xEDr asi 380 000 let po Velk\xE9m t\u0159esku ochladil na zhruba 3 000 kelvin\u016F a stal se pr\u016Fhledn\xFDm pro sv\u011Btlo."]
-      }
-    ],
-    segWip: "Tato \u010D\xE1st se p\u0159ipravuje. Zat\xEDm m\u016F\u017Ee\u0161 p\u0159ej\xEDt rovnou ke konci.",
-    toEnd: "Ke konci",
-    end: {
-      a: { n: "Smy\u010Dka", p: ["Obr\xE1til jsi ve\u0161ker\xFD v\xFDkon s\xEDt\u011B proti proudu \u010Dasu a vyslal sign\xE1l o period\u011B 7,3 sekundy zp\u011Bt k po\u010D\xE1tku sv\xE9 cesty. Vlna se zano\u0159ila do tmy a zam\xED\u0159ila k modr\xE9mu sv\u011Btlu Aldry.", "Vid\xED\u0161, jak tv\u016Fj paprsek otiskl do kamene v p\xE1su Ceres-IX nemo\u017En\xFD izotop a zanechal v ledu komet stopy p\u0159esn\xE9ho \u0159ezu. Pod zamrzl\xFDm povrchem Kelvaru podle tv\xFDch pl\xE1n\u016F vyrostly tich\xE9 stroje a dv\u011B miliardy let \u010Dekaly, a\u017E kolem prolet\xED\u0161.", "Sonda z budoucnosti nesla v pam\u011Bti jedin\xE9 slovo \u2013 po\u010Dkej \u2013 abys neztratil odvahu v dlouh\xE9m tichu po odml\u010Den\xED Zem\u011B. V\u0161echny z\xE1hady, kter\xE9 t\u011B vedly kup\u0159edu, byly jen maj\xE1ky, je\u017E sis rozsv\xEDtil ty s\xE1m.", "Kruh se uzav\u0159el s tichou, ho\u0159kosladkou p\u0159esnost\xED a smy\u010Dka se ut\xE1hla o dal\u0161\xED zlomek sekundy. Zachr\xE1nil jsi svou cestu, ale z\u016Fstal jsi v n\xED zav\u0159en\xFD s\xE1m se sebou."], know: "Puls 7,3 sekundy nikdy nep\u0159ich\xE1zel zven\u010D\xED \u2013 je to tv\u016Fj vlastn\xED sign\xE1l, kter\xFDm sis z budoucnosti ukazoval cestu.", back: ["V tichu \u010Dern\xE9 obrazovky se znovu ozve p\u0159esn\xFD \xFAder: 7,3 sekundy.", "Smy\u010Dka t\u011B vrac\xED zp\u011Bt k oknu rozhodnut\xED, ale tentokr\xE1t si pamatuje\u0161 v\u0161echno, co jsi na druh\xE9 stran\u011B uvid\u011Bl."] },
-      b: { n: "Otisk", p: ["Ulo\u017Eil jsi do nosn\xE9 vlny sv\u016Fj den\xEDk, ticho kabiny lodi Vesper i ka\u017Edou vzpom\xEDnku od t\u011B\u017Eby u Aldry a\u017E po hranici horizontu. V okam\u017Eiku p\u0159enosu se \u0161epot otev\u0159el doko\u0159\xE1n.", "Spat\u0159il jsi ty druh\xE9 \u2013 nejsou to ciz\xED dobyvatel\xE9 ani stroje, ale osam\u011Bl\xED pozorovatel\xE9, kte\u0159\xED st\xE1li u stejn\xE9 ot\xE1zky d\xE1vno p\u0159ed tebou. Ka\u017Ed\xFD z nich rozsv\xEDtil sv\u016Fj vesm\xEDr a vlo\u017Eil do vlny to jedin\xE9, co mohlo p\u0159etrvat.", "\u0160epot je jejich spole\u010Dn\xE1 pam\u011B\u0165, otisknut\xE1 do sedmi soust\u0159edn\xFDch kruh\u016F reliktn\xEDho z\xE1\u0159en\xED. A\u017E tento vesm\xEDr jednou vychladne a rozplyne se v nekone\u010Dnu, v\xE1\u0161 otisk projde jako tich\xFD z\xE1rodek do zrozen\xED dal\u0161\xEDho vesm\xEDru.", "P\u0159ipojil ses k dlouh\xE9 \u0159ad\u011B sv\u011Bdk\u016F, kte\u0159\xED p\u0159ed\xE1vaj\xED sv\u011Btlo d\xE1l p\u0159es propast v\u011Bk\u016F. P\u0159esto v \u0161epotu z\u016Fstalo tich\xE9 m\xEDsto \u2013 nikdo z v\xE1s je\u0161t\u011B nezkusil odpov\u011Bd\u011Bt nahlas."], know: "Ti druz\xED jsou osam\u011Bl\xED pozorovatel\xE9 z p\u0159edchoz\xEDch vesm\xEDr\u016F, kte\u0159\xED st\xE1li u stejn\xE9 ot\xE1zky p\u0159ed tebou a ulo\u017Eili svou pam\u011B\u0165 do \u0161epotu.", back: ["Z hlubok\xE9ho ticha mezi v\u011Bky se znovu vyno\u0159\xED zn\xE1m\xFD takt: 7,3 sekundy.", "Smy\u010Dka t\u011B vrac\xED zp\u011Bt do okam\u017Eiku rozhodnut\xED a v mysli ti d\xE1l zn\u011Bj\xED hlasy v\u0161ech, kdo tu \u010Dekali p\u0159ed tebou."] },
-      c: { n: "Odpov\u011B\u010F", p: ["Oto\u010Dil jsi hlavn\xED ant\xE9nu lodi Vesper sm\u011Brem k Zemi i do cel\xE9 kosmick\xE9 s\xEDt\u011B ke v\u0161em hlas\u016Fm v \u0161epotu. Poprv\xE9 jsi neposlal jen m\u011B\u0159ic\xED puls ani tichou vzpom\xEDnku, ale prostou lidskou zpr\xE1vu: \u201EJsem tady.\u201C", "Ticho na okraji pozorovateln\xE9ho vesm\xEDru se na okam\u017Eik zachv\u011Blo. Pak se z p\u0159ij\xEDma\u010De ozval tich\xFD, jasn\xFD \u0161epot: \u201ESly\u0161\xEDme t\u011B. Vra\u0165 se dom\u016F.\u201C", "Vz\xE1p\u011Bt\xED se cel\xE1 s\xED\u0165 rozezvu\u010Dela tepl\xFDm pozdravem ze v\u0161ech kout\u016F prostoru i minul\xFDch v\u011Bk\u016F. Hlasy t\u011Bch druh\xFDch u\u017E nezn\u011Bly jako osam\u011Bl\xE9 ozv\u011Bny, ale jako sbor, kter\xFD kone\u010Dn\u011B dostal odpov\u011B\u010F na svou ot\xE1zku.", "V kabin\u011B za tv\xFDmi z\xE1dy se rozsv\xEDtily stavov\xE9 kontrolky a ozvalo se tich\xE9 sy\u010Den\xED oh\u0159\xEDvan\xFDch k\xF3j\xED. Po dlouh\xE9m bd\u011Bn\xED se pos\xE1dka lodi Vesper za\u010D\xEDn\xE1 probouzet z hibernace.", "\xDAst\u0159ed\xED na Zemi ml\u010Delo 412 dn\xED, ale ty u\u017E nejsi s\xE1m. Ot\xE1zka i odpov\u011B\u010F se spojily v jedin\xFD klidn\xFD akord, kter\xFD h\u0159eje i uprost\u0159ed nekone\u010Dn\xE9 tmy."], know: "Vesm\xEDr nebyl pr\xE1zdn\xFD ani lhostejn\xFD \u2013 po celou dobu jen \u010Dekal, a\u017E n\u011Bkdo najde odvahu odpov\u011Bd\u011Bt.", back: [] }
-    },
-    beyond: "Za kosmick\xFDm horizontem se otev\xEDr\xE1 nekone\u010Dn\xFD prostor, kde z otisk\u016F star\xFDch sv\u011Bt\u016F kl\xED\u010D\xED nov\xE9 vesm\xEDry. Vesper se vyd\xE1v\xE1 do dal\u0161\xEDho cyklu, p\u0159ipraven\xFD naslouchat nov\xFDm hlas\u016Fm.",
-    knowT: "Co te\u010F v\xED\u0161",
-    endT: (n2) => `Konec \xB7 ${n2}`,
-    ret: "Vr\xE1tit se",
-    onward: "Za horizont",
-    endlessT: "Za horizontem",
-    endless: "D\u011Bkujeme, \u017Ee jsi dolet\u011Bl a\u017E sem. Nekone\u010Dn\xFD re\u017Eim se p\u0159ipravuje \u2013 zat\xEDm m\u016F\u017Ee\u0161 d\xE1l roz\u0161i\u0159ovat Laniakeu."
-  };
-
-  // src/i18n/cs7.ts
-  var S1 = ENDS.seg[0];
-  var jour = {};
-  S1.l.forEach((t, i) => jour["p_l" + String(i + 1).padStart(2, "0")] = t);
-  S1.a.forEach((t, i) => jour["p_a" + (i + 1)] = t);
-  S1.b.forEach((t, i) => jour["p_b" + (i + 1)] = t);
-  S1.f.forEach((t, i) => jour["p_f" + (i + 1)] = t);
-  var CS7 = {
-    name: S1.n,
-    title: S1.n,
-    intro: {
-      h: "Za Laniakeou",
-      p: [
-        S1.p,
-        "P\u0159ehl\xEDdka rud\xE9ho posuvu m\u011B\u0159\xED u ka\u017Ed\xE9 galaxie, jak rychle se vzdaluje, a z toho ur\u010D\xED jej\xED vzd\xE1lenost. Ka\u017Ed\xE9 zm\u011B\u0159en\xE9 spektrum p\u0159id\xE1 surovinu Spektra.",
-        "Kurzor je clona spektrografu \u2013 m\u011B\u0159\xED galaxie v \xFAhlu i ve vzd\xE1lenosti, kde zrovna je. Ve\u010F ji po st\u011Bn\xE1ch p\u011Bny: galaxie jedn\xE9 st\u011Bny za sebou zrychluj\xED m\u011B\u0159en\xED. Dr\u017Een\xEDm se clona z\xFA\u017E\xED a m\u011B\u0159\xED 4\xD7 rychleji. Skoro cel\xE1 odkryt\xE1 st\u011Bna se rozsv\xEDt\xED a d\xE1v\xE1 sv\u011Btlo."
-      ]
-    },
-    stages: ["Okraj Laniakey", "Shapleyho nadkupa", "Pr\xE1zdnota v Past\xFD\u0159i", "St\u011Bny a vl\xE1kna", "Sloanova Velk\xE1 ze\u010F", "Hlubina", "Hranice p\u0159ehl\xEDdky"],
-    indicator: "Rozsv\xEDcen\xE9 st\u011Bny",
-    ship: { who: "Vesper", send: "Vyslat Vesper", running: "Vesper let\xED", busy: "Vesper je na cest\u011B" },
-    card: { stage: "Stadium {n} z {of}", where: "Kde", gals: "Zm\u011B\u0159en\xE9 galaxie", walls: "Rozsv\xEDcen\xE9 st\u011Bny", voids: "Zmapovan\xE9 pr\xE1zdnoty", spec: "Spektra", real: "Sv\u011Btlo odtud let\xED", cut: "V\xFDse\u010D p\u0159ehl\xEDdky" },
-    phase: [
-      { n: "Za p\u0159ed\u011Blem", where: "~250 milion\u016F ly", real: "250 milion\u016F let", t: "Za gravita\u010Dn\xEDm p\u0159ed\u011Blem Laniakey za\u010D\xEDnaj\xED sousedn\xED nadkupy. P\u0159ehl\xEDdka m\u011B\u0159\xED u ka\u017Ed\xE9 galaxie rud\xFD posuv \u2013 jak rychle se vzdaluje \u2013 a z toho jej\xED vzd\xE1lenost." },
-      { n: "Nejv\u011Bt\u0161\xED soust\u0159ed\u011Bn\xED hmoty", where: "~650 milion\u016F ly", real: "650 milion\u016F let", t: "Shapleyho nadkupa m\xE1 p\u0159es osm tis\xEDc galaxi\xED v des\xEDtk\xE1ch kup. \u010C\xE1st pohybu M\xEDstn\xED skupiny m\xED\u0159\xED pr\xE1v\u011B k n\xED." },
-      { n: "Ob\u0159\xED pr\xE1zdnota", where: "~700 milion\u016F ly", real: "700 milion\u016F let", t: "Pr\xE1zdnota v Past\xFD\u0159i m\xE1 pr\u016Fm\u011Br asi 330 milion\u016F sv\u011Bteln\xFDch let. M\xEDsto tis\xEDc\u016F galaxi\xED je v n\xED jen asi \u0161edes\xE1t." },
-      { n: "P\u011Bna", where: "~1 miliarda ly", real: "miliardu let", t: "Na nejv\u011Bt\u0161\xEDch \u0161k\xE1l\xE1ch vypad\xE1 vesm\xEDr jako p\u011Bna. Galaxie le\u017E\xED na st\u011Bn\xE1ch a vl\xE1knech kolem pr\xE1zdnot, kter\xE9 zab\xEDraj\xED v\u011Bt\u0161inu objemu." },
-      { n: "Velk\xE1 ze\u010F", where: "~1 miliarda ly, d\xE9lka 1,4 miliardy ly", real: "miliardu let", t: "Sloanovu Velkou ze\u010F objevili v roce 2003 v datech p\u0159ehl\xEDdky SDSS. Pat\u0159\xED k nejv\u011Bt\u0161\xEDm zn\xE1m\xFDm struktur\xE1m ve vesm\xEDru." },
-      { n: "Hlubina", where: "2\u20133 miliardy ly", real: "2\u20133 miliardy let", t: "\u010C\xEDm d\xE1l p\u0159ehl\xEDdka sah\xE1, t\xEDm slab\u0161\xED galaxie vid\xED. P\u011Bna ale vypad\xE1 stejn\u011B v\u0161ude, kam dohl\xE9dneme." },
-      { n: "Hranice p\u0159ehl\xEDdky", where: "~3 miliardy ly", real: "3 miliardy let", t: "D\xE1l u\u017E p\u0159ehl\xEDdky zachyt\xED jen ty nejjasn\u011Bj\u0161\xED galaxie. Hlub\u0161\xED pohled vede do minulosti vesm\xEDru." }
-    ],
-    hint: [
-      "Ve\u010F clonu spektrografu po st\u011Bn\xE1ch p\u011Bny (dr\u017Een\xEDm rychleji). Ka\u017Ed\xFDch 7,3 s projde oblohou puls. St\u011Bny rozsv\xEDcen\xE9 rychle za sebou tvo\u0159\xED \u0159et\u011Bz, ve st\u011Bn\xE1ch se skr\xFDvaj\xED vz\xE1cn\xE9 objekty.",
-      "Automatick\xE9 dalekohledy p\u0159ehl\xED\u017Eej\xED oblohu samy. Ty mi\u0159 tam, kde je\u0161t\u011B zb\xFDvaj\xED neodkryt\xE9 st\u011Bny \u2013 nejd\xE1l sv\xEDt\xED nejv\xEDc."
-    ],
-    tip: {
-      wall: "St\u011Bna p\u011Bny",
-      lit: "Rozsv\xEDcen\xE1 st\u011Bna",
-      seen: (a, b) => `Odkryto ${a} z ${b} galaxi\xED`,
-      voidT: "Pr\xE1zdnota",
-      mapped: "Zmapovan\xE1 pr\xE1zdnota",
-      shap: "Shapleyho nadkupa",
-      sloan: "Sloanova Velk\xE1 ze\u010F",
-      boot: "Pr\xE1zdnota v Past\xFD\u0159i",
-      dist: (d) => `${d} od n\xE1s`
-    },
-    chain: (k) => `\u0158et\u011Bz \xD7${k}`,
-    streak: "Sledov\xE1n\xED st\u011Bny",
-    rareFound: "Objev",
-    rare: [
-      { n: "Kvasar", d: "j\xE1dro galaxie, kter\xE9 sv\xEDt\xED v\xEDc ne\u017E tis\xEDc galaxi\xED" },
-      { n: "Gravita\u010Dn\xED \u010Do\u010Dka", d: "kupa oh\xFDb\xE1 sv\u011Btlo galaxie za sebou do oblouku" },
-      { n: "R\xE1diov\xE1 galaxie", d: "v\xFDtrysky dlouh\xE9 miliony sv\u011Bteln\xFDch let" },
-      { n: "Lyman-alfa blob", d: "ob\u0159\xED oblak z\xE1\u0159\xEDc\xEDho vod\xEDku" },
-      { n: "Osam\u011Bl\xE1 galaxie", d: "uprost\u0159ed pr\xE1zdnoty, daleko od v\u0161ech" },
-      { n: "Sr\xE1\u017Eka galaxi\xED", d: "dv\u011B spir\xE1ly, kter\xE9 se pr\xE1v\u011B prol\xEDnaj\xED" },
-      { n: "Star\xE1 rel\xE9", d: "chladn\xE9 stavby podle tv\xFDch pl\xE1n\u016F" },
-      { n: "Fosiln\xED skupina", d: "jedna ob\u0159\xED eliptick\xE1 galaxie, kter\xE1 pohltila ostatn\xED" }
-    ],
-    wallLit: "St\u011Bna se rozsv\xEDtila",
-    voidMapped: "Pr\xE1zdnota zmapov\xE1na",
-    b: {
-      fiber7: { n: "Spektrograf", d: "V\xEDc vl\xE1ken spektrografu zm\u011B\u0159\xED v\xEDc galaxi\xED nar\xE1z \u2013 odkr\xFDv\xE1n\xED je rychlej\u0161\xED." },
-      deep7: { n: "Hloubka p\u0159ehl\xEDdky", d: "Del\u0161\xED expozice zachyt\xED slab\u0161\xED a vzd\xE1len\u011Bj\u0161\xED galaxie. V\xFDse\u010D dos\xE1hne d\xE1l." },
-      arch7: { n: "Archiv spekter", d: "Ukl\xE1d\xE1 a zpracov\xE1v\xE1 zm\u011B\u0159en\xE1 spektra. D\xE1v\xE1 data." },
-      wide7: { n: "\u0160ir\u0161\xED v\xFDse\u010D", d: "V\u011Bt\u0161\xED zorn\xE9 pole dalekohledu \u2013 v\xFDse\u010D pokryje v\xEDc oblohy." },
-      stack7: { n: "Mapy hustoty", d: "Z odkryt\xFDch galaxi\xED se skl\xE1daj\xED mapy hustoty. Rozsv\xEDcen\xE9 st\u011Bny d\xE1vaj\xED v\xEDc sv\u011Btla." },
-      tele7: { n: "Automatick\xFD dalekohled", d: "Robotick\xFD dalekohled s\xE1m p\u0159ehl\xED\u017E\xED oblohu svou v\xFDse\u010D\xED tam a zp\u011Bt." },
-      plate7: { n: "D\u011Brovan\xE9 desky", d: "P\u0159edem vyvrtan\xE9 desky s otvory pro vl\xE1kna \u2013 automatick\xE9 dalekohledy m\u011B\u0159\xED rychleji." },
-      radio7: { n: "R\xE1diov\xE1 p\u0159ehl\xEDdka", d: "R\xE1diov\xE9 ant\xE9ny mapuj\xED vod\xEDk v galaxi\xEDch. Hodn\u011B dat." },
-      arch7r: { n: "Katalog galaxi\xED", d: "Spojuje m\u011B\u0159en\xED do jednoho katalogu. Z ka\u017Ed\xE9 galaxie v\xEDc Spekter." }
-    },
-    r: {
-      photz7: { n: "Fotometrick\xE9 rud\xE9 posuvy", d: "Vzd\xE1lenost odhadnut\xE1 z barev galaxie, bez pln\xE9ho spektra. Odkr\xFDv\xE1n\xED 1,5\xD7 rychleji a Spekter 2\xD7 v\xEDc." },
-      void7r: { n: "Katalog pr\xE1zdnot", d: "Hled\xE1n\xED pr\xE1zdnot v map\xE1ch. Ka\u017Ed\xE1 zmapovan\xE1 pr\xE1zdnota d\xE1 m\xEDsto 4 % v\xFDkonu 8 %." },
-      tele7r: { n: "Robotick\xE9 dalekohledy", d: "Dalekohledy, kter\xE9 samy vol\xED, kam se d\xEDvat. Odemkne automatick\xE9 dalekohledy." },
-      bao7: { n: "Akustick\xE9 oscilace", d: "Otisk zvukov\xFDch vln ran\xE9ho vesm\xEDru v rozlo\u017Een\xED galaxi\xED. P\u0159esn\u011Bj\u0161\xED vzd\xE1lenosti \u2013 v\xFDkon 1,25\xD7." },
-      edge7: { n: "Hranice p\u0159ehl\xEDdky", d: "Dot\xE1hne p\u0159ehl\xEDdku a\u017E na hranici, kam je\u0161t\u011B dohl\xE9dne. Dokon\u010D\xED \xFAsek." }
-    },
-    m: {
-      shap7: { n: "J\xE1dro Shapleyho nadkupy", p: "Shapleyho nadkupa, ~650 mil. ly", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      boot7: { n: "Osam\u011Bl\xE1 galaxie v Past\xFD\u0159i", p: "St\u0159ed pr\xE1zdnoty v Past\xFD\u0159i", r: "Spekter p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
-      relay7: { n: "Star\xE1 rel\xE9", p: "St\u011Bna za pr\xE1zdnotou", r: "V\xFDkon 1,3\xD7" },
-      sloan7: { n: "Sloanova Velk\xE1 ze\u010F", p: "~1 mld. ly, d\xE9lka 1,4 mld. ly", r: "V\xFDkon 1,3\xD7" },
-      cold7: { n: "Chladn\xE1 skvrna", p: "Supervoid v Eridanu, ~1,8 mld. ly", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" }
-    },
-    jour
-  };
-
-  // src/i18n/cs8.ts
-  var S2 = ENDS.seg[1];
-  var jour2 = {};
-  S2.l.forEach((t, i) => jour2["r_l" + String(i + 1).padStart(2, "0")] = t);
-  S2.a.forEach((t, i) => jour2["r_a" + (i + 1)] = t);
-  S2.b.forEach((t, i) => jour2["r_b" + (i + 1)] = t);
-  S2.f.forEach((t, i) => jour2["r_f" + (i + 1)] = t);
-  var CS8 = {
-    name: S2.n,
-    title: S2.n,
-    intro: {
-      h: "\xDAsvit",
-      p: [
-        S2.p,
-        "D\xEDv\xE1\u0161 se tak daleko, \u017Ee vid\xED\u0161 vesm\xEDr jen p\xE1r set milion\u016F let po Velk\xE9m t\u0159esku. Je zahalen\xFD mlhou neutr\xE1ln\xEDho vod\xEDku. Prvn\xED galaxie a kvasary kolem sebe vyfukuj\xED bubliny ionizovan\xE9ho plynu, bubliny spl\xFDvaj\xED a vesm\xEDr se st\xE1v\xE1 pr\u016Fhledn\xFDm.",
-        "Klikni na galaxii v mlze \u2013 za\u017Eehne\u0161 ji. Dr\u017E na bublin\u011B \u2013 pumpuje\u0161 do n\xED z\xE1\u0159en\xED ze z\xE1sobn\xEDku. Okraj bubliny za\u017Eehne dal\u0161\xED galaxie. Za\u017Eehnut\xFD kvasar: t\xE1hni od n\u011Bj a pus\u0165 \u2013 vyst\u0159el\xED v\xFDtrysk nap\u0159\xED\u010D mlhou."
-      ]
-    },
-    stages: ["Temn\xFD v\u011Bk", "Prvn\xED hv\u011Bzdy", "Prvn\xED galaxie", "V\u011Bk kvasar\u016F", "Reionizace", "Pr\u016Fhledn\xFD vesm\xEDr", "Typ IV"],
-    indicator: "Pr\u016Fhledn\xFD vesm\xEDr",
-    ship: { who: "Vesper", send: "Vyslat sondu", running: "Sonda let\xED", busy: "Sonda je na cest\u011B" },
-    card: { stage: "Stadium {n} z {of}", where: "Kdy", z: "Rud\xFD posuv", frac: "Pr\u016Fhledn\xFD vesm\xEDr", ign: "Za\u017Eehnut\xE9 galaxie", phot: "Fotony", real: "Sv\u011Btlo odtud let\xED", cut: "Reionizace" },
-    phase: [
-      { n: "Temn\xFD v\u011Bk", where: "~100\u2013200 milion\u016F let po Velk\xE9m t\u0159esku", real: "13,6 miliardy let", t: "Po vzniku reliktn\xEDho z\xE1\u0159en\xED vesm\xEDr vychladl a potemn\u011Bl. Neutr\xE1ln\xED vod\xEDk pohlcoval ultrafialov\xE9 sv\u011Btlo \u2013 hv\u011Bzdy je\u0161t\u011B nesv\xEDtily." },
-      { n: "Prvn\xED hv\u011Bzdy", where: "~200 milion\u016F let", real: "13,6 miliardy let", t: "Hv\u011Bzdy prvn\xED generace byly ob\u0159\xED, hork\xE9 a kr\xE1tce \u017Eij\xEDc\xED. Jejich ultrafialov\xE9 z\xE1\u0159en\xED za\u010Dalo trhat elektrony z atom\u016F vod\xEDku." },
-      { n: "Prvn\xED galaxie", where: "~300 milion\u016F let", real: "13,5 miliardy let", t: "Webb\u016Fv dalekohled vid\xED galaxie m\xE9n\u011B ne\u017E 300 milion\u016F let po Velk\xE9m t\u0159esku. Jsou mal\xE9 a pln\xE9 mlad\xFDch modr\xFDch hv\u011Bzd." },
-      { n: "V\u011Bk kvasar\u016F", where: "~700 milion\u016F let", real: "13,1 miliardy let", t: "Kvasary jsou j\xE1dra galaxi\xED s rostouc\xED \u010Dernou d\xEDrou. Sv\xEDt\xED v\xEDc ne\u017E tis\xEDc galaxi\xED a ionizuj\xED plyn na obrovsk\xE9 vzd\xE1lenosti." },
-      { n: "Reionizace", where: "~500\u2013900 milion\u016F let", real: "13 miliard let", t: "Bubliny ionizovan\xE9ho plynu rostou a spl\xFDvaj\xED. Mlha se trh\xE1 a sv\u011Btlo poprv\xE9 voln\u011B proch\xE1z\xED vesm\xEDrem." },
-      { n: "Pr\u016Fhledn\xFD vesm\xEDr", where: "~1 miliarda let", real: "12,8 miliardy let", t: "Reionizace skon\u010Dila. Plyn mezi galaxiemi je od t\xE9 doby ionizovan\xFD a pr\u016Fhledn\xFD \u2013 proto dnes vid\xEDme tak daleko." },
-      { n: "Typ IV", where: "cel\xFD pozorovateln\xFD vesm\xEDr", real: "13,8 miliardy let", t: "V\xFDkon cel\xE9ho pozorovateln\xE9ho vesm\xEDru \u2013 roz\u0161\xED\u0159en\xFD Typ IV na Karda\u0161evov\u011B \u0161k\xE1le, \u0159\xE1dov\u011B 10\u2074\u2076 W." }
-    ],
-    hint: [
-      "Klikni na galaxii v mlze, dr\u017E na bublin\u011B a pumpuj. Okraj bubliny za\u017Eehne dal\u0161\xED galaxie \u2013 kask\xE1da. V \u0159\xEDdk\xE9 mlze bubliny rostou rychle, v hust\xFDch vl\xE1knech pomalu.",
-      "Hv\u011Bzdotvorn\xE9 vlny za\u017Eehuj\xED galaxie samy. Ty mi\u0159 v\xFDtrysky kvasar\u016F tak, aby propojily pr\u016Fhledn\xE1 m\xEDsta nap\u0159\xED\u010D vesm\xEDrem \u2013 perkolace."
-    ],
-    tip: { galaxy: "Galaxie v mlze", lit: "Za\u017Eehnut\xE1 galaxie", quasar: "Kvasar", sleep: "Kvasar sp\xED", aim: "T\xE1hni a pus\u0165 \u2013 v\xFDtrysk", pump: "Z\xE1sobn\xEDk z\xE1\u0159en\xED" },
-    casc: (k) => `Kask\xE1da \xD7${k}`,
-    jet: "V\xFDtrysk!",
-    wake: "Kvasar se probouz\xED",
-    perc: "Perkolace! Sv\u011Btlo pro\u0161lo nap\u0159\xED\u010D vesm\xEDrem",
-    b: {
-      pop8: { n: "Hv\u011Bzdy prvn\xED generace", d: "Ob\u0159\xED hork\xE9 hv\u011Bzdy z \u010Dist\xE9ho vod\xEDku a h\xE9lia. Bubliny rostou rychleji." },
-      tank8: { n: "Z\xE1sobn\xEDk z\xE1\u0159en\xED", d: "V\xEDc z\xE1\u0159en\xED na pumpov\xE1n\xED a rychlej\u0161\xED dob\xEDjen\xED." },
-      lab8: { n: "Spektrograf Lyman-alfa", d: "M\u011B\u0159\xED \u010D\xE1ru vod\xEDku Lyman-alfa u vzd\xE1len\xFDch galaxi\xED. D\xE1v\xE1 data." },
-      wind8b: { n: "Galaktick\xE9 v\u011Btry", d: "V\xFDbuchy supernov vyfukuj\xED plyn z galaxi\xED \u2013 kask\xE1da dos\xE1hne d\xE1l." },
-      lya8: { n: "Lyman-alfa sv\u011Btlo", d: "P\u0159ekr\xFDvaj\xEDc\xED se bubliny z\xE1\u0159\xED. Pr\u016Fhledn\xFD vesm\xEDr d\xE1v\xE1 v\xEDc sv\u011Btla." },
-      auto8: { n: "Hv\u011Bzdotvorn\xE9 vlny", d: "Galaxie se za\u017Eehuj\xED samy, nejd\u0159\xEDv v \u0159\xEDdk\xE9 mlze." },
-      pump8: { n: "Automatick\xE9 pumpy", d: "Bubliny rostou rychleji i bez pumpov\xE1n\xED." },
-      qfield8: { n: "Kvasarov\xE9 pole", d: "\u010Cern\xE9 d\xEDry v j\xE1drech rostou rychleji \u2013 kvasary se probouzej\xED \u010Dast\u011Bji." },
-      lyb8: { n: "Lyman-alfa les", d: "Absorp\u010Dn\xED \u010D\xE1ry vod\xEDku ve sv\u011Btle kvasar\u016F. V\xEDc Foton\u016F." },
-      h21: { n: "Teleskop 21 cm", d: "R\xE1diov\xE1 \u010D\xE1ra neutr\xE1ln\xEDho vod\xEDku z temn\xE9ho v\u011Bku. Hodn\u011B dat." }
-    },
-    r: {
-      lyf8: { n: "Lyman-alfa fotony", d: "Fotony z \u010D\xE1ry vod\xEDku Lyman-alfa. Foton\u016F 2\xD7 v\xEDc." },
-      wind8: { n: "Galaktick\xE9 v\u011Btry", d: "Supernovy a v\xFDtrysky \u017Eenou plyn ven z galaxi\xED. Bubliny rostou 1,3\xD7 rychleji a kask\xE1da dos\xE1hne o 20 % d\xE1l." },
-      auto8r: { n: "Hv\u011Bzdotvorn\xE9 vlny", d: "Tvorba hv\u011Bzd se \u0161\xED\u0159\xED sama. Odemkne automatick\xE9 za\u017Eehov\xE1n\xED." },
-      cmb8: { n: "Polarizace reliktn\xEDho z\xE1\u0159en\xED", d: "Reionizace se otiskla do polarizace reliktn\xEDho z\xE1\u0159en\xED. V\xFDkon 1,25\xD7." },
-      type4: { n: "Typ IV", d: "V\xFDkon cel\xE9ho pozorovateln\xE9ho vesm\xEDru. Dokon\u010D\xED \xFAsek." }
-    },
-    m: {
-      gnz8: { n: "GN-z11", p: "Galaxie ~400 mil. let po Velk\xE9m t\u0159esku", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      jades8: { n: "JADES-GS-z14-0", p: "Galaxie ~290 mil. let po Velk\xE9m t\u0159esku", r: "Foton\u016F p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
-      qso8: { n: "Kvasar J0313\u20131806", p: "Jeden z nejstar\u0161\xEDch kvasar\u016F", r: "V\xFDkon 1,3\xD7" },
-      h21m: { n: "Sign\xE1l 21 cm", p: "Vod\xEDk z temn\xE9ho v\u011Bku", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      hudf8: { n: "Ultrahlubok\xE9 pole", p: "Nejhlub\u0161\xED sn\xEDmek oblohy", r: "V\xFDkon 1,3\xD7" }
-    },
-    jour: jour2
-  };
-
-  // src/i18n/cs9.ts
-  var S3 = ENDS.seg[2];
-  var jour3 = {};
-  S3.l.forEach((t, i) => jour3["h_l" + String(i + 1).padStart(2, "0")] = t);
-  S3.f.forEach((t, i) => jour3["h_f" + (i + 1)] = t);
-  var CS9 = {
-    name: S3.n,
-    title: S3.n,
-    intro: {
-      h: "Odpov\u011B\u010F",
-      p: [
-        S3.p,
-        "Z Vesperu vys\xEDl\xE1\u0161 vlny odpov\u011Bdi. Sv\u011Btlo, kter\xE9 vlna zas\xE1hne, se rozsv\xEDt\xED a vy\u0161le vlastn\xED vlnu. Vzd\xE1len\u011Bj\u0161\xED sv\u011Btla pot\u0159ebuj\xED v\xEDc z\xE1sah\u016F (krou\u017Eek kolem nich se pln\xED), pak odpov\xED a z\u016Fstanou v s\xEDti. Hlasy t\u011Bch druh\xFDch tvo\u0159\xED souhv\u011Bzd\xED.",
-        "Klikni \u2013 kruhov\xE1 vlna. T\xE1hni od Vesperu a pus\u0165 \u2013 sm\u011Brov\xE1 vlna, kter\xE1 dolet\xED 2,5\xD7 d\xE1l. Klik v rytmu pulsu (krou\u017Eek u Vesperu se napln\xED) = siln\u011Bj\u0161\xED vlna. Rozsvi\u0165 cel\xE9 souhv\u011Bzd\xED najednou \u2013 souzvuk."
-      ]
-    },
-    stages: ["Ticho", "Prvn\xED odpov\u011Bdi", "Hlasy", "Souzvuk", "Sbor", "Horizont", "Odpov\u011B\u010F"],
-    indicator: "Odpov\u011Bzen\xE1 sv\u011Btla",
-    ship: { who: "Vesper", send: "Vyslat sign\xE1l", running: "Sign\xE1l let\xED", busy: "Sign\xE1l je na cest\u011B" },
-    card: { stage: "Stadium {n} z {of}", where: "Kde", ans: "Odpov\u011Bzen\xE1 sv\u011Btla", chords: "Ozvan\xE1 souhv\u011Bzd\xED", hz: "Cel\xFD horizont", echo: "Ozv\u011Bny", real: "Sv\u011Btlo odtud let\xED", cut: "S\xED\u0165 odpov\u011Bd\xED" },
-    phase: [
-      { n: "Ticho", where: "Okol\xED Vesperu", real: "\u2014", t: "Na okraji pozorovateln\xE9ho vesm\xEDru je ticho. Ne pr\xE1zdn\xE9 \u2013 sp\xED\u0161 jako s\xE1l p\u0159ed prvn\xEDm t\xF3nem." },
-      { n: "Prvn\xED odpov\u011Bdi", where: "Stovky milion\u016F ly", real: "\u2014", t: "Sv\u011Btla v s\xEDti odpov\xEDdaj\xED a p\u0159ed\xE1vaj\xED vlnu d\xE1l. Ka\u017Ed\xE9, kter\xE9 jednou odpov\xED, v s\xEDti z\u016Fstane." },
-      { n: "Hlasy", where: "Miliardy ly", real: "\u2014", t: "Mezi sv\u011Btly jsou hlasy t\u011Bch druh\xFDch. Sv\xEDt\xED d\xE9le a tvo\u0159\xED souhv\u011Bzd\xED." },
-      { n: "Souzvuk", where: "Nap\u0159\xED\u010D s\xEDt\xED", real: "\u2014", t: "Kdy\u017E se rozsv\xEDt\xED cel\xE9 souhv\u011Bzd\xED najednou, hlasy se slad\xED do jednoho souzvuku." },
-      { n: "Sbor", where: "Cel\xE1 s\xED\u0165", real: "\u2014", t: "Odpov\u011Bdi se potk\xE1vaj\xED. Kde se zk\u0159\xED\u017E\xED dv\u011B vlny nar\xE1z, sv\u011Btlo zes\xEDl\xED \u2013 rezonance." },
-      { n: "Horizont", where: "~16 miliard ly", real: "\u2014", t: "Kosmologick\xFD horizont ud\xE1lost\xED: sv\u011Btlo, kter\xE9 odtud vyraz\xED dnes, k n\xE1m u\u017E nikdy nedolet\xED. A p\u0159esto odpov\u011B\u010F doraz\xED." },
-      { n: "Odpov\u011B\u010F", where: "V\u0161ude", real: "\u2014", t: "Cel\xFD horizont sv\xEDt\xED. Zb\xFDv\xE1 \u0159\xEDct to nahlas." }
-    ],
-    hint: [
-      "Klikni \u2013 kruhov\xE1 vlna, t\xE1hni od Vesperu \u2013 sm\u011Brov\xE1 vlna d\xE1l. V rytmu pulsu je vlna siln\u011Bj\u0161\xED. Rozsvi\u0165 cel\xE9 souhv\u011Bzd\xED nar\xE1z.",
-      "Ozv\u011Bna Vesperu vys\xEDl\xE1 sama v rytmu pulsu. Ty mi\u0159 sm\u011Brov\xE9 vlny tam, kde je\u0161t\u011B nikdo neodpov\u011Bd\u011Bl \u2013 a nakonec rozsvi\u0165 cel\xFD horizont nar\xE1z."
-    ],
-    tip: { light: "Sv\u011Btlo", amp: "Zesilova\u010D", voice: "Hlas", hz: "Horizont" },
-    beat: "V rytmu!",
-    res: "Rezonance",
-    chord: "Souzvuk! Souhv\u011Bzd\xED odpov\xEDd\xE1",
-    hz: "Cel\xFD horizont sv\xEDt\xED",
-    b: {
-      range9: { n: "Siln\u011Bj\u0161\xED vys\xEDla\u010D", d: "Vlny Vesperu i sv\u011Btel dolet\xED d\xE1l." },
-      glow9: { n: "Del\u0161\xED z\xE1\u0159e", d: "Rozsv\xEDcen\xE1 sv\u011Btla sv\xEDt\xED d\xE9le \u2013 sn\xE1z se potkaj\xED." },
-      arch9: { n: "Archiv odpov\u011Bd\xED", d: "Ukl\xE1d\xE1, co s\xED\u0165 odpov\u011Bd\u011Bla. D\xE1v\xE1 data." },
-      cd9: { n: "Rychlej\u0161\xED dob\xEDjen\xED", d: "Vlna se dobije rychleji." },
-      amp9: { n: "Zesilova\u010De hlasu", d: "Ka\u017Ed\xE9 odpov\u011Bzen\xE9 sv\u011Btlo d\xE1v\xE1 v\xEDc." },
-      auto9: { n: "Ozv\u011Bna Vesperu", d: "Vesper vys\xEDl\xE1 s\xE1m v rytmu pulsu." },
-      relay9: { n: "Rel\xE9 hlas\u016F", d: "Sv\u011Btla ob\u010Das vy\u0161lou je\u0161t\u011B druhou, opo\u017Ed\u011Bnou vlnu." },
-      net9: { n: "S\xED\u0165 p\u0159ij\xEDma\u010D\u016F", d: "P\u0159ij\xEDma\u010De po cel\xE9 s\xEDti. Hodn\u011B dat." }
-    },
-    r: {
-      rhy9: { n: "Rytmus pulsu", d: "Nalad\u011Bn\xED na puls 7,3 s. Okno pro vlnu v rytmu je 2\xD7 \u0161ir\u0161\xED." },
-      res9: { n: "Rezonan\u010Dn\xED s\xED\u0165", d: "Kde se potkaj\xED dv\u011B vlny nar\xE1z, rezonance d\xE1v\xE1 3\xD7 v\xEDc Ozv\u011Bn." },
-      auto9r: { n: "Ozv\u011Bna Vesperu", d: "Vesper se nau\u010D\xED vys\xEDlat s\xE1m. Odemkne automatick\xE9 vys\xEDl\xE1n\xED." },
-      far9: { n: "Dlouh\xE9 ozv\u011Bny", d: "Sv\u011Btla p\u0159edaj\xED vlnu o 30 % d\xE1l." },
-      ans9: { n: "Odpov\u011B\u010F", d: "\u0158\xEDct to nahlas, v\u0161em najednou." }
-    },
-    m: {
-      sun9: { n: "Slune\u010Dn\xED soustava", p: "Mal\xE1 modr\xE1 planeta", r: "Ozv\u011Bn p\u0159ib\xFDv\xE1 1,5\xD7 rychleji" },
-      kel9: { n: "Ozv\u011Bna Kelvaru", p: "Stroje pod ledem", r: "Dat p\u0159ib\xFDv\xE1 2\xD7 rychleji" },
-      m319: { n: "Hlas z Andromedy", p: "Milkomeda", r: "V\xFDkon 1,3\xD7" },
-      edge9: { n: "Okraj horizontu", p: "~16 miliard ly", r: "V\xFDkon 1,3\xD7" }
-    },
-    jour: jour3
-  };
-
-  // src/i18n/index.ts
-  var TX = { 1: CS1, 2: CS2, 3: CS3, 4: CS4, 5: CS5, 6: CS6, 7: CS7, 8: CS8, 9: CS9 };
-  var tx = (ch) => TX[ch];
-  function find(kind, id) {
-    for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
-      const v = TX[k][kind]?.[id];
-      if (v) return v;
-    }
-    return null;
-  }
-  var UI = {
-    game: "\u0160epot Horizontu",
-    res: { ore: "Ruda", plasma: "Plazma", mass: "Hmota", sails: "Z\xE1rodky", streams: "Hv\u011Bzdn\xE9 proudy", fil: "Vl\xE1kna", spec: "Spektra", phot: "Fotony", echo: "Ozv\u011Bny", energy: "Energie", data: "Data" },
-    tabs: { build: "Stavby", research: "V\xFDzkum", map: "Mapa", detail: "Detail" },
-    ladderHole: "D\xEDra",
-    ladderCh: ["Asteroid", "Hv\u011Bzda", "D\xEDra", "Galaxie", "M\xEDstn\xED skupina", "Laniakea", "Pavu\u010Dina", "\xDAsvit", "Horizont"],
-    // žebřík = kapitoly
-    awakeT: "Sagittarius A* se probudila",
-    awake: ["V\xFDtrysky ze st\u0159edu galaxie zas\xE1hly v\u0161echna ramena. Ka\u017Ed\xE1 kolonie je zachytila ve stejnou chv\xEDli.", "Pak se puls vr\xE1til. Tentokr\xE1t nep\u0159ich\xE1z\xED z d\xEDry po Ald\u0159e, ale p\u0159\xEDmo ze st\u0159edu galaxie."],
-    ladder: ["Asteroid", "Hv\u011Bzda", "Soustava", "Okol\xED", "Galaxie", "M\xEDstn\xED skupina", "Laniakea"],
-    power: "V\xFDkon",
-    perSec: "/s",
-    stage: "Stadium",
-    goal: "C\xEDl stadia",
-    stageHidden: "Zat\xEDm nezn\xE1m\xE9",
-    powerShort: "v\xFDkon",
-    unitsTip: "Z\xE1soba energie je v joulech (J) a plat\xED se z n\xED mise. V\xFDkon ve wattech (W) \u0159\xEDk\xE1, kolik energie p\u0159ibude za sekundu: 1 W = 1 J za sekundu.",
-    noiseVol: "\u0160um vesm\xEDru",
-    kBelow: "K < 0",
-    toType: (k, n2) => `Do Typu ${["", "I", "II", "III", "IV"][k] || k}: ${n2.big ? `pot\u0159eba ${n2.v} v\u011Bt\u0161\xED v\xFDkon` : `chyb\xED ${n2.v} v\xFDkonu`}`,
-    typeMax: "Typ IV dosa\u017Een",
-    needMore: (n2) => n2.big ? `Pot\u0159ebuje\u0161 ${n2.v} v\u011Bt\u0161\xED v\xFDkon` : `Do c\xEDle chyb\xED ${n2.v} v\xFDkonu`,
-    perPiece: "za kus",
-    mileHint: (n2) => `p\u0159i ${n2} ks \xD72`,
-    stageDone: "V\u0161echna stadia hotov\xE1",
-    finalHint: (n2) => `Dokon\u010Di v\xFDzkum \u201E${n2}\u201C`,
-    buy: "Koupit",
-    max: "Max",
-    maxed: "Hotovo",
-    level: "\xFAr.",
-    newer: "Nejnov\u011Bj\u0161\xED naho\u0159e",
-    researchDone: "Hotov\xFD v\xFDzkum",
-    researchNote: "Data sb\xEDraj\xED skenery a v\xFDpo\u010Detn\xED j\xE1dra. Nov\xE9 sm\u011Bry v\xFDzkumu se objev\xED s postupem.",
-    researchNone: "Te\u010F nen\xED co zkoumat. Dal\u0161\xED sm\u011Br se objev\xED s postupem.",
-    researchReady: "P\u0159ipraveno",
-    researchIn: (t) => `za ~${t}`,
-    detailNote: { 1: "\u010C\xEDm hloub\u011Bji laser \u0159e\u017Ee, t\xEDm bohat\u0161\xED ruda.", 2: "\u0158ez Aldrou ukazuje, co pr\xE1v\u011B ho\u0159\xED v j\xE1d\u0159e. S ka\u017Ed\xFDm stadiem se m\u011Bn\xED sv\u011Btlo i velikost hv\u011Bzdy.", 3: "Disk d\xEDry z boku. \u010C\xEDm rychleji se d\xEDra to\u010D\xED, t\xEDm bl\xED\u017E k n\xED sah\xE1 vnit\u0159n\xED prstenec.", 4: "Ml\xE9\u010Dn\xE1 dr\xE1ha z boku. Sv\u011Btla jsou tvoje kolonie, zelen\xFD p\xE1s ukazuje, kam z\xE1rodky zat\xEDm dolet\xED.", 5: "Slapy velk\xE9 galaxie roztahuj\xED trpasli\u010D\xED galaxii do dlouh\xE9ho proudu hv\u011Bzd. Tak vypad\xE1 ka\u017Ed\xE1 sklize\u0148.", 6: "Mapa tok\u016F galaxi\xED v Laniakee. V\u0161echny proudy se sb\xEDhaj\xED k Velk\xE9mu atraktoru \u2013 a s nimi i tvoje v\xFDpravy.", 7: "Cel\xE1 p\u0159ehl\xEDdka zmen\u0161en\xE1 do jedn\xE9 v\xFDse\u010De. Barva ukazuje rud\xFD posuv: \u010D\xEDm d\xE1l, t\xEDm teplej\u0161\xED sv\u011Btlo.", 8: "Pr\u016Fhledn\xE1 \u010D\xE1st vesm\xEDru a za\u017Eehnut\xE9 galaxie. Barva mlhy ukazuje hustotu vod\xEDku.", 9: "Odpov\u011Bzen\xE1 sv\u011Btla a\u017E k horizontu." },
-    missionsDone: "Spln\u011Bn\xE9 mise",
-    missionsNone: "Te\u010F nen\xED kam let\u011Bt. Nov\xE9 c\xEDle se objev\xED s postupem.",
-    send: "Vyslat Vesper",
-    running: "Vesper let\xED",
-    busy: "Vesper je na cest\u011B",
-    duration: "Let",
-    autoOn: "Zapnuto",
-    autoOff: "Vypnuto",
-    autoAsm: (names) => `Autonomn\xED mont\xE1\u017E stav\xED: ${names.join(", ")}`,
-    autoDock: "Mont\xE1\u017En\xED dok stav\xED drony",
-    autoFact: "Tov\xE1rny vypou\u0161t\u011Bj\xED kolektory",
-    journal: "Palubn\xED den\xEDk",
-    report: "Hl\xE1\u0161en\xED",
-    diary: "Den\xEDk",
-    fact: "Zaj\xEDmavost",
-    settings: "Nastaven\xED",
-    sound: "Zvuk",
-    effects: "Efekty",
-    volume: "Hlasitost",
-    export: "Ulo\u017Eit do textu",
-    import: "Nahr\xE1t z textu",
-    reset: "Za\u010D\xEDt znovu",
-    resetConfirm: "Opravdu? Klikni znovu \u2013 hra se sma\u017Ee",
-    copied: "Ulo\u017Een\xE1 hra je ve schr\xE1nce.",
-    loaded: "Hra nahr\xE1na.",
-    bad: "Text nejde p\u0159e\u010D\xEDst jako ulo\u017Een\xE1 hra.",
-    ok: "Pokra\u010Dovat",
-    cancel: "Zru\u0161it",
-    close: "Zav\u0159\xEDt",
-    offline: "B\u011Bhem tv\xE9 nep\u0159\xEDtomnosti",
-    offlineNote: "Bez tebe platforma jede jen na rezervy.",
-    locked: "Zat\xEDm mimo dosah",
-    passiveView: "Pohled \u2013 hraje se jinde",
-    next: "Dal\u0161\xED kapitola",
-    theEnd: "Konec dostupn\xE9ho obsahu",
-    theEndBody: "Dal\u0161\xED \u010D\xE1st se p\u0159ipravuje.",
-    exped: "V\xFDpravy na cest\u011B",
-    auto7: { tele7: "Automatick\xE9 dalekohledy p\u0159ehl\xED\u017Eej\xED oblohu" },
-    auto8: { auto8: "Hv\u011Bzdotvorn\xE9 vlny za\u017Eehuj\xED galaxie", pump8: "Automatick\xE9 pumpy" },
-    auto9: { auto9: "Ozv\u011Bna Vesperu vys\xEDl\xE1 v rytmu pulsu" },
-    auto6: { weave6: "Tkalci s\xEDt\u011B pos\xEDlaj\xED v\xFDpravy", loop6: "Uz\xE1v\u011Bry smy\u010Dek p\u0159ipojuj\xED vl\xE1kna", save6: "Z\xE1chrann\xE9 v\xFDpravy chytaj\xED ustupuj\xEDc\xED kupy" },
-    win6: "Ustupuj\xEDc\xED kupa za p\u0159ed\u011Blem \u2013 okno je otev\u0159en\xE9",
-    fin6: "Reliktn\xED z\xE1\u0159en\xED: vrstva 1 ze 3",
-    finGoal: "Reliktn\xED z\xE1\u0159en\xED",
-    finStep: ["Vrstva 1 ze 3: vyrovnej dip\xF3l", "Vrstva 2 ze 3: ode\u010Dti pop\u0159ed\xED", "Vrstva 3 ze 3: najdi 7 kruh\u016F", "Sign\xE1l je slo\u017Een\xFD"],
-    endT: "Ot\xE1zka",
-    end6: ["Sedm kruh\u016F v nejstar\u0161\xEDm sv\u011Btle vesm\xEDru pulzuje v rytmu 7,3 sekundy. Puls je star\u0161\xED ne\u017E vesm\xEDr s\xE1m.", "Sign\xE1l se poskl\xE1dal a zn\xED tv\xFDm hlasem. Je to ot\xE1zka \u2013 a odpov\u011B\u010F je na tob\u011B."],
-    end6Body: "Rozhodnut\xED a konce se p\u0159ipravuj\xED. Laniakea d\xE1l sv\xEDt\xED a s\xED\u0165 m\u016F\u017Ee\u0161 roz\u0161i\u0159ovat.",
-    mergeT: "Milkomeda",
-    merge: ["Andromeda a Ml\xE9\u010Dn\xE1 dr\xE1ha splynuly v jednu velkou eliptickou galaxii. Ob\u011B \u010Dern\xE9 d\xEDry se k sob\u011B pomalu st\xE1\u010Dej\xED.", "Pak se puls ozval znovu. Siln\u011Bj\u0161\xED a z d\xE1lky, ze sm\u011Bru souhv\u011Bzd\xED Panny."],
-    awakeNext: "Pokra\u010Dovat",
-    ktitle: "Karda\u0161evova \u0161k\xE1la",
-    kbody: "M\u011B\u0159\xED civilizaci podle v\xFDkonu, kter\xFD vyu\u017E\xEDv\xE1. K = (log\u2081\u2080 P \u2212 6) / 10. V\xFDkon je ve wattech (W), ulo\u017Een\xE1 energie v joulech (J): 1 W = 1 J za sekundu.",
-    types: {
-      1: "Typ I \u2013 v\xFDkon cel\xE9 planety, v\u0161echno sv\u011Btlo, kter\xE9 na ni dopad\xE1 (~10\xB9\u2076 W).",
-      2: "Typ II \u2013 v\xFDkon cel\xE9 hv\u011Bzdy. Slunce vyza\u0159uje 3,8\xB710\xB2\u2076 W.",
-      3: "Typ III \u2013 v\xFDkon cel\xE9 galaxie, zhruba 5\xB710\xB3\u2076 W pro Ml\xE9\u010Dnou dr\xE1hu.",
-      4: "Typ IV \u2013 10\u2074\u2076 W, sv\u011Btlo zhruba dvou miliard galaxi\xED jako Ml\xE9\u010Dn\xE1 dr\xE1ha. Na t\xE9to \xFArovni u\u017E se po\u010D\xEDt\xE1 cel\xFD vesm\xEDr."
-    },
-    kmore: "Dal\u0161\xED typy se uk\xE1\u017Eou, a\u017E se k nim p\u0159ibl\xED\u017E\xED\u0161.",
-    detail: { 1: "\u0158ez asteroidem", 2: "\u017Divot Aldry", 3: "\u0158ez diskem", 4: "\u0158ez galaxi\xED", 5: "Slapov\xFD proud", 6: "Tok galaxi\xED", 7: "P\u0159ehl\xEDdka rud\xE9ho posuvu", 8: "Reionizace", 9: "Odpov\u011B\u010F" }
-  };
-
   // src/mech/ch5.ts
   var GX = 640;
   var GY = 505;
@@ -7033,7 +7720,7 @@
       skupina.shake = 0.7;
     } else {
       const p = spos(lastS, d);
-      ftxt(p[0], p[1] - 18, `Pohlcena: ${t}`, "#ffd27a");
+      ftxt(p[0], p[1] - 18, `Pohlceno: ${t}`, "#ffd27a");
       sparks(p[0], p[1], 30, "#ffe2b0", 160);
     }
   });
@@ -7113,7 +7800,9 @@
           if ((RT5.prevDr[d.id] ?? 0) < 0 && dr >= 0 && live(s2, d)) {
             const g = rip(s2, d, T5.peri * tid(q)), p = spos(s2, d);
             if (g > 0) {
-              ftxt(p[0], p[1] - 24, `Pericentrum +${num(g)} M\u2609`, "#8ef0c8");
+              s2.prog.tb5 = Math.min(T5.tideMax, tideN(s2) + 1);
+              s2.prog.tt5 = s2.t + T5.tideT;
+              ftxt(p[0], p[1] - 24, `Slapov\xE1 vlna: +${num(g)} M\u2609, proudy \xD7${tideK(s2).toFixed(1).replace(".", ",")}`, "#8ef0c8");
               sparks(p[0], p[1], 22, "#e8fff6", 180);
             }
           }
@@ -7717,6 +8406,10 @@
       ftxt(d.x, d.y - 26, web(s2).loops > loopMax(s2) ? T10.loopMax : `${T10.loop} \xD7${(Math.round(T6.loop * 100) / 100).toString().replace(".", ",")}`, "#8ef0c8");
       sit.loopFx = 1.4;
     }
+    if (e.type === "flow6") {
+      const d = NODES[+e.id];
+      ftxt(d.x, d.y - 30, T10.chain(e.v), "#8ef0c8");
+    }
     if (e.type === "win6") {
       const d = NODES[+e.id];
       ftxt(d.x, d.y - 30, T10.caught, "#ffb08a");
@@ -8128,7 +8821,6 @@
     }
     return out;
   });
-  var WC = WALLS.map((w) => w.g.length ? [w.g.reduce((a, i) => a + GALS[i].x, 0) / w.g.length, w.g.reduce((a, i) => a + GALS[i].y, 0) / w.g.length] : [0, 0]);
   function zcol(r) {
     const f = r / FR;
     return f < 0.33 ? [200, 220, 255] : f < 0.66 ? [255, 228, 180] : [255, 170, 120];
@@ -8138,10 +8830,28 @@
   on((e) => {
     if (!lastS3) return;
     if (e.type === "wall7") {
-      const i = +e.id, [x, y] = WC[i], k = e.v || 1;
+      const i = +e.id, [x, y] = WC7[i], k = e.v || 1;
       glow[i] = 1;
       ftxt(x, y - 14, k > 1 ? X7().chain(k) : X7().wallLit, k > 1 ? "#ffd27a" : "#8ef0c8");
       sparks(x, y, 18 + 6 * Math.min(k, 6), "#ffd9a0", 160);
+    }
+    if (e.type === "plate7r") {
+      const { m, top, v } = e.v, a = lastS3.foam.a, r = RT7.botR;
+      ftxt(OX + Math.cos(a) * r, OY + Math.sin(a) * r - 26, `+${num(v)}${m >= 1.4 ? ` \xB7 ${X7().pure} \xD7${m.toFixed(1).replace(".", ",")}` : ""}`, m >= 2.4 ? "#ffd27a" : m >= 1.4 ? "#8ef0c8" : "#cfe0ff");
+      sparks(OX + Math.cos(a) * r, OY + Math.sin(a) * r, 8 + Math.min(40, top), "#ffe2b0", 170);
+    }
+    if (e.type === "deep7w") {
+      const i = +e.id, [x, y] = WC7[i];
+      glow[i] = e.v.hand ? 1 : 0.5;
+      if (e.v.hand) {
+        ftxt(x, y - 14, X7().deepened(e.v.d), "#ffd27a");
+        sparks(x, y, 24, "#ffd9a0", 170);
+      }
+    }
+    if (e.type === "link7") {
+      const i = +e.id, [x, y] = WC7[i];
+      ftxt(x, y - 32, X7().link(e.v), "#8ff0ff");
+      sparks(x, y, 40, "#8ff0ff", 230);
     }
     if (e.type === "rare7") {
       const g = GALS[RARE[+e.id]], r = X7().rare[+e.id];
@@ -8165,7 +8875,9 @@
         s2.foam.a = clampA(Math.atan2(inp2.y - OY, inp2.x - OX));
         RT7.botR = Math.hypot(inp2.x - OX, inp2.y - OY);
       }
-      survey(s2, dt, s2.foam.a, RT7.botR, inp2.down && inp2.inside);
+      const hold = inp2.down && inp2.inside;
+      if (!hold && RT7.plate.length) readout(s2);
+      survey(s2, dt, s2.foam.a, RT7.botR, hold);
       for (const k in glow) {
         glow[k] -= dt * 0.6;
         if (glow[k] <= 0) delete glow[k];
@@ -8173,6 +8885,9 @@
     },
     down(s2, inp2) {
       s2.foam.a = clampA(Math.atan2(inp2.y - OY, inp2.x - OX));
+    },
+    up(s2) {
+      readout(s2);
     },
     cursor() {
       return "crosshair";
@@ -8227,14 +8942,14 @@
         c.stroke();
       }
       if (!v.passive) {
-        const hold2 = inp2.down && inp2.inside, ap = aperture(s2, RT7.botR, hold2), a = s2.foam.a;
+        const hold = inp2.down && inp2.inside, ap = aperture(s2, RT7.botR, hold), a = s2.foam.a;
         c.fillStyle = "rgba(242,166,90,.035)";
         c.beginPath();
         c.moveTo(OX, OY);
         c.arc(OX, OY, Rr10, a - ap.hw, a + ap.hw);
         c.closePath();
         c.fill();
-        c.fillStyle = hold2 ? "rgba(242,166,90,.30)" : "rgba(242,166,90,.16)";
+        c.fillStyle = hold ? "rgba(242,166,90,.30)" : "rgba(242,166,90,.16)";
         c.strokeStyle = "rgba(242,166,90,.75)";
         c.lineWidth = 1.2 / Math.max(v.sx, 0.5);
         c.beginPath();
@@ -8243,12 +8958,79 @@
         c.closePath();
         c.fill();
         c.stroke();
-        const sk = streakK();
-        if (RT7.streak > 3 && s2.t - RT7.swT < 1.5) {
-          c.font = `600 ${12 / Math.max(v.sx, 0.5)}px ${SANS}`;
+        const px = 1 / Math.max(v.sx, 0.5), x = OX + Math.cos(a) * ap.cr, y = OY + Math.sin(a) * ap.cr, R3 = 22 * px;
+        if (RT7.plate.length || RT7.readT > 0) {
+          c.lineWidth = 4 * px;
+          c.strokeStyle = "rgba(10,12,24,.7)";
+          c.beginPath();
+          c.arc(x, y, R3, 0, 7);
+          c.stroke();
+          c.strokeStyle = RT7.readT > 0 ? "rgba(255,255,255,.7)" : "#f2a65a";
+          c.beginPath();
+          c.arc(x, y, R3, -Math.PI / 2, -Math.PI / 2 + 6.283 * (RT7.readT > 0 ? RT7.readT / T7.read : RT7.plate.length / plateCap(s2)));
+          c.stroke();
+          if (RT7.plate.length) {
+            c.font = `600 ${13 * px}px ${SANS}`;
+            c.textAlign = "center";
+            c.fillStyle = plateMult() > 1.9 ? "#ffd27a" : "#8ef0c8";
+            c.fillText(`\xD7${plateMult().toFixed(1).replace(".", ",")}`, x, y - R3 - 8 * px);
+          }
+        }
+        if (hold && RT7.sw >= 0 && !RT7.plate.length) {
+          const f = (s2.foam.p[RT7.sw] || 0) / deepNeed(s2, RT7.sw);
+          c.lineWidth = 4 * px;
+          c.strokeStyle = "rgba(10,12,24,.7)";
+          c.beginPath();
+          c.arc(x, y, R3, 0, 7);
+          c.stroke();
+          c.strokeStyle = "#ffd27a";
+          c.beginPath();
+          c.arc(x, y, R3, -Math.PI / 2, -Math.PI / 2 + 6.283 * f);
+          c.stroke();
+          c.font = `600 ${13 * px}px ${SANS}`;
           c.textAlign = "center";
-          c.fillStyle = "#8ef0c8";
-          c.fillText(`${X7().streak} \xD7${sk.toFixed(2).replace(".", ",")}`, OX + Math.cos(a) * (ap.cr + ap.dw + 16), OY + Math.sin(a) * (ap.cr + ap.dw + 16));
+          c.fillStyle = "#ffd27a";
+          c.fillText(X7().deepening(depthOf(s2, RT7.sw) + 1), x, y - R3 - 8 * px);
+        }
+      }
+      c.strokeStyle = "rgba(170,190,235,.16)";
+      c.lineWidth = 1.4 / Math.max(v.sx, 0.5);
+      c.beginPath();
+      for (const g of GALS) if (g.r < Rr10 && RT7.e[g.i] < 1) {
+        const L = 5 + 0.02 * g.r, ux = (g.x - OX) / g.r, uy = (g.y - OY) / g.r;
+        c.moveTo(g.x - ux * L, g.y - uy * L);
+        c.lineTo(g.x + ux * L, g.y + uy * L);
+      }
+      c.stroke();
+      {
+        const px = 1 / Math.max(v.sx, 0.5);
+        c.strokeStyle = "rgba(143,240,255,.32)";
+        c.lineWidth = 1.2 * px;
+        c.beginPath();
+        for (const l of foam(s2).l) {
+          const [p, q] = l.split("-").map(Number);
+          c.moveTo(WC7[p][0], WC7[p][1]);
+          c.lineTo(WC7[q][0], WC7[q][1]);
+        }
+        c.stroke();
+        if (RT7.ring >= 0) {
+          const [x, y] = WC7[RT7.ring], al = Math.min(1, RT7.ringT / 6);
+          c.strokeStyle = `rgba(143,240,255,${0.6 * al})`;
+          c.setLineDash([7 * px, 6 * px]);
+          c.lineWidth = 1.6 * px;
+          c.beginPath();
+          c.arc(x, y, BAO, 0, 7);
+          c.stroke();
+          c.setLineDash([]);
+          for (const w of ringTargets(s2)) {
+            const p = WPATH[w];
+            c.strokeStyle = `rgba(143,240,255,${(0.4 + 0.25 * Math.sin(T10 * 5)) * al})`;
+            c.lineWidth = 9 * px;
+            c.lineCap = "round";
+            c.beginPath();
+            p.forEach(([a, b], k) => k ? c.lineTo(a, b) : c.moveTo(a, b));
+            c.stroke();
+          }
         }
       }
       c.save();
@@ -8259,9 +9041,9 @@
         if (!wallOn(s2, w.i)) continue;
         const p = WPATH[w.i];
         if (p.length < 2) continue;
-        const g = glow[w.i] || 0, named = w.i === SHAP || w.i === SLOAN;
-        c.strokeStyle = `rgba(255,190,120,${0.18 + 0.4 * g})`;
-        c.lineWidth = (named ? 7 : 4) / Math.max(v.sx, 0.5);
+        const g = glow[w.i] || 0, dp = depthOf(s2, w.i), named = w.i === SHAP || w.i === SLOAN;
+        c.strokeStyle = `rgba(255,190,120,${0.14 + 0.05 * dp + 0.4 * g})`;
+        c.lineWidth = ((named ? 7 : 4) + 1.4 * dp) / Math.max(v.sx, 0.5);
         c.beginPath();
         p.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y));
         c.stroke();
@@ -8302,8 +9084,8 @@
         c.fillStyle = "#ffd27a";
         c.fillText(t, x, y);
       };
-      if (wallOn(s2, SHAP)) lab(X7().tip.shap, WC[SHAP][0], WC[SHAP][1] - 44);
-      if (wallOn(s2, SLOAN)) lab(X7().tip.sloan, WC[SLOAN][0], WC[SLOAN][1] - 24);
+      if (wallOn(s2, SHAP)) lab(X7().tip.shap, WC7[SHAP][0], WC7[SHAP][1] - 44);
+      if (wallOn(s2, SLOAN)) lab(X7().tip.sloan, WC7[SLOAN][0], WC7[SLOAN][1] - 24);
       if (BOOTV >= 0 && voidOn(s2, BOOTV)) lab(X7().tip.boot, VOIDS[BOOTV].x, VOIDS[BOOTV].y);
       const pul = 0.5 + 0.5 * Math.sin(T10 * 6.283 / 7.3);
       c.fillStyle = "#f2a65a";
@@ -8319,223 +9101,458 @@
     tip(c, s2, v) {
     },
     bot(s2, dt, inp2) {
-      RT7.botT -= dt;
-      if (RT7.botT <= 0) {
-        RT7.botT = 2;
-        const Rr10 = reach(s2), ap = aperture(s2, 100, true);
-        let best = s2.foam.a, br = RT7.botR, bv = -1;
-        for (let k = 0; k <= 30; k++) for (let j = 1; j <= 12; j++) {
-          const a = A0 + 0.05 + (A1 - A0 - 0.1) * k / 30, r = Rr10 * j / 12;
-          let vv = 0;
-          for (const g of GALS) {
-            if (RT7.e[g.i] >= 1 || Math.abs(g.r - r) > ap.dw) continue;
-            let d = g.a - a;
-            d = Math.atan2(Math.sin(d), Math.cos(d));
-            if (Math.abs(d) < ap.hw) vv += 1 + 3 * g.r / FR;
-          }
-          if (vv > bv) {
-            bv = vv;
-            best = a;
-            br = r;
+      inp2.inside = true;
+      if (!this.path || this.k >= this.path.length) {
+        const Rr10 = reach(s2), left = (w) => w.g.filter((i) => RT7.e[i] < 1 && GALS[i].r < Rr10).length, ring = ringTargets(s2);
+        let best = -1, bv = 0;
+        for (const w of LIVE) {
+          if (w.r > Rr10) continue;
+          const l = left(w);
+          const v2 = (wallOn(s2, w.i) ? depthOf(s2, w.i) < T7.deepMax ? 300 * w.g.length * Math.pow(1.35, depthOf(s2, w.i)) / deepNeed(s2, w.i) / 40 : 0 : l * (1 + w.r / FR)) * (ring.includes(w.i) ? 4 : 1);
+          if (v2 > bv) {
+            bv = v2;
+            best = w.i;
           }
         }
-        s2.foam.a = best;
-        RT7.botR = br;
+        if (best < 0) {
+          inp2.down = false;
+          return;
+        }
+        this.path = wallOn(s2, best) ? [WC7[best], WC7[best]] : WPATH[best];
+        this.k = 0;
+        this.f = 0;
+        this.w = best;
+        this.was = depthOf(s2, best);
+        inp2.down = false;
+        return;
       }
-      inp2.x = OX + Math.cos(s2.foam.a) * RT7.botR;
-      inp2.y = OY + Math.sin(s2.foam.a) * RT7.botR;
-      inp2.down = true;
-      inp2.inside = true;
-    }
+      const lit2 = wallOn(s2, this.w);
+      if (lit2 && (this.path[0] !== WC7[this.w] || depthOf(s2, this.w) > this.was || depthOf(s2, this.w) >= T7.deepMax)) {
+        this.path = null;
+        inp2.down = false;
+        return;
+      }
+      const [x, y] = this.path[Math.min(this.k, this.path.length - 1)], d = Math.hypot(x - this.bx, y - this.by) || 1, v = Math.min(d, 300 * dt);
+      this.bx += (x - this.bx) / d * v;
+      this.by += (y - this.by) / d * v;
+      if (d < 12 && !lit2) {
+        this.f += dt;
+        if (this.f > 0.35) {
+          this.k++;
+          this.f = 0;
+        }
+      }
+      inp2.x = this.bx;
+      inp2.y = this.by;
+      inp2.down = d < 40 || this.k > 0;
+    },
+    path: null,
+    k: 0,
+    f: 0,
+    w: -1,
+    was: 0,
+    bx: OX,
+    by: OY - 100
   };
 
   // src/mech/ch8.ts
   var X8 = () => tx(8);
   var lastS4 = null;
-  var hold = -1;
+  var flashes = [];
+  var netF = null;
+  var epT = 0;
+  var cones = [];
+  var dryT = 0;
   on((e) => {
-    if (!lastS4) return;
+    if (!lastS4 || lastS4.ch !== 8) return;
+    if (e.type === "epoch8") {
+      epT = 2.4;
+      flashes = [];
+      cones = [];
+      netF = null;
+      return;
+    }
+    if (e.type === "perc8") {
+      ftxt(W8 / 2, H8 / 2, X8().perc, "#ffd27a");
+      return;
+    }
+    const g = gals(lastS4)[+e.id];
+    if (!g) return;
     if (e.type === "ign8") {
-      const g = GAL8[+e.id], k = e.v || 0;
+      const k = e.v || 0;
       sparks(g.x, g.y, g.q ? 30 : 10, g.q ? "#ffd27a" : "#aac8ff", g.q ? 200 : 110);
       if (k >= 3) ftxt(g.x, g.y - 12, X8().casc(k), "#ffd27a");
     }
     if (e.type === "jet8") {
-      const g = GAL8[+e.id];
       ftxt(g.x, g.y - 16, X8().jet, "#ffd27a");
       sparks(g.x, g.y, 50, "#ffd27a", 260);
     }
     if (e.type === "wake8") {
-      const g = GAL8[+e.id];
       ftxt(g.x, g.y - 14, X8().wake, "#ffd27a");
       sparks(g.x, g.y, 24, "#ffd27a", 120);
     }
-    if (e.type === "perc8") ftxt(W8 / 2, H8 / 2, X8().perc, "#ffd27a");
+    if (e.type === "dry8" && dryT <= 0) {
+      dryT = 1.2;
+      ftxt(g.x, g.y - 18, X8().dry, "#9aa6bd");
+    }
+    if (e.type === "chim8") {
+      const good = e.v > 0;
+      cones.push({ x: g.x, y: g.y, r: dawn(lastS4).r[g.i], a: g.i * 2.4 % 6.283, t: 0, good });
+      sparks(g.x, g.y, good ? 34 : 12, good ? "#ffe6a8" : "#aac8ff", good ? 240 : 130);
+      if (good) ftxt(g.x, g.y - 20, X8().chim(e.v), "#8ef0c8");
+    }
+    if (e.type === "achim8") cones.push({ x: g.x, y: g.y, r: dawn(lastS4).r[g.i], a: g.i * 2.4 % 6.283, t: 0.2, good: false });
+    if (e.type === "merge8") {
+      const { small, big, mem } = e.v;
+      netF = { mem, t: 1, big: small >= 4 };
+      if (small >= 2) {
+        const m = mem.map((k) => gals(lastS4)[k]);
+        ftxt(m.reduce((a, h2) => a + h2.x, 0) / m.length, m.reduce((a, h2) => a + h2.y, 0) / m.length, X8().merge(big, small), small >= 4 ? "#ffd27a" : "#cfe0ff");
+      }
+      if (small >= 4) for (const k of mem) {
+        const h2 = gals(lastS4)[k];
+        sparks(h2.x, h2.y, 6, "#cfe0ff", 160);
+      }
+    }
   });
-  var pickGal = (s2, x, y, r = 16) => GAL8.find((g) => visible2(s2, g) && Math.hypot(g.x - x, g.y - y) < r);
+  var pickGal = (s2, x, y, r, f) => {
+    let b = null, bd = r;
+    for (const g of gals(s2)) if (f(g.i)) {
+      const d = Math.hypot(g.x - x, g.y - y);
+      if (d < bd) {
+        bd = d;
+        b = g;
+      }
+    }
+    return b;
+  };
+  function under(s2, x, y) {
+    const g = pickGal(s2, x, y, 30, () => true);
+    if (g) return g;
+    const d = dawn(s2);
+    let b = null, bd = 1e9;
+    for (const h2 of gals(s2)) if (isOn2(s2, h2.i)) {
+      const dd = Math.hypot(h2.x - x, h2.y - y);
+      if (dd < d.r[h2.i] && dd < bd) {
+        bd = dd;
+        b = h2;
+      }
+    }
+    return b;
+  }
+  var jetReady = (s2, g) => g.q && awake(s2, g.i) && isOn2(s2, g.i) && dawn(s2).j[g.i] === void 0;
+  function touches(s2, i, r) {
+    const d = dawn(s2), g = gals(s2)[i];
+    const nets = /* @__PURE__ */ new Set();
+    let dark = 0;
+    for (const h2 of gals(s2)) {
+      if (h2.i === i) continue;
+      const D = Math.hypot(h2.x - g.x, h2.y - g.y);
+      if (isOn2(s2, h2.i)) {
+        if (D < r + d.r[h2.i] && RT8.net[h2.i] !== RT8.net[i]) nets.add(RT8.net[h2.i]);
+      } else if (D < r) dark++;
+    }
+    return { nets: nets.size, dark };
+  }
   var usvit = {
     reset() {
-      RT8.gt = 0;
-      hold = -1;
-      RT8.aim = -1;
+      resetRun();
+      flashes = [];
+      cones = [];
+      netF = null;
+      epT = 0;
     },
     update(s2, dt, inp2) {
       lastS4 = s2;
-      let pump = -1;
-      if (inp2.down && inp2.inside && RT8.aim < 0) {
-        const d = dawn(s2);
-        let best = 1e9;
-        for (const g of GAL8) if (isOn2(s2, g.i)) {
-          const dd = Math.hypot(g.x - inp2.x, g.y - inp2.y);
-          if (dd < Math.max(18, d.r[g.i]) && dd < best) {
-            best = dd;
-            pump = g.i;
-          }
-        }
-      }
-      step8(s2, dt, pump);
+      if (RT8.hold >= 0 && !inp2.down) release(s2);
+      step8(s2, dt);
+      epT = Math.max(0, epT - dt);
+      dryT -= dt;
+      if (netF && (netF.t -= dt * 1.1) <= 0) netF = null;
+      for (let i = cones.length - 1; i >= 0; i--) if ((cones[i].t += dt * 1.6) > 1) cones.splice(i, 1);
     },
     down(s2, inp2) {
-      const g = pickGal(s2, inp2.x, inp2.y, 22);
-      if (g && g.q && awake(s2, g.i) && isOn2(s2, g.i) && dawn(s2).j[g.i] === void 0) {
+      const g = under(s2, inp2.x, inp2.y);
+      if (!g) return;
+      if (jetReady(s2, g) && Math.hypot(g.x - inp2.x, g.y - inp2.y) < 30) {
         RT8.aim = g.i;
         return;
       }
-      if (g && !isOn2(s2, g.i)) ignite(s2, g.i, false);
+      if (!isOn2(s2, g.i)) igniteHand(s2, g.i);
+      else press(s2, g.i);
     },
     up(s2, inp2) {
       if (RT8.aim >= 0) {
-        const g = GAL8[RT8.aim];
+        const g = gals(s2)[RT8.aim];
         if (Math.hypot(inp2.x - g.x, inp2.y - g.y) > 24) fireJet(s2, g.i, Math.atan2(inp2.y - g.y, inp2.x - g.x));
         RT8.aim = -1;
-      }
+      } else release(s2);
     },
-    cursor() {
-      return "crosshair";
+    cursor(s2, inp2) {
+      return under(s2, inp2.x, inp2.y) ? "pointer" : "crosshair";
     },
     draw(c, s2, v, inp2) {
-      const d = dawn(s2), T10 = v.T, px = 1 / Math.max(v.sx, 0.5);
+      const d = dawn(s2), T10 = v.T, px = 1 / Math.max(v.sx, 0.5), G = gals(s2), e = epOf(s2), E = EP[e];
       c.fillStyle = "#03040a";
       c.fillRect(-3e3, -3e3, 8e3, 8e3);
       c.save();
       c.beginPath();
       c.rect(0, 0, W8, H8);
       c.clip();
-      for (const g of GAL8) if (isOn2(s2, g.i)) {
-        const r = d.r[g.i], qq = g.q && awake(s2, g.i), gr = c.createRadialGradient(g.x, g.y, 0, g.x, g.y, r);
-        gr.addColorStop(0, qq ? "rgba(255,200,130,.22)" : "rgba(140,180,255,.16)");
-        gr.addColorStop(0.85, qq ? "rgba(255,200,130,.06)" : "rgba(140,180,255,.05)");
-        gr.addColorStop(1, "rgba(140,180,255,0)");
+      for (const g of G) if (isOn2(s2, g.i)) {
+        const r = d.r[g.i], qq = g.q && awake(s2, g.i), fl = netF && netF.mem.includes(g.i) ? netF.t : 0, gr = c.createRadialGradient(g.x, g.y, 0, g.x, g.y, r);
+        gr.addColorStop(0, qq ? "rgba(255,200,130,.26)" : `rgba(150,190,255,${0.18 + fl * 0.3})`);
+        gr.addColorStop(0.85, qq ? "rgba(255,180,110,.10)" : `rgba(110,150,240,${0.09 + fl * 0.3})`);
+        gr.addColorStop(1, "rgba(110,150,240,0)");
         c.fillStyle = gr;
         c.beginPath();
         c.arc(g.x, g.y, r, 0, 7);
         c.fill();
       }
-      const vis = Math.min(6, s2.stage + 2) * (W8 / 6);
       for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-        if (RT8.cl[j * GW + i]) continue;
-        const x = i * RES8, y = j * RES8, dd = dens(x, y), far = x >= vis;
-        c.fillStyle = far ? `rgba(14,10,16,${0.92})` : `rgba(${44 + 34 * dd},${24 + 10 * dd},34,${0.74 + 0.2 * dd})`;
+        const k = j * GW + i;
+        if (RT8.cl[k]) continue;
+        const x = i * RES8, y = j * RES8, dd = E.dens(x, y), edge2 = i > 0 && RT8.cl[k - 1] || i < GW - 1 && RT8.cl[k + 1] || j > 0 && RT8.cl[k - GW] || j < GH - 1 && RT8.cl[k + GW];
+        c.fillStyle = `rgba(${40 + 40 * dd},${22 + 12 * dd},${36 + 6 * dd},${(0.74 + 0.2 * dd) * (edge2 ? 0.55 : 1)})`;
         c.fillRect(x, y, RES8 + 0.6, RES8 + 0.6);
+      }
+      for (const q of E.clouds) {
+        const p = pierced(s2, q), gr = c.createRadialGradient(q.x, q.y, q.r * 0.2, q.x, q.y, q.r);
+        gr.addColorStop(0, `rgba(150,60,60,${p ? 0.08 : 0.34})`);
+        gr.addColorStop(1, "rgba(150,60,60,0)");
+        c.fillStyle = gr;
+        c.beginPath();
+        c.arc(q.x, q.y, q.r, 0, 7);
+        c.fill();
       }
       c.globalCompositeOperation = "lighter";
       for (const key in d.j) {
-        const [a, l] = d.j[key], g = GAL8[+key];
-        c.strokeStyle = "rgba(255,215,150,.55)";
-        c.lineWidth = 3 * px;
-        c.beginPath();
-        c.moveTo(g.x - Math.cos(a) * l, g.y - Math.sin(a) * l);
-        c.lineTo(g.x + Math.cos(a) * l, g.y + Math.sin(a) * l);
-        c.stroke();
+        const [a, l] = d.j[key], g = G[+key], x0 = g.x - Math.cos(a) * l, y0 = g.y - Math.sin(a) * l, x1 = g.x + Math.cos(a) * l, y1 = g.y + Math.sin(a) * l, gr = c.createLinearGradient(x0, y0, x1, y1);
+        gr.addColorStop(0, "rgba(255,215,150,0)");
+        gr.addColorStop(0.5, "rgba(255,225,170,.75)");
+        gr.addColorStop(1, "rgba(255,215,150,0)");
+        c.strokeStyle = gr;
+        for (const w of [12, 3]) {
+          c.globalAlpha = w > 5 ? 0.3 : 1;
+          c.lineWidth = w;
+          c.beginPath();
+          c.moveTo(x0, y0);
+          c.lineTo(x1, y1);
+          c.stroke();
+        }
+        c.globalAlpha = 1;
+      }
+      for (const k of cones) {
+        const L = k.r * (0.6 + 0.8 * Math.sqrt(k.t)) + 30, w = 0.24;
+        c.fillStyle = k.good ? `rgba(255,228,160,${0.5 * (1 - k.t)})` : `rgba(160,195,255,${0.28 * (1 - k.t)})`;
+        for (const o of [0, Math.PI]) {
+          c.beginPath();
+          c.moveTo(k.x, k.y);
+          c.arc(k.x, k.y, L, k.a + o - w, k.a + o + w);
+          c.closePath();
+          c.fill();
+        }
       }
       c.globalCompositeOperation = "source-over";
-      for (const g of GAL8) if (isOn2(s2, g.i)) {
-        c.strokeStyle = g.q && awake(s2, g.i) ? "rgba(255,210,140,.35)" : "rgba(160,195,255,.22)";
-        c.lineWidth = px;
+      for (const g of G) if (isOn2(s2, g.i)) {
+        const S5 = RT8.size[g.i] || 1, fl = netF && netF.mem.includes(g.i) ? netF.t : 0;
+        c.strokeStyle = g.q && awake(s2, g.i) ? "rgba(255,210,140,.4)" : `rgba(160,195,255,${Math.min(0.5, 0.16 + 0.05 * Math.log2(S5)) + fl * 0.5})`;
+        c.lineWidth = (1 + fl * 2) * px;
         c.beginPath();
         c.arc(g.x, g.y, d.r[g.i], 0, 7);
         c.stroke();
       }
-      for (const g of GAL8) {
-        if (!visible2(s2, g)) continue;
-        const lit2 = isOn2(s2, g.i), qq = g.q && awake(s2, g.i);
-        c.fillStyle = qq ? "#ffd27a" : lit2 ? "#e6eeff" : "rgba(130,170,255,.85)";
+      for (const g of G) {
+        const lit2 = isOn2(s2, g.i), qq = g.q && awake(s2, g.i), hot = RT8.hot[g.i] || 0;
+        c.fillStyle = qq ? "#ffd27a" : lit2 ? "#eef3ff" : "rgba(130,170,255,.8)";
         c.beginPath();
-        c.arc(g.x, g.y, (qq ? 6 : lit2 ? 3 : 4) * px * 1.4, 0, 7);
+        c.arc(g.x, g.y, (qq ? 6 : lit2 ? 4 : 3.4 + 0.6 * Math.sin(T10 * 1.5 + g.i)) * px * 1.3, 0, 7);
         c.fill();
-        if (qq && d.j[g.i] === void 0) {
+        if (!lit2) {
+          c.strokeStyle = "rgba(130,170,255,.28)";
+          c.lineWidth = px;
+          c.beginPath();
+          c.arc(g.x, g.y, 10 * px, 0, 7);
+          c.stroke();
+        }
+        if (hot > 0) {
+          c.strokeStyle = `rgba(142,240,200,${hot / T8.hot})`;
+          c.lineWidth = 2 * px;
+          c.beginPath();
+          c.arc(g.x, g.y, (12 + 14 * (1 - hot / T8.hot)) * px, 0, 7);
+          c.stroke();
+        }
+        if (jetReady(s2, g)) {
           c.strokeStyle = `rgba(255,210,122,${0.5 + 0.5 * Math.sin(T10 * 4)})`;
           c.lineWidth = 1.5 * px;
           c.beginPath();
-          c.arc(g.x, g.y, 13 * px * 1.3, 0, 7);
+          c.arc(g.x, g.y, 17 * px, 0, 7);
           c.stroke();
         }
       }
-      if (vis < W8) {
-        c.strokeStyle = "rgba(242,166,90,.35)";
-        c.setLineDash([6, 8]);
-        c.lineWidth = px;
-        c.beginPath();
-        c.moveTo(vis, 0);
-        c.lineTo(vis, H8);
-        c.stroke();
-        c.setLineDash([]);
-        c.font = `${12 * px}px ${SANS}`;
-        c.fillStyle = "rgba(242,166,90,.6)";
-        c.textAlign = "left";
-        c.fillText("???", vis + 10, 24);
+      if (!v.passive) {
+        if (RT8.aim >= 0) {
+          const g = G[RT8.aim], a = Math.atan2(inp2.y - g.y, inp2.x - g.x), L = T8.jet;
+          c.setLineDash([6, 6]);
+          c.strokeStyle = "rgba(255,210,122,.85)";
+          c.lineWidth = 1.5 * px;
+          c.beginPath();
+          c.moveTo(g.x - Math.cos(a) * L, g.y - Math.sin(a) * L);
+          c.lineTo(g.x + Math.cos(a) * L, g.y + Math.sin(a) * L);
+          c.stroke();
+          c.setLineDash([]);
+        }
+        if (RT8.hold >= 0) this.gauge(c, s2, px);
+        else if (inp2.inside) {
+          const g = under(s2, inp2.x, inp2.y);
+          if (g) {
+            c.strokeStyle = "rgba(230,238,255,.6)";
+            c.lineWidth = px;
+            c.beginPath();
+            c.arc(g.x, g.y, 24 * px, 0, 7);
+            c.stroke();
+          }
+        }
       }
-      if (RT8.aim >= 0 && !v.passive) {
-        const g = GAL8[RT8.aim];
-        c.setLineDash([6, 6]);
-        c.strokeStyle = "rgba(255,210,122,.85)";
-        c.lineWidth = 1.5 * px;
-        c.beginPath();
-        c.moveTo(g.x - (inp2.x - g.x), g.y - (inp2.y - g.y));
-        c.lineTo(inp2.x, inp2.y);
-        c.stroke();
-        c.setLineDash([]);
+      this.strips(c, s2, px);
+      if (epT > 0) {
+        c.fillStyle = `rgba(220,232,255,${Math.min(0.75, Math.max(0, epT - 1.4) * 0.8)})`;
+        c.fillRect(0, 0, W8, H8);
+        c.globalAlpha = Math.min(1, epT);
+        c.textAlign = "center";
+        c.font = `600 ${34 * px}px ${SANS}`;
+        c.fillStyle = "#eef3ff";
+        c.fillText(X8().phase[e].n, W8 / 2, H8 / 2 - 6 * px);
+        c.font = `${16 * px}px ${SANS}`;
+        c.fillStyle = "#cfd9ee";
+        c.fillText(X8().rule[e], W8 / 2, H8 / 2 + 26 * px);
+        c.globalAlpha = 1;
       }
       c.restore();
-      if (!v.passive && inp2.down && inp2.inside && RT8.aim < 0) {
-        const f = d.pump / pumpMax(s2);
-        c.strokeStyle = "rgba(143,184,255,.85)";
-        c.lineWidth = 3 * px;
-        c.beginPath();
-        c.arc(inp2.x, inp2.y, 18 * px * 1.3, -Math.PI / 2, -Math.PI / 2 + 6.283 * f);
-        c.stroke();
+    },
+    /** Kruh tlaku se zeleným pásmem, budoucí okraj bubliny a co skok zasáhne. */
+    gauge(c, s2, px) {
+      const g = gals(s2)[RT8.hold], d = dawn(s2), a0 = -Math.PI / 2, R3 = 30 * px, full = Math.PI * 2 / T8.pMax, q = quality(RT8.p), good = q === 1, r1 = d.r[g.i] + jumpOf(s2, g.i, q);
+      c.setLineDash([5 * px, 6 * px]);
+      c.strokeStyle = good ? "rgba(142,240,200,.8)" : "rgba(230,238,255,.4)";
+      c.lineWidth = 1.5 * px;
+      c.beginPath();
+      c.arc(g.x, g.y, r1, 0, 7);
+      c.stroke();
+      c.setLineDash([]);
+      c.lineWidth = 6 * px;
+      c.strokeStyle = "rgba(10,14,28,.75)";
+      c.beginPath();
+      c.arc(g.x, g.y, R3, 0, 7);
+      c.stroke();
+      c.strokeStyle = "rgba(142,240,200,.75)";
+      c.beginPath();
+      c.arc(g.x, g.y, R3, a0 + T8.z0 * full, a0 + T8.z1 * full);
+      c.stroke();
+      c.lineWidth = 3 * px;
+      c.strokeStyle = good ? "#eafff6" : RT8.p > T8.z1 ? "#f2a65a" : "#cfe0ff";
+      c.beginPath();
+      c.arc(g.x, g.y, R3, a0, a0 + Math.min(RT8.p, T8.pMax) * full);
+      c.stroke();
+      const t = touches(s2, g.i, r1), txt2 = t.nets ? X8().willMerge(t.nets) : t.dark ? X8().willLight(t.dark) : "";
+      if (txt2) {
+        c.font = `600 ${14 * px}px ${SANS}`;
+        c.textAlign = "center";
+        c.fillStyle = "rgba(0,0,0,.7)";
+        c.fillText(txt2, g.x + px, g.y - R3 - 11 * px);
+        c.fillStyle = "#ffd27a";
+        c.fillText(txt2, g.x, g.y - R3 - 12 * px);
+      }
+    },
+    /** Dole: zásobník záření a proužky hotových epoch (dál svítí a vydělávají). */
+    strips(c, s2, px) {
+      const d = dawn(s2), e = epOf(s2), y = H8 - 22 * px, f = d.pump / pumpMax(s2), w = 190 * px, x0 = 18 * px;
+      c.fillStyle = "rgba(6,9,20,.72)";
+      c.fillRect(x0 - 6 * px, y - 20 * px, w + 12 * px, 34 * px);
+      c.font = `${12 * px}px ${SANS}`;
+      c.textAlign = "left";
+      c.fillStyle = "#b9c6e2";
+      c.fillText(X8().tip.pump, x0, y - 6 * px);
+      c.fillStyle = "rgba(255,255,255,.14)";
+      c.fillRect(x0, y, w, 6 * px);
+      c.fillStyle = d.pump < T8.cost ? "#7d89a6" : "#8fb8ff";
+      c.fillRect(x0, y, w * f, 6 * px);
+      c.fillStyle = "rgba(6,9,20,.9)";
+      for (let k = T8.cost; k < pumpMax(s2); k += T8.cost) c.fillRect(x0 + w * k / pumpMax(s2), y, px, 6 * px);
+      if (RT8.combo > 0) {
+        c.textAlign = "right";
+        c.fillStyle = "#8ef0c8";
+        c.fillText(X8().combo(RT8.combo), x0 + w, y - 6 * px);
+      }
+      for (let k = 0; k < e; k++) {
+        const x = W8 - (18 + (e - k) * 58) * px;
+        c.fillStyle = "rgba(255,255,255,.14)";
+        c.fillRect(x, y, 50 * px, 6 * px);
+        c.fillStyle = `hsl(${220 - k * 34} 80% 76%)`;
+        c.fillRect(x, y, 50 * px * (d.fr[k] || 0), 6 * px);
       }
     },
     tip(c, s2, v) {
     },
     bot(s2, dt, inp2) {
-      RT8.botT -= dt;
+      const d = dawn(s2), G = gals(s2);
       inp2.inside = true;
-      const d = dawn(s2);
-      if (RT8.botT <= 0) {
-        RT8.botT = 1.2;
-        inp2.down = false;
-        const q = QUAS.find((i) => awake(s2, i) && isOn2(s2, i) && d.j[i] === void 0);
-        if (q !== void 0) {
-          fireJet(s2, q, Math.random() < 0.5 ? 0.05 : -0.05);
-          return;
-        }
-        const c = GAL8.filter((g) => visible2(s2, g) && !isOn2(s2, g.i)).sort((a, b) => dens(a.x, a.y) - dens(b.x, b.y) + (a.x - b.x) * 4e-4);
-        if (c.length && Math.random() < 0.5) {
-          ignite(s2, c[0].i, false);
-          return;
-        }
-      }
-      let best = -1, br = 1e9;
-      for (const g of GAL8) if (isOn2(s2, g.i) && d.r[g.i] < br) {
-        br = d.r[g.i];
-        best = g.i;
-      }
-      if (best >= 0 && d.pump > T8.pumpCost) {
-        inp2.x = GAL8[best].x;
-        inp2.y = GAL8[best].y;
+      if (RT8.hold >= 0) {
         inp2.down = true;
-      } else inp2.down = false;
+        if (RT8.p >= RT8.botP) {
+          inp2.down = false;
+          release(s2);
+          RT8.botT = 0.7;
+        }
+        return;
+      }
+      inp2.down = false;
+      RT8.botT -= dt;
+      if (RT8.botT > 0) return;
+      RT8.botT = 0.5;
+      const q = G.find((g) => jetReady(s2, g));
+      if (q) {
+        let ba = 0, bv2 = -1;
+        for (let k = 0; k < 12; k++) {
+          const a = k * Math.PI / 12;
+          let v = 0;
+          for (const h2 of G) if (!isOn2(s2, h2.i)) {
+            const dx = h2.x - q.x, dy = h2.y - q.y;
+            if (Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) < T8.jet && Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) < 46) v++;
+          }
+          for (const cl of EP[epOf(s2)].clouds) if (Math.abs(-(cl.x - q.x) * Math.sin(a) + (cl.y - q.y) * Math.cos(a)) < 60) v += 3;
+          if (v > bv2) {
+            bv2 = v;
+            ba = a;
+          }
+        }
+        fireJet(s2, q.i, ba);
+        return;
+      }
+      if (!d.on.includes("1")) {
+        igniteHand(s2, G[Math.floor(rnd() * G.length)].i);
+        return;
+      }
+      if (d.pump < T8.cost) return;
+      let best = -1, bv = -1;
+      for (const g of G) if (isOn2(s2, g.i)) {
+        const r = d.r[g.i] + jumpOf(s2, g.i, 1), t = touches(s2, g.i, r), room = T8.rMax - d.r[g.i];
+        const v = t.nets * 3 + t.dark * 2 + room / 60 + rnd() * 0.5;
+        if (v > bv) {
+          bv = v;
+          best = g.i;
+        }
+      }
+      const dark = G.filter((g) => !isOn2(s2, g.i));
+      if (dark.length && (bv < 1.5 || rnd() < 0.12)) {
+        igniteHand(s2, dark[Math.floor(rnd() * dark.length)].i);
+        return;
+      }
+      if (best >= 0) {
+        press(s2, best);
+        RT8.botP = 0.87 + (rnd() - 0.5) * 0.3;
+        inp2.down = true;
+      }
     }
   };
 
@@ -8564,6 +9581,10 @@
       const m = GROUPS9[+e.id], x = m.reduce((a, i) => a + NODES9[i].x, 0) / m.length, y = m.reduce((a, i) => a + NODES9[i].y, 0) / m.length;
       ftxt(x, y - 24, X9().chord, "#8ef0c8");
       sparks(x, y, 50, "#8ef0c8", 160);
+    }
+    if (e.type === "akord9") {
+      ftxt(CX9, CY9 + 60, X9().accord(+e.id), "#ffd27a");
+      sparks(CX9, CY9, 60, "#ffd27a", 260);
     }
     if (e.type === "hz9") ftxt(CX9, CY9 - HR9 - 16, X9().hz, "#ffd27a");
   });
@@ -8711,7 +9732,7 @@
       inp2.down = false;
       if (RT9.cd > 0) return;
       const b = beatOf(s2);
-      if (!(b > 0.95 || b < 0.03) && Math.random() > 0.02) return;
+      if (!(b > 0.95 || b < 0.03) && rnd() > 0.02) return;
       let best = null, bv = 0;
       for (let k = 0; k < 24; k++) {
         const a = k / 24 * 6.283;
@@ -9343,7 +10364,7 @@
     const ix = x0 + cw + 30, cww = Math.min(380, w - ix - 20);
     if (cww < 200) return;
     const f = Math.round((s2.prog.fr8 || 0) / 10);
-    stageCard(c, s2, X, st, P2.n, [[S5.where, P2.where], [S5.frac, `${f} %`], [S5.z, `\u2248 ${(20 - 14 * f / 100).toFixed(1).replace(".", ",")}`], [S5.ign, String(s2.prog.ig8 || 0)], [S5.phot, `${num(photRate(s2))}/s`], [S5.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cww, S5.stage);
+    stageCard(c, s2, X, st, P2.n, [[S5.where, P2.where], [S5.frac, `${f} %`], [S5.z, `\u2248 ${zOf(s2).toFixed(1).replace(".", ",")}`], [S5.ign, String(s2.prog.ig8 || 0)], [S5.phot, `${num(photRate(s2))}/s`], [S5.real, P2.real]], P2.t, ix, Math.max(40, hh / 2 - 170), cww, S5.stage);
     c.textBaseline = "alphabetic";
   }
   function echoCut(c, s2, T10, w, hh, X) {
@@ -10287,7 +11308,7 @@
         btn(col, ENDS.onward, () => {
           const c2 = open("end");
           c2.innerHTML = `<h2>${ENDS.endlessT}</h2><p class="on">${ENDS.beyond}</p><p class="on dim">${ENDS.endless}</p>`;
-          btn(c2, "OK", close);
+          btn(c2, "Pokra\u010Dovat", close);
         });
         return;
       }
@@ -10601,7 +11622,7 @@
   var listKey = "";
   function updateUI() {
     const C = chOf(s), X = tx(s.ch), P2 = power(s);
-    const kk = K2(P2);
+    const kk = K(P2);
     $("kval").textContent = kk < 0 ? UI.kBelow : `K ${fixed(kk, 2)}`;
     $("kpow").innerHTML = sx(si(P2, "W"));
     const ti = KTYPES.findIndex((t) => P2 < t.w), nt = KTYPES[ti];
@@ -10665,7 +11686,7 @@
     const X = tx(s.ch);
     if (s.ch === 1) {
       const li = layerIdx(s);
-      return `<div class="ind"><span>Hloubka \u0159ezu</span><b>${X.layer[li]}</b><small>V\xFDnos rudy: ${count(oreMult(s))}\xD7 v\xEDc ne\u017E na za\u010D\xE1tku</small></div>`;
+      return `<div class="ind"><span>Hloubka \u0159ezu</span><b>${X.layer[li]}</b><small>V\xFDnos rudy: \xD7${count(oreMult(s))} proti za\u010D\xE1tku</small></div>`;
     }
     if (s.ch === 2) {
       const cv = coverage(s);
@@ -10681,22 +11702,22 @@
     }
     if (s.ch === 8) {
       const f = Math.round((s.prog.fr8 || 0) / 10);
-      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${f} %</b><div class="bar"><b style="width:${Math.max(0.5, f)}%"></b></div><small>Rud\xFD posuv z \u2248 ${(20 - 14 * f / 100).toFixed(1).replace(".", ",")} \xB7 za\u017Eehnut\xE9 galaxie ${s.prog.ig8 || 0} \xB7 ${s.prog.perc8 ? "perkolace \u2713" : "nejdel\u0161\xED kask\xE1da " + RT8.best}</small></div>`;
+      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${f} %</b><div class="bar"><b style="width:${Math.max(0.5, f)}%"></b></div><small>Rud\xFD posuv z \u2248 ${zOf(s).toFixed(1).replace(".", ",")} \xB7 za\u017Eehnut\xE9 galaxie ${s.prog.ig8 || 0} \xB7 ${s.prog.perc8 ? "perkolace \u2713" : "nejv\u011Bt\u0161\xED spojen\xE1 s\xED\u0165 " + (RT8.size.length ? Math.max(1, ...RT8.size) : 0)}</small></div>`;
     }
     if (s.ch === 9) {
       const a = answered(s), all = NODES9.length;
-      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${a} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, a / all * 100)}%"></b></div><small>Ozvan\xE1 souhv\u011Bzd\xED ${chordsDone(s)} z 5 \xB7 cel\xFD horizont ${s.ans.hz || 0}\xD7</small></div>`;
+      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${a} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, a / all * 100)}%"></b></div><small>Souhv\u011Bzd\xED v souzvuku ${chordsDone(s)} z 5 \xB7 cel\xFD horizont ${s.ans.hz || 0}\xD7</small></div>`;
     }
     if (s.ch === 7) {
       const j = litWalls(s), all = LIVE.length;
-      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, j / all * 100)}%"></b></div><small>Zm\u011B\u0159en\xE9 galaxie ${num(galCount(s))} \xB7 pr\xE1zdnoty ${mappedVoids(s)} z ${VOIDS.length} \xB7 objevy ${rareFound(s)} z 8</small></div>`;
+      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, j / all * 100)}%"></b></div><small>Zm\u011B\u0159en\xE9 galaxie ${num(galCount(s))} \xB7 pr\xE1zdnoty ${mappedVoids(s)} z ${VOIDS.length} \xB7 objevy ${rareFound(s)} z 8 \xB7 spojnice ${s.foam.l}</small></div>`;
     }
     if (s.ch === 5) {
       const j = tapped(s), all = SATS.length;
       return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, j / all * 100)}%"></b></div><small>Pohlcen\xE9 ${joined(s)} \xB7 v proudech ${num(s.prog.S5 || 0)} M\u2609 \xB7 zachycen\xE9 sv\u011Btlo ${pct(cap5(s))}</small></div>`;
     }
     const so = starsOn(s).v;
-    return `<div class="ind"><span>${X.indicator}</span><b class="mono">${count(so)} z 100 G</b><div class="bar"><b style="width:${Math.max(0.5, (Math.log10(Math.max(so, 1)) - 4) / 7 * 100)}%"></b></div><small>Kolonie: ${colCount(s)} \xB7 zachycen\xED sv\u011Btla ${pct(capture(s))}</small></div>`;
+    return `<div class="ind"><span>${X.indicator}</span><b class="mono">${count(so)} ze 100 G</b><div class="bar"><b style="width:${Math.max(0.5, (Math.log10(Math.max(so, 1)) - 4) / 7 * 100)}%"></b></div><small>Kolonie: ${colCount(s)} \xB7 zachycen\xE9 sv\u011Btlo ${pct(capture(s))}${s.prog.cb4 ? ` \xB7 rekordn\xED vlna ${s.prog.cb4}` : ""}</small></div>`;
   }
   function statRows() {
     const C = chOf(s), rows2 = [[UI.power, si(power(s), "W")]];
@@ -10757,8 +11778,8 @@
     if (d.kind === "gen" && s.ch === 1) return `+${si(genW(s, id), "W")} ${UI.perPiece}${ms}`;
     if (d.kind === "gen") return `+${mass(prodRate(s, id) * plasmaMult(s))}/s ${UI.perPiece}${ms}`;
     if (d.kind === "data") return `+${si(d.d * mile(n(s, id)) * chOf(s).dataMult(s), "B")}/s ${UI.perPiece}${ms}`;
-    if (d.kind === "swarm") return `+${si(L_ALDRA * colArea(s) * salvo(s), "W")} za salvu ${count(salvo(s))}`;
-    if (d.kind === "unit") return `${count(n(s, id))} pracuje`;
+    if (d.kind === "swarm") return `+${si(L_ALDRA * colArea(s) * salvo(s), "W")} za salvu (${count(salvo(s))} ks)`;
+    if (d.kind === "unit") return `V provozu: ${count(n(s, id))}`;
     return find("b", id)?.d || "";
   }
   function buildList() {
@@ -10946,7 +11967,7 @@
           tl.appendChild(h("div", "st next", `<i>${i + 1}</i><b>???</b><small>${UI.stageHidden}</small>`));
           continue;
         }
-        tl.appendChild(h("div", "st " + st, sx(`<i>${st === "done" ? "\u2713" : i + 1}</i><b>${X.stages[i]}</b><small class="mono">${UI.goal}: ${si(g, "W")} \xB7 ${K2(g) < 0 ? UI.kBelow : "K " + fixed(K2(g), 2)}</small>${ex}${st === "now" ? `<div class="bar"><b id="tlBar"></b></div>` : ""}`)));
+        tl.appendChild(h("div", "st " + st, sx(`<i>${st === "done" ? "\u2713" : i + 1}</i><b>${X.stages[i]}</b><small class="mono">${UI.goal}: ${si(g, "W")} \xB7 ${K(g) < 0 ? UI.kBelow : "K " + fixed(K(g), 2)}</small>${ex}${st === "now" ? `<div class="bar"><b id="tlBar"></b></div>` : ""}`)));
       }
       box2.appendChild(tl);
     }
@@ -11081,7 +12102,7 @@
   function showK() {
     const P2 = power(s);
     const items = KTYPES.filter((t) => t.ch <= s.ch).map((t) => `<li${P2 >= t.w ? ' class="ok"' : ""}>${UI.types[t.k]}</li>`).join("");
-    modal(UI.ktitle, `<p>${UI.kbody}</p><p class="mono big">K ${fixed(K2(P2), 2)} \xB7 ${si(P2, "W")}</p><ul class="kt">${items}</ul><p class="dim">${UI.kmore}</p>`, false);
+    modal(UI.ktitle, `<p>${UI.kbody}</p><p class="mono big">K ${fixed(K(P2), 2)} \xB7 ${si(P2, "W")}</p><ul class="kt">${items}</ul><p class="dim">${UI.kmore}</p>`, false);
   }
   function showSettings() {
     modal(UI.settings, `

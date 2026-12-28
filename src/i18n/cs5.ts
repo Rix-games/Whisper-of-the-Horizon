@@ -25,8 +25,8 @@ export const CS5 = {
     { n: "Celá skupina", where: "Místní skupina", real: "miliardy let", t: "Svítíš jako celá Místní skupina. Zbývá spojit Andromedu s Mléčnou dráhou." },
   ],
   hint: [
-    "Galaxie se zeleným kroužkem je v pericentru: drž na ní myš a sklízej proud hvězd. Mimo pericentrum ji táhni a změň jí dráhu: blíž ke středu dá víc hvězd, příliš blízko splyne.",
-    "Relé sklízejí sama na největších galaxiích. Ty sklízej ostatní a vzdálené dráhy stahuj prakem blíž.",
+    "Galaxie se zeleným kroužkem je v pericentru: drž na ní myš a sklízej proud hvězd. Když ji držíš přesně při průletu nejbližším bodem, slapová vlna na minutu zesílí všechny proudy. Mimo pericentrum ji táhni a změň jí dráhu: blíž ke středu dá víc hvězd, příliš blízko splyne.",
+    "Relé sklízejí sama na největších galaxiích. Slapové vlny jsou na tobě: chytej galaxie při průletu nejbližším bodem, tři za sebou zesílí proudy 2,2×.",
   ],
   sat: {
     sgr: "Trpasličí galaxie ve Střelci", dra: "Trpasličí galaxie v Drakovi", umi: "Trpasličí galaxie v Malé medvědici", scl: "Trpasličí galaxie v Sochaři",

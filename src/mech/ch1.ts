@@ -21,7 +21,7 @@ const CX = 760, CY = 470, RA = 270;
 const PX = CX - RA * 1.72, PY = CY + RA * 0.62;
 const VIS_DRONES = 60;
 
-interface Vein { pts: number[][]; cut: number[]; cs: number[]; claim: any[]; fade: number; dead: number; val: number; rich: boolean; ph: number; }
+interface Vein { near?: boolean; pts: number[][]; cut: number[]; cs: number[]; claim: any[]; fade: number; dead: number; val: number; rich: boolean; ph: number; }
 interface Chunk { x: number; y: number; vx: number; vy: number; t: number; val: number; s: number; r: number; rich: boolean; done?: boolean; }
 interface Drone { x: number; y: number; ph: number; ang: number; tgt: { v: Vein; i: number } | null; prog: number; aim: number[] | null; cutting?: boolean; }
 
@@ -70,13 +70,14 @@ export const kamen: Mech & any = {
       st.chain++; v.cs[i] = st.id; val *= handMult(s) * (1 + Math.min(st.chain, 30) * 0.05);
       if (v.cut.every((x) => x) && v.cs.every((x) => x === st.id)) {
         st.full++; s.stats.full++;
+        if (st.full >= 6) this.heat = Math.max(0, this.heat - 0.15);   // dlouhý řetěz žil laser chladí, tah může pokračovat
         if (st.full > s.best.chainHand) s.best.chainHand = st.full;
         const bonus = v.val * oreMult(s) * handMult(s) * v.cut.length * (st.full > 1 ? 1 + 0.5 * Math.min(st.full - 1, 6) : 1);
         this.spawnChunks(mx, my, bonus, 4, true);
         ftxt(mx, my - 16, st.full > 1 ? `Řetěz ${st.full} žil!` : "Celá žíla ×2", "#ffd27a");
         this.flash = 0.3; sparks(mx, my, 24, "#ffe2a8", 220);
       }
-    } else val *= T1.drone * k;
+    } else val *= T1.drone * handMult(s) * k;
     this.spawnChunks(mx, my, val, 2, v.rich);
     sparks(mx, my, src === "hand" ? 10 : 4, v.rich ? "#9ff3ff" : "#ffb766", 140);
   },
@@ -129,12 +130,14 @@ export const kamen: Mech & any = {
     if (this.drones.length > want) this.drones.length = want;
     const k = nd > VIS_DRONES ? nd / VIS_DRONES : 1;
     const sp = 90 * Math.pow(1.3, lv(s, "dspeed"));
+    const busy = !!(laser && this.stroke);
+    if (busy) for (const v of this.veins) v.near = v.cs.some((x) => x === this.stroke!.id) || v.pts.some((p) => { const q = this.wp(p); return Math.hypot(q[0] - M.x, q[1] - M.y) < 60; });
     for (const d of this.drones) {
       if (d.tgt) { const { v, i } = d.tgt; if (!this.veins.includes(v) || v.cut[i]) { v.claim[i] = null; d.tgt = null; d.prog = 0; } }
       if (!d.tgt) {
         let best = null, bd = 1e9;
         for (const v of this.veins) {
-          if (v.fade < 1) continue;
+          if (v.fade < 1 || (busy && v.near)) continue;   // žílu, kterou řeže hráč, drony nechají jemu
           for (let i = 0; i < v.cut.length; i++) {
             if (v.cut[i] || v.claim[i]) continue;
             const a = this.wp(v.pts[i]), b = this.wp(v.pts[i + 1]), dd = Math.hypot((a[0] + b[0]) / 2 - d.x, (a[1] + b[1]) / 2 - d.y);

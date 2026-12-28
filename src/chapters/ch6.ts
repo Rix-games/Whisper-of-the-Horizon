@@ -13,7 +13,8 @@ import { WNODES, WEDGES, WV, WMIG1 } from "../core/web6";
 
 /** Ladicí konstanty Kap. 6. */
 export const T6 = {
-  goals: [3, 15, 80, 400, 2000, 8000],   // cíle stadií jako násobek výkonu na startu (≈ 5·10³⁷ W → 5·10⁴¹ W, K 3,17 → 3,56)
+  chain: 0.15, chainT: 60,    // trasa přes 3 a víc nových kup: +15 % výkonu a Vláken za každou další, 60 s po doletu
+  goals: [3, 15, 80, 400, 1900, 5200],   // cíle stadií jako násobek výkonu na startu (≈ 5·10³⁷ W → 5·10⁴¹ W, K 3,17 → 3,56)
   w: [0.25, 0.8, 1.15, 3, 9],           // světlo kupy podle oblasti (stadia), násobek výkonu na startu
   ga: 3,                                 // Velký atraktor svítí 3× víc než ostatní kupy své oblasti
   small: 0.35,                            // menší kupy a skupiny uprostřed vláken (uzly 36+) svítí méně
@@ -135,6 +136,9 @@ export function flightTime(s: State, p: number[]) {
   }
   return Math.max(1.5, t);
 }
+/** Dlouhá ruční trasa: kolik nových kup nad dvě připojí najednou. Celá síť pak na chvíli zesílí. */
+export const chain6 = (s: State, p: number[]) => Math.max(0, gainOf(s, p).nn - 2);
+export const flowK6 = (s: State) => 1 + ((s.prog.ft6 || 0) > s.t ? s.prog.fl6 || 0 : 0);
 export type Check = "ok" | "known" | "range" | "cost" | "busy" | "hidden";
 export function check(s: State, p: number[], auto = false): Check {
   if (p.length < 2) return "known";
@@ -151,6 +155,7 @@ export function launch(s: State, p: number[], auto = false) {
   s.res.fil -= routeCost(s, p);
   web(s).ex.push({ p: p.slice(), t: 0, d: flightTime(s, p), a: auto ? 1 : undefined });
   s.prog.ex6 = (s.prog.ex6 || 0) + 1;
+  if (!auto) { const c = chain6(s, p); if (c > 0) { s.prog.fl6 = Math.max(flowK6(s) - 1, T6.chain * c); s.prog.ft6 = s.t + flightTime(s, p) + T6.chainT; emit("flow6", String(p[p.length - 1]), s.prog.fl6); } }
   emit("ex6", String(p[p.length - 1]), auto);
   return true;
 }
@@ -201,11 +206,11 @@ export function power6(s: State) {
   if (did(s, "wall")) m *= 1.3;
   m *= Math.pow(T6.ring, s.prog.rg6 || 0);
   m *= Math.pow(1.5, (s.prog.endA ? 1 : 0) + (s.prog.endB ? 1 : 0));   // paměť viděných konců
-  return P0 * (1 + sum * m);
+  return P0 * (1 + sum * m) * flowK6(s);
 }
 export function gasRate(s: State) {
   let L = 0; for (const e of EDGES) if (edgeOn(s, e.i)) L += e.len * e.th;
-  let r = (L + 60) * T6.gas * Math.pow(1.25, n(s, "gas6"));
+  let r = (L + 60) * flowK6(s) * T6.gas * Math.pow(1.25, n(s, "gas6"));
   if (has(s, "whim6")) r *= 2;
   if (did(s, "void6")) r *= 1.5;
   if (did(s, "mag6")) r *= 1.5;
@@ -237,7 +242,7 @@ export const RESEARCH6: RDef[] = [
   Rr({ id: "lens6", cost: 8e19, req: ST(2) }),                                           // slabé kupy ×1,6
   Rr({ id: "flow6r", cost: 2e20, req: (s) => s.stage >= 2 && n(s, "weave6") >= 1 }),    // tok: po proudu rychleji, kupy po proudu ×1,25
   Rr({ id: "bao6", cost: 4e20, req: ST(3) }),                                            // dosah ×1,5
-  Rr({ id: "loops6r", cost: 1.5e20, req: (s) => s.stage >= 2 && web(s).loops >= 1 }),      // uzávěry smyček
+  Rr({ id: "loops6r", cost: 1.5e20, req: (s) => s.stage >= 2 && (web(s).loops >= 1 || n(s, "weave6") >= 2) }),      // uzávěry smyček
   Rr({ id: "saves6r", cost: 2.5e20, req: (s) => s.stage >= 2 && has(s, "red6") }),       // záchranné výpravy
   Rr({ id: "zone6", cost: 3e20, req: (s) => did(s, "zone") }),                         // Velký atraktor
   Rr({ id: "cmb6", cost: 3e21, req: (s) => s.stage >= 6 && did(s, "dip"), final: true }),
@@ -252,7 +257,7 @@ export const MISSIONS6: MDef[] = [
   M({ id: "mag6", cost: 1.2e42, dur: 140, at: [560, 470], req: (s) => s.stage >= 2 && s.stT > 150 }),     // Vlákna ×1,5
   M({ id: "zone", cost: 2e42, dur: 150, at: [1020, 300], req: ST(3) }),                                 // odemkne výzkum Zóna zastínění
   M({ id: "shap", cost: 1e43, dur: 160, at: [1520, 470], req: ST(4) }),                                 // výkon ×1,5
-  M({ id: "wall", cost: 8e43, dur: 150, at: [760, 930], req: (s) => s.stage >= 5 && s.stT > 240 }),     // výkon ×1,3
+  M({ id: "wall", cost: 8e43, dur: 150, at: [760, 930], req: (s) => s.stage >= 5 && s.stT > 60 }),     // výkon ×1,3
   M({ id: "dip", cost: 5e43, dur: 160, at: [800, 130], req: ST(5) }),                                 // data ×2, rozjede finále
 ];
 const J = (id: string, when: (s: State) => boolean, kind?: "fact"): JDef => ({ id, ch: 6, when, kind });

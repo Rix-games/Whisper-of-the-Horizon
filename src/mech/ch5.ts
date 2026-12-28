@@ -2,7 +2,7 @@
 import { Mech, Input, View, ftxt, sparks, MONO } from "./fx";
 import { rnd } from "../core/rng";
 import { on } from "../core/bus";
-import { SATS, SMAP, SatDef, sat, live, orbit, qOf, inPeri, tid, rip, setE, eMax, T5, RT5, joined, cap5, absorbedM } from "../chapters/ch5";
+import { SATS, SMAP, SatDef, sat, live, orbit, qOf, inPeri, tid, rip, setE, eMax, T5, RT5, joined, cap5, absorbedM, tideN, tideK } from "../chapters/ch5";
 import { GIMG } from "../core/galaxy";
 import { img } from "../ui/img";
 import { count, num } from "../core/format";
@@ -32,7 +32,7 @@ on((e) => {   // pohlcení a splynutí – efekt na místě galaxie
     skupina.shake = 0.7;
   } else {
     const p = spos(lastS, d);
-    ftxt(p[0], p[1] - 18, `Pohlcena: ${t}`, "#ffd27a"); sparks(p[0], p[1], 30, "#ffe2b0", 160);
+    ftxt(p[0], p[1] - 18, `Pohlceno: ${t}`, "#ffd27a"); sparks(p[0], p[1], 30, "#ffe2b0", 160);
   }
 });
 
@@ -90,7 +90,7 @@ export const skupina: Mech & any = {
         const r = orbit(d, o.e, o.M).r, pr = RT5.prevR[d.id] ?? r, dr = r - pr;
         if ((RT5.prevDr[d.id] ?? 0) < 0 && dr >= 0 && live(s, d)) {   // průlet nejbližším bodem s rukou na galaxii
           const g = rip(s, d, T5.peri * tid(q)), p = spos(s, d);
-          if (g > 0) { ftxt(p[0], p[1] - 24, `Pericentrum +${num(g)} M☉`, "#8ef0c8"); sparks(p[0], p[1], 22, "#e8fff6", 180); }
+          if (g > 0) { s.prog.tb5 = Math.min(T5.tideMax, tideN(s) + 1); s.prog.tt5 = s.t + T5.tideT; ftxt(p[0], p[1] - 24, `Slapová vlna: +${num(g)} M☉, proudy ×${tideK(s).toFixed(1).replace(".", ",")}`, "#8ef0c8"); sparks(p[0], p[1], 22, "#e8fff6", 180); }
         }
       } else if (M.down && !inPeri(s, d)) this.gmode = "wait";
     } else if (d && this.gmode === "wait" && inPeri(s, d)) this.gmode = "harvest";

@@ -1,8 +1,9 @@
-// Kapitola 4 – Galaxie: svazek tlačí světelné plachty, kolonie se šíří, sondy a majáky.
+// Kapitola 4 – Galaxie: svazek nabíjí hvězdy, puštění zažehne vlnu osídlení, která skáče po nabitých sousedech; sondy a majáky.
 import { Mech, Input, View, ftxt, sparks, MONO } from "./fx";
 import { rnd, mulberry, angDiff } from "../core/rng";
-import { power } from "../core/engine";
-import { isOn, setOn, spreadMult, needOf, inZone, zoneR, maturity, T4 } from "../chapters/ch4";
+import { power, gain } from "../core/engine";
+import { tx } from "../i18n";
+import { isOn, setOn, spreadMult, needOf, inZone, zoneR, maturity, matureT, sailPassive, T4 } from "../chapters/ch4";
 import { galaxyNodes, GNode, GIMG } from "../core/galaxy";
 import { img } from "../ui/img";
 import { count } from "../core/format";
@@ -16,8 +17,8 @@ const need = (n: GNode) => needOf(n.stars);
 let tex: HTMLCanvasElement | null = null, lit: HTMLCanvasElement | null = null, litKey = "";
 
 export const galaxie: Mech & any = {
-  threads: [] as any[], trails: [] as any[], beacons: [] as any[], beamOn: null as any, sweep: 0, hover: null as GNode | null, coreT: 0,
-  reset() { this.threads = []; this.trails = []; this.beacons = []; this.beamOn = null; this.sweep = 0; },
+  threads: [] as any[], trails: [] as any[], beacons: [] as any[], beamOn: null as any, hover: null as GNode | null, coreT: 0, waves: [] as any[], rings: [] as any[], pre: { t: 0, i: -1, c: 0, links: [] as number[][] },
+  reset() { this.threads = []; this.trails = []; this.beacons = []; this.beamOn = null; this.waves = []; this.rings = []; this.bt = null; this.chT = 0; },
   reachPx(s: State) { return RG * (T4.reach[0] + T4.reach[1] * lv(s, "reach")); },
   nearestOn(s: State, x: number, y: number) {
     let best: GNode | null = null, bd = 1e9;
@@ -26,8 +27,7 @@ export const galaxie: Mech & any = {
   },
   found(s: State, n: GNode, how: string) {
     setOn(s, n.i);
-    if (how === "beam") this.sweep++;
-    const p = gsp(n); sparks(p[0], p[1], how === "beam" ? 10 : 4, "#ffe2b0", 60);
+    const p = gsp(n); sparks(p[0], p[1], how === "wave" ? 12 : 4, "#ffe2b0", 60);
   },
   beam(s: State, o: GNode, ang: number, len: number, pw: number, dt: number, how: string) {
     const op = gsp(o), half = 0.11;
@@ -36,16 +36,53 @@ export const galaxie: Mech & any = {
       const p = gsp(n), dx = p[0] - op[0], dy = p[1] - op[1], d = Math.hypot(dx, dy);
       if (d > len || d < 1) continue;
       if (Math.abs(angDiff(Math.atan2(dy, dx), ang)) > half + 6 / d) continue;
-      s.prog[n.i] = (s.prog[n.i] || 0) + (dt * pw * (1 - (0.5 * d) / len)) / need(n);
+      s.prog[n.i] = Math.max(s.prog[n.i] || 0, Math.min(T4.charge, (s.prog[n.i] || 0) + (dt * pw * (1 - (0.5 * d) / len)) / need(n)));
       (n as any).heat = 1;
-      if (s.prog[n.i] >= 1) this.found(s, n, how);
     }
   },
-  down() { this.sweep = 0; },
-  up(s: State, M: Input) {
-    if (this.sweep > 1) { ftxt(M.x, M.y - 18, `Osídleno ${this.sweep} soustav`, "#ffd27a"); s.stats.sweeps++; }
-    this.sweep = 0;
+  waveR(s: State) { return RG * (T4.waveR[0] + T4.waveR[1] * lv(s, "reach")); },
+  /** Nabitá hvězda u kurzoru, kterou puštění zažehne. */
+  charged(s: State, x: number, y: number, r = 34) { let b: GNode | null = null, bd = r; for (const n of galaxyNodes()) if (!isOn(s, n.i) && (s.prog[n.i] || 0) >= T4.charge - 0.03 && inZone(s, n.i)) { const p = gsp(n), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = n; } } return b; },
+  /** Předpověď vlny ze hvězdy i: kolik soustav osídlí a kudy poběží. */
+  predict(s: State, i: number, lim = T4.waveMax, dec = 1) {
+    const N = galaxyNodes(), R2 = this.waveR(s) ** 2, add: Record<number, number> = {}, q = [i], got = new Set([i]), links: number[][] = [];
+    for (let k = 0; k < q.length; k++) { const p = gsp(N[q[k]]), imp = Math.min(T4.impMax, T4.imp * (1 + T4.impUp * (k + 1))) * dec;
+      for (const m of N) { if (got.has(m.i) || isOn(s, m.i) || got.size >= lim) continue; const o = gsp(m); if ((o[0] - p[0]) ** 2 + ((o[1] - p[1]) / TILT) ** 2 > R2 || !inZone(s, m.i)) continue; add[m.i] = (add[m.i] || 0) + imp; if ((s.prog[m.i] || 0) + add[m.i] >= 1) { got.add(m.i); q.push(m.i); links.push([q[k], m.i]); } } }
+    return { c: got.size, links };
   },
+  /** Zažehne vlnu osídlení. Fronta se přehrává po 0,1 s, ať je vlna vidět. */
+  ignite(s: State, n: GNode, hand: boolean) { this.waves.push({ q: [{ n, t: 0 }], got: new Set([n.i]), c: 0, list: [] as number[], hand, lim: hand ? T4.waveMax : 6, dec: hand ? 1 : 0.6, x: 0, y: 0 }); },
+  stepWaves(s: State, dt: number) {
+    const N = galaxyNodes(), R = this.waveR(s);
+    for (const w of this.waves) {
+      for (const e of w.q) e.t -= dt;
+      while (w.q.length && w.q[0].t <= 0) {
+        const n = w.q.shift().n; if (isOn(s, n.i)) continue;
+        this.found(s, n, "wave"); w.c++; w.list.push(n.i);
+        const p = gsp(n), imp = Math.min(T4.impMax, T4.imp * (1 + T4.impUp * w.c)) * w.dec; w.x = p[0]; w.y = p[1];
+        this.rings.push({ x: p[0], y: p[1], t: 0, r: R });
+        for (const m of N) {
+          if (isOn(s, m.i) || w.got.has(m.i) || !inZone(s, m.i)) continue;
+          const o = gsp(m); if (Math.hypot(o[0] - p[0], (o[1] - p[1]) / TILT) > R) continue;
+          const v = (s.prog[m.i] || 0) + imp; (m as any).heat = 1;
+          if (v >= 1 && w.got.size < w.lim) { w.got.add(m.i); w.q.push({ n: m, t: 0.1 + 0.05 * rnd() }); this.trails.push({ ax: p[0], ay: p[1], bx: o[0], by: o[1], t: 0 }); }
+          s.prog[m.i] = Math.min(T4.charge, v);
+        }
+        w.q.sort((a: any, b: any) => a.t - b.t);
+      }
+      if (!w.q.length) {
+        w.done = true;
+        const ripe = Math.min(T4.ripeMax, T4.ripe * (w.c - 1)); if (ripe > 0) for (const i of w.list) if (s.prog["t" + i] != null) s.prog["t" + i] -= (ripe / 0.9) * matureT(s);
+        const z = T4.waveS * sailPassive(s) * Math.pow(w.c, T4.waveP) * (w.hand ? 1 : 0.5); gain(s, "sails", z);
+        if (w.hand) { if (w.c > 2) s.stats.sweeps++; const rec = w.c > (s.prog.cb4 || 0) && w.c > 4; s.prog.cb4 = Math.max(s.prog.cb4 || 0, w.c); ftxt(w.x, w.y - 22, (tx(4) as any).wave(w.c, count(z), rec ? Math.round(T4.rec * w.c * 100) : 0), w.c >= 15 ? "#ffd27a" : w.c >= 5 ? "#8ef0c8" : "#cfe0ff"); if (w.c >= 10) for (const i of w.list) { const p = gsp(N[i]); sparks(p[0], p[1], 5, "#ffd27a", 120); } }
+      }
+    }
+    this.waves = this.waves.filter((w: any) => !w.done);
+    for (const r of this.rings) r.t += dt * 1.8;
+    this.rings = this.rings.filter((r: any) => r.t < 1);
+  },
+  down() { /* svazek běží v update */ },
+  up(s: State, M: Input) { const n = this.charged(s, M.x, M.y); if (n) this.ignite(s, n, true); },
   update(s: State, dt: number, M: Input) {
     const N = galaxyNodes(), P = power(s);
     for (const n of N) (n as any).heat = Math.max(0, ((n as any).heat || 0) - dt * 2);
@@ -59,6 +96,7 @@ export const galaxie: Mech & any = {
       this.beamOn = { o, ang, len, weak: !ok };
       this.beam(s, o, ang, len, pl * (ok ? 1 : 0.15), dt, "beam");
     }
+    this.stepWaves(s, dt);
     // přirozené šíření a sondy
     const pr = lv(s, "probe"), spreadR = RG * (0.1 + 0.03 * pr);
     const chance = (0.01 + 0.01 * lv(s, "spread")) * (1 + T4.probe[0] * pr) * spreadMult(s);
@@ -91,6 +129,9 @@ export const galaxie: Mech & any = {
       if (!b.n || !isOn(s, b.n.i)) { const on = N.filter((n) => isOn(s, n.i)); b.n = on[(rnd() * on.length) | 0]; b.base = rnd() * 6.28; b.t = 0; }
       b.t += dt; b.ang = b.base + Math.sin(b.t * 0.35) * 1.1;
       this.beam(s, b.n, b.ang, this.reachPx(s) * 0.85, T4.beacon * (1 + 0.2 * lv(s, "power")) * Math.sqrt(kb), dt, "auto");
+      // jednou za 8 s maják zažehne nabitou hvězdu ve svém dosahu (krátká vlna)
+      b.ig = (b.ig || 0) + dt * Math.sqrt(kb);
+      if (b.ig > 8) { const p = gsp(b.n), L = this.reachPx(s) * 0.85, n = this.charged(s, p[0] + Math.cos(b.ang) * L * 0.6, p[1] + Math.sin(b.ang) * L * 0.6, L * 0.6); if (n) { b.ig = 0; this.ignite(s, n, false); } }
       if (b.t > 14) b.n = null;
     }
     for (const t of this.trails) t.t += dt;
@@ -100,23 +141,23 @@ export const galaxie: Mech & any = {
     for (const n of N) { const p = gsp(n); if (Math.hypot(M.x - p[0], M.y - p[1]) < 12) { this.hover = n; break; } }
   },
   bot(s: State, dt: number, M: Input) {
-    if (s.res.energy < power(s) * 4) { if (M.down) { M.down = false; this.up(s, M); } return; }
-    if (!this.botT || this.botT.done || isOn(s, this.botT.n.i)) {
-      // nejlepší dostupná soustava: hvězdy / náročnost
-      let best = null, bv = 0;
-      const reach = this.reachPx(s);
-      for (const n of galaxyNodes()) {
-        if (isOn(s, n.i) || !inZone(s, n.i)) continue;
-        const o = this.nearestOn(s, gsp(n)[0], gsp(n)[1]), d = Math.hypot(gsp(n)[0] - gsp(o)[0], gsp(n)[1] - gsp(o)[1]);
-        if (d > reach) continue;
-        const v = n.stars / need(n);
-        if (v > bv) { bv = v; best = n; }
+    const N = galaxyNodes(), off = () => { if (M.down) { M.down = false; this.up(s, M); } };
+    if (s.res.energy < power(s) * 4) { off(); return; }
+    const reach = this.reachPx(s); this.chT = (this.chT || 0) + dt;
+    const near = (n: GNode) => { const p = gsp(n), o = gsp(this.nearestOn(s, p[0], p[1])); return { p, o, d: Math.hypot(p[0] - o[0], p[1] - o[1]) }; };
+    if (!this.bt || isOn(s, this.bt.i) || (s.prog[this.bt.i] || 0) >= T4.charge - 0.01) {
+      const full = N.filter((n) => !isOn(s, n.i) && (s.prog[n.i] || 0) >= T4.charge - 0.03 && inZone(s, n.i));
+      if (this.chT > 10 && full.length) {   // dost nabito: zažehni tam, kde vlna poběží nejdál
+        let b = full[0], bc = 0; for (const n of full) { const c = this.predict(s, n.i).c; if (c > bc) { bc = c; b = n; } }
+        if (bc >= 14 || this.chT > 28) { const p = gsp(b); M.x = p[0]; M.y = p[1]; M.down = true; off(); this.chT = 0; this.bt = null; return; }
       }
-      this.botT = best ? { n: best } : null;
+      let best: GNode | null = null, bv = 0; const an = this.an ? gsp(this.an) : null;
+      for (const n of N) { if (isOn(s, n.i) || !inZone(s, n.i) || (s.prog[n.i] || 0) >= T4.charge - 0.03) continue; const q = near(n); if (q.d > reach - 16) continue; const v = (n.stars / need(n)) / (1 + (an ? Math.hypot(an[0] - q.p[0], an[1] - q.p[1]) / 60 : 0)); if (v > bv) { bv = v; best = n; } }
+      if (!best) { if (full.length) this.chT = 99; else off(); this.bt = null; return; }
+      if (this.chT < dt * 2 || !this.an) this.an = best;
+      this.bt = best;
     }
-    if (!this.botT) { if (M.down) { M.down = false; this.up(s, M); } return; }
-    const p = gsp(this.botT.n); M.px = M.x; M.py = M.y; M.x = p[0] + 3; M.y = p[1] + 3;
-    if (!M.down) { M.down = true; this.down(s, M); }
+    const q = near(this.bt), k = (q.d + 15) / Math.max(1, q.d); M.px = M.x; M.py = M.y; M.x = q.o[0] + (q.p[0] - q.o[0]) * k; M.y = q.o[1] + (q.p[1] - q.o[1]) * k; M.down = true;
   },
   cursor() { return "crosshair"; },
 
@@ -185,6 +226,7 @@ export const galaxie: Mech & any = {
       if (z) { const g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], rad * 3.2); g.addColorStop(0, `rgba(200,215,255,${0.25 + 0.3 * h})`); g.addColorStop(1, "rgba(200,215,255,0)"); c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1], rad * 3.2, 0, 7); c.fill(); }
       c.fillStyle = `rgba(230,236,255,${tw + 0.4 * h})`; c.beginPath(); c.arc(p[0], p[1], rad, 0, 7); c.fill();
       const pg = s.prog[n.i] || 0;
+      if (pg >= T4.charge - 0.03) { c.strokeStyle = `rgba(255,210,122,${0.75 + 0.25 * Math.sin(T * 4 + n.tw)})`; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], 7, 0, 7); c.stroke(); continue; }
       if (pg > 0.02) { c.strokeStyle = "rgba(255,210,150,.75)"; c.lineWidth = 1.5; c.beginPath(); c.arc(p[0], p[1], 6, -1.57, -1.57 + 6.283 * pg); c.stroke(); }
     }
     const drawBeam = (o: GNode, ang: number, len: number, a: number, col: string) => {
@@ -206,6 +248,13 @@ export const galaxie: Mech & any = {
       if (BE) { const q = gsp(b.n); c.save(); c.globalCompositeOperation = "screen"; c.translate(q[0], q[1]); c.rotate(b.ang); c.drawImage(BE, -7, -7, 14, 14); c.restore(); }   // maják míří svazkem (tmavý trup splyne s pozadím, svítí jen světla)
     }
     if (this.beamOn && !v.passive) drawBeam(this.beamOn.o, this.beamOn.ang, this.beamOn.len, this.beamOn.weak ? 0.3 : 1, "255,215,150");
+    // vlny osídlení: rozbíhající se kroužky impulsů
+    c.save(); c.globalCompositeOperation = "lighter"; for (const r of this.rings) { c.strokeStyle = `rgba(255,220,150,${0.5 * (1 - r.t)})`; c.lineWidth = 2; c.beginPath(); c.ellipse(r.x, r.y, r.r * r.t, r.r * r.t * TILT, 0, 0, 7); c.stroke(); } c.restore();
+    // předpověď: kudy by vlna běžela, kdyby hráč teď pustil
+    if (!v.passive && M.inside) {
+      const n = this.charged(s, M.x, M.y), pr = this.pre; if (n && (pr.i !== n.i || T - pr.t > 0.2)) this.pre = { t: T, i: n.i, ...this.predict(s, n.i) };
+      if (n) { const p = gsp(n), R = this.waveR(s), fs = 14 / Math.max(v.sx, 0.5), t = (tx(4) as any).waveIf(this.pre.c); c.strokeStyle = "rgba(255,210,122,.55)"; c.lineWidth = 1.4; c.setLineDash([5, 5]); c.beginPath(); c.ellipse(p[0], p[1], R, R * TILT, 0, 0, 7); c.stroke(); c.setLineDash([]); c.beginPath(); for (const [a, b] of this.pre.links) { const x = gsp(N[a]), y = gsp(N[b]); c.moveTo(x[0], x[1]); c.lineTo(y[0], y[1]); } c.stroke(); c.font = `600 ${fs}px ${MONO}`; c.textAlign = "center"; c.lineWidth = fs * 0.3; c.strokeStyle = "rgba(4,6,14,.9)"; c.strokeText(t, p[0], p[1] + R * TILT + fs * 1.4); c.fillStyle = "#ffd27a"; c.fillText(t, p[0], p[1] + R * TILT + fs * 1.4); }
+    }
     // hranice dosahu sond (roste se stadiem)
     if (zoneR(s) < 2) {
       const h = N[0], r = zoneR(s);
@@ -224,9 +273,9 @@ export const galaxie: Mech & any = {
       c.strokeStyle = "rgba(255,215,150,.12)"; c.setLineDash([2, 7]); c.lineWidth = 1;
       c.beginPath(); c.arc(op[0], op[1], this.reachPx(s), 0, 7); c.stroke(); c.setLineDash([]);
     }
-    if (this.hover && !this.hover.home) {
+    if (this.hover && !this.hover.home && !this.charged(s, M.x, M.y)) {
       const n = this.hover, p = gsp(n), on = isOn(s, n.i);
-      const t1 = `${count(n.stars)} hvězd`, t2 = on ? "Osídleno" : `Osídlení ${Math.round((s.prog[n.i] || 0) * 100)} %`;
+      const t1 = `${count(n.stars)} hvězd`, t2 = on ? "Osídleno" : `Nabito ${Math.round(Math.min(1, (s.prog[n.i] || 0) / T4.charge) * 100)} %`;
       const fs = 13 / Math.max(v.sx, 0.5);
       c.font = `${fs}px ${MONO}`; c.textAlign = "left";
       const w = Math.max(c.measureText(t1).width, c.measureText(t2).width) + fs * 1.2;

@@ -26,7 +26,7 @@ export const CS6 = {
   ],
   hint: [
     "Táhni z připojené kupy po vláknech k další kupě a pusť – výprava ji připojí. Trasa mezi dvěma připojenými kupami uzavře smyčku a zvedne výkon o 15 %. Po proudu k jasnému středu se letí rychleji.",
-    "Tkalci prodlužují síť sami. Ty uzavírej smyčky a chytej ustupující kupy za předělem, dokud svítí jejich okno.",
+    "Tkalci prodlužují síť sami. Ty veď dlouhé trasy: tři a víc nových kup najednou na minutu zesílí celou síť. Uzavírej smyčky a chytej ustupující kupy za předělem, dokud svítí jejich okno.",
   ],
   tip: {
     home: "Domov – Místní skupina",
@@ -43,6 +43,7 @@ export const CS6 = {
     busy: "Všechny výpravy jsou na cestě",
     hidden: "Za touto kupou zatím nevidíš",
     loop: "Smyčka uzavřena",
+    chain: (k: number) => `Dlouhá trasa: celá síť +${Math.round(k * 100)} %`,
     loopMax: "Smyčka uzavřena (bonus smyček je pro toto stadium plný)",
     caught: "Ustupující kupa zachycena",
     gone: "Kupa odplula. Okno se zase otevře",

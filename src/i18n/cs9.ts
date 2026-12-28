@@ -32,12 +32,13 @@ export const CS9 = {
   ],
   hint: [
     "Kliknutím vyšleš kruhovou vlnu, tahem od Vesperu směrovou, která doletí dál. V rytmu pulsu je vlna silnější. Celé souhvězdí rozsvícené naráz zvedne výkon.",
-    "Miř směrové vlny tam, kde ještě nikdo neodpověděl, a skládej z hlasů celá souhvězdí. Vlna v rytmu pulsu nabíjí světla dvakrát rychleji.",
+    "Miř směrové vlny tam, kde ještě nikdo neodpověděl, a skládej z hlasů celá souhvězdí. Když jich zní víc naráz, vznikne akord a výkon stoupne natrvalo. Vlna v rytmu pulsu nabíjí světla dvakrát rychleji.",
   ],
   tip: { light: "Světlo", amp: "Zesilovač", voice: "Hlas", hz: "Horizont" },
   beat: "V rytmu!",
   res: "Rezonance",
   chord: "Souzvuk! Souhvězdí odpovídá",
+  accord: (k: number) => `Akord ${k < 5 ? "ze" : "z"} ${k} souhvězdí! Výkon natrvalo výš`,
   hz: "Celý horizont svítí",
   b: {
     range9: { n: "Silnější vysílač", d: "Vlny Vesperu i světel doletí dál." },

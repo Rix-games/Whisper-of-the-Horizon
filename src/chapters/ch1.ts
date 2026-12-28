@@ -13,7 +13,7 @@ export const T1 = {
   layerMult: 4,                           // ×ruda za každou hlubší vrstvu (= stadium)
   refine: 1.12,                           // ×ruda za rafinerii
   hand: 1.6,                              // ×ruční řez za úroveň Fokusace
-  drone: 0.7,                             // dron dává ×0,7 ručního řezu
+  drone: 1.4,                             // dron dává ×1,4 základního řezu; vylepšení ručního řezu platí i pro něj
   rich: [0.18, 0.4],                      // šance na bohatou žílu bez/po Termální mapě
   dockShare: [0.2, 0.08],                 // podíl příjmu do banky doku: základ + za úroveň
   dockPeriod: 6,                          // s mezi drony z doku (1. úroveň)

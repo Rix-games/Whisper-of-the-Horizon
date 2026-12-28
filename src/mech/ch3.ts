@@ -1,12 +1,14 @@
 // Kapitola 3 – Díra: magnetické pasti a ventil. Pasti kolem disku sbírají plyn z mlhoviny, hráč je pouští do disku.
 // Horká skvrna v disku oběhne jednou za puls (7,3 s). Pustit past, když je skvrna pod ní = souzvuk ×2 a článek řetězu.
-// Plná řada řetězu = výbuch disku (energie a data). Automatika: injektory (stálý přítok) a automatické ventily.
+// Každý souzvuk rozpálí vnitřní disk (tep disku). Hráč zvolí, kdy a kam teplo pustí: klik na okraj = vítr (hmota hned),
+// klik do středu = výtrysk (energie, data a trvale vyšší výkon). Automatika: injektory (stálý přítok) a automatické ventily.
 import { Mech, Input, View, ftxt, sparks, MONO } from "./fx";
 import { rnd } from "../core/rng";
-import { power, dataRate } from "../core/engine";
-import { T3, PERIOD, trapRate, trapCap, traps, win, comboMax, comboMult, feed, spinA, eddMax } from "../chapters/ch3";
+import { power, dataRate, gain, passive } from "../core/engine";
+import { T3, PERIOD, trapRate, trapCap, traps, win, comboMax, comboMult, feed, spinA, eddMax, kMult, kMax, ventT, jetK } from "../chapters/ch3";
 import { img } from "../ui/img";
-import { mass, pct, fixed } from "../core/format";
+import { mass, pct, fixed, duration } from "../core/format";
+import { tx } from "../i18n";
 import type { State } from "../core/state";
 
 export const CX = 800, CY = 500;
@@ -86,8 +88,8 @@ function hazeTex() {
 type Spiral = { r: number; a: number; t: number; dur: number; col: string; w: number; r1?: number };
 
 export const diera: Mech & any = {
-  fill: [] as number[], last: [] as number[], spirals: [] as Spiral[], lastRes: -99, flash: 0, boom: 0, flareT: -99, injT: 0, streamT: 0,
-  reset() { this.fill = []; this.last = []; this.spirals = []; this.flash = 0; this.boom = 0; },
+  fill: [] as number[], last: [] as number[], spirals: [] as Spiral[], lastRes: -99, flash: 0, boom: 0, flareT: -99, injT: 0, streamT: 0, handT: -99, jetF: 0,
+  reset() { this.handT = -99; this.jetF = 0; this.fill = []; this.last = []; this.spirals = []; this.flash = 0; this.boom = 0; },
   pos(s: State, i: number) { const a = trapA(i, traps(s)); return { a, x: CX + Math.cos(a) * RT, y: CY + Math.sin(a) * RT }; },
   at(s: State, x: number, y: number) {
     for (let i = 0; i < traps(s); i++) { const p = this.pos(s, i); if (Math.hypot(p.x - x, p.y - y) < TR + 14) return i; }
@@ -98,42 +100,46 @@ export const diera: Mech & any = {
   release(s: State, i: number, auto = false) {
     const m = this.fill[i] || 0, cap = trapCap(s);
     if (m < cap * 0.05) { if (!auto) ftxt(this.pos(s, i).x, this.pos(s, i).y - 40, "Past je prázdná", "#9aa6bd"); return; }
-    const p = this.pos(s, i), res = this.inWin(s, i), full = m >= cap * 0.95;
+    const p = this.pos(s, i), res = this.inWin(s, i), sharp = this.inWin(s, i, T3.precise), full = m >= cap * 0.95;
+    if (!auto) this.handT = s.t;
     let q = full ? T3.full : 1, txt = "";
     if (res) {
       s.hole.combo = Math.min(comboMax(s), s.hole.combo + 1); s.hole.perfect++; this.lastRes = s.t;
       q *= T3.res * comboMult(s.hole.combo);
-      txt = `Souzvuk ×${fixed(T3.res * comboMult(s.hole.combo) * (full ? T3.full : 1), 2)}`;
-    } else {
-      if (s.hole.combo > 0 && !auto) ftxt(CX, CY + RD + 40, "Řetěz přerušen", "#e98a8a");
-      s.hole.combo = 0; txt = full ? "Přetlak ×1,25" : "Mimo souzvuk";
-    }
+      s.hole.heat += (PERIOD / traps(s)) * (auto ? T3.autoHeat : 1); s.hole.k += auto ? 0.5 : sharp ? 1.5 : 1;
+      txt = `${sharp && !auto ? "Přesný souzvuk" : "Souzvuk"} ×${fixed(T3.res * comboMult(s.hole.combo) * (full ? T3.full : 1), 2)}`;
+    } else { s.hole.combo = Math.floor(s.hole.combo / 2); s.hole.k *= 0.5; txt = full ? "Přetlak ×1,25" : "Mimo souzvuk"; }
     s.hole.hits++; this.fill[i] = 0; this.last[i] = s.t;
     if (feed(s, m * q)) this.flareUp(s);
     if (!auto || res) ftxt(p.x, p.y - 42, txt, res ? "#8ef0c8" : "#f2c48a");
     for (let k = 0; k < 9; k++) this.spirals.push({ r: RT - 6, r1: RD * 0.55, a: p.a - k * 0.05, t: -k * 0.06, dur: 1.6, col: res ? "220,255,240" : "255,200,150", w: 3.2 - k * 0.15 });
     sparks(p.x, p.y, 8, res ? "#8ef0c8" : "#ffd9a8", 60);
-    if (res && s.hole.combo >= comboMax(s)) this.explode(s);
   },
-  explode(s: State) {
-    const P = power(s), E = P * T3.boomS, D = dataRate(s) * T3.boomS;
-    s.res.energy += E; s.res.data += D; s.hole.booms = (s.hole.booms || 0) + 1; s.hole.combo = 0;
-    this.boom = 1;
-    ftxt(CX, CY - RD - 40, `Výbuch disku! Energie a data za ${T3.boomS} s výroby`, "#fff1d6"); void E; void D; void mass;
+  /** Vypustí teplo disku: vítr = hmota hned, výtrysk = energie, data a trvale vyšší výkon. */
+  vent(s: State, jet: boolean, auto = false) {
+    const t = ventT(s); if (t < T3.minT) { if (!auto) ftxt(CX, CY - RD - 40, "Disk je ještě chladný", "#9aa6bd"); return; }
+    if (jet) { s.res.energy += power(s) * t; s.res.data += dataRate(s) * t; s.hole.J += t; this.jetF = 1; ftxt(CX, CY - RD - 40, `Výtrysk! Energie a data za ${duration(t)}, výkon ×${fixed(jetK(s), 2)}`, "#cfe0ff"); sparks(CX, CY - 60, 60, "#cfe0ff", 420); sparks(CX, CY + 60, 60, "#cfe0ff", 420); }
+    else { const m = t * passive(s); gain(s, "mass", m); this.boom = 1; ftxt(CX, CY - RD - 40, `Vítr z disku: +${mass(m)}`, "#ffe2b0"); sparks(CX, CY, 70, "#ffd9a8", 460); }
+    s.hole.booms = (s.hole.booms || 0) + 1; s.hole.heat = 0; s.hole.k = 0;
+    if (!auto) this.handT = s.t;
   },
+  /** 0 = nic, 1 = vítr (okraj disku), 2 = výtrysk (střed, od 2. stadia). */
+  zone(s: State, x: number, y: number) { const r = Math.hypot(x - CX, y - CY); return r > RD + 25 ? 0 : r < 105 && s.stage >= 1 ? 2 : 1; },
   flareUp(s: State) {
     if (s.t - this.flareT > 3) { ftxt(CX, CY - RD - 70, "Eddingtonova mez – záření odfouklo přebytek", "#cfe0ff"); s.hole.flares++; }
     this.flareT = s.t; this.flash = 1;
   },
-  down(s: State, M: Input) { const i = this.at(s, M.x, M.y); if (i >= 0) this.release(s, i); },
+  down(s: State, M: Input) { const i = this.at(s, M.x, M.y); if (i >= 0) { this.release(s, i); return; } const z = this.zone(s, M.x, M.y); if (z) this.vent(s, z === 2); },
   update(s: State, dt: number, M: Input) {
     if (s.ch !== 3) return;
     const k = traps(s), cap = trapCap(s), r = trapRate(s), auto = lv(s, "auto3");
     for (let i = 0; i < k; i++) {
       this.fill[i] = Math.min(cap, (this.fill[i] || 0) + r * dt);
-      // automatický ventil pustí past, když je skvrna přímo pod ní
-      if (i < auto && this.inWin(s, i, 0.35) && s.t - (this.last[i] ?? -99) > 2) this.release(s, i, true);
+      // automatický ventil pustí past, až skvrna přejde střed okna – hráč může být přesnější a předběhnout ho
+      if (i < auto && this.inWin(s, i, 0.9) && dA(spotA(s), this.pos(s, i).a) > win(s) * T3.precise && s.t - (this.last[i] ?? -99) > 2) this.release(s, i, true);
     }
+    if (auto && s.hole.k >= T3.autoK && s.t - this.handT > T3.autoWait) this.vent(s, false, true);
+    this.jetF = Math.max(0, this.jetF - dt * 0.5);
     if (s.hole.combo > 0 && s.t - this.lastRes > PERIOD * 1.15) { s.hole.combo = 0; ftxt(CX, CY + RD + 40, "Řetěz vyprchal", "#9aa6bd"); }
     for (let i = this.spirals.length - 1; i >= 0; i--) {
       const p: Spiral = this.spirals[i]; p.t += dt;
@@ -152,15 +158,16 @@ export const diera: Mech & any = {
     this.flash = Math.max(0, this.flash - dt * 1.5); this.boom = Math.max(0, this.boom - dt * 0.6);
   },
   bot(s: State, dt: number, M: Input) {
-    const k = traps(s), cap = trapCap(s), auto = lv(s, "auto3");
-    for (let i = auto; i < k; i++) {
+    const k = traps(s), cap = trapCap(s);
+    if (s.hole.k >= 18) { this.botJ = !this.botJ; this.vent(s, s.stage >= 1 && (s.stage < 4 ? this.botJ : !this.botJ)); }
+    for (let i = 0; i < k; i++) {
       if (!this.inWin(s, i, 0.6) || s.t - (this.last[i] ?? -99) < 2) continue;
       if ((this.fill[i] || 0) < cap * 0.4) continue;
       if (rnd() < 0.12) { this.last[i] = s.t; continue; }   // hráč občas nestihne
       this.release(s, i);
     }
   },
-  cursor(s: State, M: Input) { return this.at(s, M.x, M.y) >= 0 ? "pointer" : "default"; },
+  cursor(s: State, M: Input) { return this.at(s, M.x, M.y) >= 0 || (this.zone(s, M.x, M.y) && ventT(s) >= T3.minT) ? "pointer" : "default"; },
 
   draw(c: CanvasRenderingContext2D, s: State, v: View, M: Input) {
     const T = v.T, P = power(s), act = s.ch === 3 && !v.passive;
@@ -208,6 +215,12 @@ export const diera: Mech & any = {
     [[Ip * 0.9, Ip * 1.6, 1], [Ip * 1.6, (Ip + RD) * 0.6, 0.65], [(Ip + RD) * 0.6, RD * 0.95, 0.3]].forEach(([r0, r1, al]) => {
       c.globalAlpha = al; c.beginPath(); c.arc(CX, CY, r1, 0, 7); c.moveTo(CX + r0, CY); c.arc(CX, CY, r0, 0, 7, true); c.fill(); });
     c.globalAlpha = 1;
+    // tep disku: vnitřní prstenec se s teplem rozpaluje a tepe rychleji
+    { const h = Math.min(1, ventT(s) / 90); if (h > 0.02) { const b = 0.75 + 0.25 * Math.sin(T * (2 + 7 * h)), g = c.createRadialGradient(CX, CY, RH, CX, CY, 150 + 40 * h); g.addColorStop(0, `rgba(255,250,235,${0.75 * h * b})`); g.addColorStop(0.4, `rgba(190,215,255,${0.5 * h * b})`); g.addColorStop(1, "rgba(150,180,255,0)"); c.fillStyle = g; c.beginPath(); c.arc(CX, CY, 150 + 40 * h, 0, 7); c.fill(); }
+      const J = s.hole.J / (s.hole.J + T3.jetHalf);   // laloky z dosavadních výtrysků
+      if (J > 0.02) for (const sg of [-1, 1]) { const y = CY + sg * (250 + 150 * J), r = 60 + 150 * J, g = c.createRadialGradient(CX, y, 0, CX, y, r); g.addColorStop(0, `rgba(130,165,255,${0.2 * J})`); g.addColorStop(1, "rgba(130,165,255,0)"); c.fillStyle = g; c.beginPath(); c.arc(CX, y, r, 0, 7); c.fill(); }
+      if (this.jetF > 0) for (const sg of [-1, 1]) { const f = this.jetF, g = c.createLinearGradient(CX, CY, CX, CY + sg * 520); g.addColorStop(0, `rgba(235,243,255,${f})`); g.addColorStop(1, "rgba(130,165,255,0)"); c.fillStyle = g; c.beginPath(); c.moveTo(CX - 10, CY); c.lineTo(CX - 40, CY + sg * 520); c.lineTo(CX + 40, CY + sg * 520); c.lineTo(CX + 10, CY); c.fill(); }
+    }
     // výtrysky (po výzkumu) – svislé, jas podle výkonu
     if (s.r.jets3) {
       for (const sg of [-1, 1]) {
@@ -254,6 +267,17 @@ export const diera: Mech & any = {
       c.setLineDash([]); c.restore();
     }
     if (this.boom > 0) { c.save(); c.globalCompositeOperation = "lighter"; const b = this.boom; c.strokeStyle = `rgba(255,245,220,${b})`; c.lineWidth = 14 * b; c.beginPath(); c.arc(CX, CY, RD + (1 - b) * 420, 0, 7); c.stroke(); c.fillStyle = `rgba(255,235,200,${0.35 * b})`; c.beginPath(); c.arc(CX, CY, RD * 1.3, 0, 7); c.fill(); c.restore(); }
+    // oblouk řetězu kolem disku (plný = největší násobek) a co by teď vypuštění dalo
+    if (act && s.hole.heat > 0) {
+      const px = 1 / Math.max(v.sx, 0.3), R = RD + 34, f = (kMult(s) - 0.5) / (kMax(s) - 0.5), t = ventT(s), z = M.inside && this.at(s, M.x, M.y) < 0 ? this.zone(s, M.x, M.y) : 0;
+      c.lineWidth = 5 * px; c.strokeStyle = "rgba(150,165,200,.16)"; c.beginPath(); c.arc(CX, CY, R, 0, 7); c.stroke();
+      c.strokeStyle = f >= 1 ? `rgba(255,226,160,${0.75 + 0.25 * Math.sin(T * 5)})` : "#8ef0c8"; c.beginPath(); c.arc(CX, CY, R, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.max(0.01, f)); c.stroke();
+      if (t >= T3.minT) {
+        if (z) { c.strokeStyle = z === 2 ? "rgba(190,215,255,.8)" : "rgba(255,217,168,.8)"; c.lineWidth = 2 * px; c.beginPath(); c.arc(CX, CY, z === 2 ? 105 : RD + 12, 0, 7); c.stroke(); }
+        const X = tx(3) as any, txt = z === 2 ? X.ventJet(duration(t)) : z === 1 ? X.ventWind(mass(t * passive(s))) : X.ventReady(duration(t));
+        c.font = `600 ${14 * px}px ${MONO}`; c.textAlign = "center"; c.lineWidth = 4 * px; c.strokeStyle = "rgba(4,6,14,.88)"; const y = CY - R - 12 * px; c.strokeText(txt, CX, y); c.fillStyle = z === 2 ? "#cfe0ff" : "#ffe2b0"; c.fillText(txt, CX, y);
+      }
+    }
     // popisky: díra, mez, řetěz
     const fs = 13 / Math.max(v.sx, 0.3), lines: [string, string][] = [[`Díra po Aldře · 8 M☉`, "#d9dfec"], [`Eddingtonova mez ${pct(P / eddMax(s))}`, P / eddMax(s) > 0.8 ? "#cfe0ff" : "#9aa6bd"]];
     if (s.hole.combo > 0) lines.push([`Řetěz ${s.hole.combo}/${comboMax(s)} · ×${fixed(comboMult(s.hole.combo), 1)}`, "#8ef0c8"]);

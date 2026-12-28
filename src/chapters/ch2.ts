@@ -36,9 +36,9 @@ export const BUILD2: BDef[] = [
   B({ id: "lift", tier: 1, kind: "gen", cur: "plasma", c0: 2e3, g: 1.17, req: R("lifting") }),
   B({ id: "fact", tier: 2, kind: "auto", cur: "plasma", c0: 3e4, g: 1.3, req: R("replic") }),
   B({ id: "fspeed", tier: 2, kind: "up", cur: "plasma", c0: 1e6, g: 4, max: 6, req: R("replic") }),
-  B({ id: "accel", tier: 2, kind: "gen", cur: "plasma", c0: 1e6, g: 1.18, req: ST(2) }),
+  B({ id: "accel", tier: 2, kind: "gen", cur: "plasma", c0: 3e5, g: 1.19, req: ST(2) }),
   B({ id: "windc", tier: 2, kind: "gen", cur: "plasma", c0: 4e7, g: 1.2, req: ST(3) }),
-  B({ id: "shell", tier: 2, kind: "gen", cur: "plasma", c0: 1e10, g: 1.2, req: ST(4) }),
+  B({ id: "shell", tier: 2, kind: "gen", cur: "plasma", c0: 5e9, g: 1.2, req: ST(4) }),
   B({ id: "wr", tier: 2, kind: "gen", cur: "plasma", c0: 1.5e12, g: 1.2, req: ST(5) }),
   B({ id: "anchor", tier: 2, kind: "up", cur: "plasma", c0: 3e6, g: 5, max: 3, req: R("anchors") }),
   B({ id: "nudet", tier: 2, kind: "data", cur: "plasma", c0: 1e10, g: 1.25, d: 2e7, req: ST(4) }),
@@ -62,7 +62,7 @@ export const MISSIONS2: MDef[] = [
   M({ id: "dust", cost: 1.5e19, dur: 90, req: () => true, at: [704, 544], view: "system" }),   // plazma ×2
   M({ id: "pulse", cost: 5e21, dur: 120, req: ST(1), at: [798, 483], view: "system" }),        // data ×2
   M({ id: "light", cost: 5e23, dur: 150, req: ST(2), at: [560, 420], view: "near" }),          // plocha ×2
-  M({ id: "remnant", cost: 4e28, dur: 160, req: (s) => s.stage >= 3 && n(s, "windc") >= 3, at: [1184, 276], view: "near" }),       // plocha ×1,5
+  M({ id: "remnant", cost: 1.5e28, dur: 120, req: (s) => s.stage >= 3 && n(s, "windc") >= 3, at: [1184, 276], view: "near" }),       // plocha ×1,5
   M({ id: "envelope", cost: 3e29, dur: 150, req: (s) => s.stage >= 4 && n(s, "shell") >= 5, at: [700, 600], view: "near" }), // plazma ×1,5
   M({ id: "wind", cost: 3e31, dur: 160, req: ST(5), at: [800, 486], view: "near" }),           // plazma ×2
 ];
@@ -86,12 +86,12 @@ export const JOURNAL2: JDef[] = [
   J("c2_typeII", (s) => s.stage >= 4),
   J("c2_anchor", (s) => n(s, "anchor") >= 1),
   J("c2_remnant", (s) => did(s, "remnant")),
-  J("c2_red", (s) => s.stage >= 5),
-  J("f2_red", (s) => s.stage >= 5 && s.stT > 90, "fact"),
+  J("c2_red", (s) => s.stage >= 4),
+  J("f2_red", (s) => s.stage >= 4 && s.stT > 90, "fact"),
   J("c2_envelope", (s) => did(s, "envelope")),
   J("c2_neutr", (s) => has(s, "neutrino")),
   J("c2_wind", (s) => did(s, "wind")),
-  J("c2_last", (s) => s.stage >= 6),
+  J("c2_last", (s) => s.stage >= 5),
 ];
 
 // ---------- vzorce ----------
