@@ -69,19 +69,14 @@ export const usvit: Mech & { tip(c: CanvasRenderingContext2D, s: State, v: View)
   draw(c: CanvasRenderingContext2D, s: State, v: View, inp: Input) {
     const d = dawn(s), T = v.T, px = 1 / Math.max(v.sx, 0.5), G = gals(s), e = epOf(s), E = EP[e];
     c.fillStyle = "#03040a"; c.fillRect(-3000, -3000, 8000, 8000);
-    c.save(); c.beginPath(); c.rect(0, 0, W8, H8); c.clip();
+    c.save();
     // průhledná místa: záře bublin (síť, která se právě sloučila, zableskne)
     for (const g of G) if (isOn(s, g.i)) {
       const r = d.r[g.i], qq = g.q && awake(s, g.i), fl = netF && netF.mem.includes(g.i) ? netF.t : 0, gr = c.createRadialGradient(g.x, g.y, 0, g.x, g.y, r);
       gr.addColorStop(0, qq ? "rgba(255,200,130,.26)" : `rgba(150,190,255,${0.18 + fl * 0.3})`); gr.addColorStop(0.85, qq ? "rgba(255,180,110,.10)" : `rgba(110,150,240,${0.09 + fl * 0.3})`); gr.addColorStop(1, "rgba(110,150,240,0)");
       c.fillStyle = gr; c.beginPath(); c.arc(g.x, g.y, r, 0, 7); c.fill();
     }
-    // mlha: hustší = rudší; buňky u kraje bublin měkčí
-    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-      const k = j * GW + i; if (RT8.cl[k]) continue;
-      const x = i * RES8, y = j * RES8, dd = E.dens(x, y), edge = (i > 0 && RT8.cl[k - 1]) || (i < GW - 1 && RT8.cl[k + 1]) || (j > 0 && RT8.cl[k - GW]) || (j < GH - 1 && RT8.cl[k + GW]);
-      c.fillStyle = `rgba(${40 + 40 * dd},${22 + 12 * dd},${36 + 6 * dd},${(0.74 + 0.2 * dd) * (edge ? 0.55 : 1)})`; c.fillRect(x, y, RES8 + 0.6, RES8 + 0.6);
-    }
+    drawFog(c, s, e);
     for (const q of E.clouds) { const p = pierced(s, q), gr = c.createRadialGradient(q.x, q.y, q.r * 0.2, q.x, q.y, q.r); gr.addColorStop(0, `rgba(150,60,60,${p ? 0.08 : 0.34})`); gr.addColorStop(1, "rgba(150,60,60,0)"); c.fillStyle = gr; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill(); }
     c.globalCompositeOperation = "lighter";
     for (const key in d.j) { const [a, l] = d.j[key], g = G[+key], x0 = g.x - Math.cos(a) * l, y0 = g.y - Math.sin(a) * l, x1 = g.x + Math.cos(a) * l, y1 = g.y + Math.sin(a) * l, gr = c.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, "rgba(255,215,150,0)"); gr.addColorStop(0.5, "rgba(255,225,170,.75)"); gr.addColorStop(1, "rgba(255,215,150,0)"); c.strokeStyle = gr; for (const w of [12, 3]) { c.globalAlpha = w > 5 ? 0.3 : 1; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); } c.globalAlpha = 1; }
@@ -104,7 +99,7 @@ export const usvit: Mech & { tip(c: CanvasRenderingContext2D, s: State, v: View)
       else if (inp.inside) { const g = under(s, inp.x, inp.y); if (g) { c.strokeStyle = "rgba(230,238,255,.6)"; c.lineWidth = px; c.beginPath(); c.arc(g.x, g.y, 24 * px, 0, 7); c.stroke(); } }
     }
     this.strips(c, s, px);
-    if (epT > 0) { c.fillStyle = `rgba(220,232,255,${Math.min(0.75, Math.max(0, epT - 1.4) * 0.8)})`; c.fillRect(0, 0, W8, H8); c.globalAlpha = Math.min(1, epT); c.textAlign = "center"; c.font = `600 ${34 * px}px ${SANS}`; c.fillStyle = "#eef3ff"; c.fillText(X8().phase[e].n, W8 / 2, H8 / 2 - 6 * px); c.font = `${16 * px}px ${SANS}`; c.fillStyle = "#cfd9ee"; c.fillText(X8().rule[e], W8 / 2, H8 / 2 + 26 * px); c.globalAlpha = 1; }
+    if (epT > 0) { c.fillStyle = `rgba(220,232,255,${Math.min(0.75, Math.max(0, epT - 1.4) * 0.8)})`; c.fillRect(-3000, -3000, 8000, 8000); c.globalAlpha = Math.min(1, epT); c.textAlign = "center"; c.font = `600 ${34 * px}px ${SANS}`; c.fillStyle = "#eef3ff"; c.fillText(X8().phase[e].n, W8 / 2, H8 / 2 - 6 * px); c.font = `${16 * px}px ${SANS}`; c.fillStyle = "#cfd9ee"; c.fillText(X8().rule[e], W8 / 2, H8 / 2 + 26 * px); c.globalAlpha = 1; }
     c.restore();
   },
   /** Kruh tlaku se zeleným pásmem, budoucí okraj bubliny a co skok zasáhne. */
@@ -144,3 +139,28 @@ export const usvit: Mech & { tip(c: CanvasRenderingContext2D, s: State, v: View)
     if (best >= 0) { press(s, best); RT8.botP = 0.87 + (rnd() - 0.5) * 0.3; inp.down = true; }
   },
 } as any;
+
+// ---------- mlha: hladká textura podle hustoty, bubliny a výtrysky se z ní vykrajují s měkkým okrajem ----------
+const FM = 18, FK = 0.5;   // přesah za okraj scény (buňky), rozlišení plátna
+let fogS: HTMLCanvasElement | null = null, fogB: HTMLCanvasElement | null = null, fogE = -1;
+function drawFog(c: CanvasRenderingContext2D, s: State, e: number) {
+  const w = GW + 2 * FM, h = GH + 2 * FM, d = dawn(s), G = gals(s), E = EP[e];
+  if (!fogS || !fogB || fogE !== e) {
+    fogS = fogS || document.createElement("canvas"); fogB = fogB || document.createElement("canvas"); fogE = e;
+    fogS.width = w; fogS.height = Math.ceil(h); fogB.width = Math.ceil(w * RES8 * FK); fogB.height = Math.ceil(fogS.height * RES8 * FK);
+    const g = fogS.getContext("2d")!, im = g.createImageData(w, fogS.height);
+    for (let j = 0; j < fogS.height; j++) for (let i = 0; i < w; i++) {
+      const x = (i - FM) * RES8, y = (j - FM) * RES8, dd = E.dens(Math.max(0, Math.min(W8, x)), Math.max(0, Math.min(H8, y))), k = (j * w + i) * 4;
+      const ox = Math.max(0, -x, x - W8) / (FM * RES8), oy = Math.max(0, -y, y - H8) / (FM * RES8), fade = Math.max(0, 1 - Math.hypot(ox, oy) * 1.08);
+      im.data[k] = 40 + 46 * dd; im.data[k + 1] = 22 + 12 * dd; im.data[k + 2] = 38 + 8 * dd; im.data[k + 3] = 255 * (0.74 + 0.2 * dd) * fade * fade * (3 - 2 * fade);
+    }
+    g.putImageData(im, 0, 0);
+  }
+  const b = fogB.getContext("2d")!; b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = "source-over"; b.clearRect(0, 0, fogB.width, fogB.height);
+  b.imageSmoothingEnabled = true; b.imageSmoothingQuality = "high"; b.drawImage(fogS, 0, 0, fogB.width, fogB.height);
+  b.setTransform(FK, 0, 0, FK, FM * RES8 * FK, FM * RES8 * FK); b.globalCompositeOperation = "destination-out";
+  const hole = (x: number, y: number, r: number) => { const g = b.createRadialGradient(x, y, r * 0.72, x, y, r * 1.06); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.75, "rgba(0,0,0,.6)"); g.addColorStop(1, "rgba(0,0,0,0)"); b.fillStyle = g; b.beginPath(); b.arc(x, y, r * 1.06, 0, 7); b.fill(); };
+  for (const g of G) if (isOn(s, g.i)) hole(g.x, g.y, d.r[g.i]);
+  for (const j of RT8.jets) hole(j.x, j.y, j.r);
+  c.drawImage(fogB, -FM * RES8, -FM * RES8, fogB.width / FK, fogB.height / FK);
+}

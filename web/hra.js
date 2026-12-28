@@ -914,7 +914,7 @@
   // src/chapters/ch4.ts
   var L_SUN = 3828e23;
   var T4 = {
-    goals: [35e30, 45e31, 6e33, 6e34, 7e35, 52e35],
+    goals: [4e31, 16e32, 16e33, 22e34, 2e36, 9e36],
     // Typ III ≈ 5·10³⁶ W (Mléčná dráha); 6 stadií
     base0: 26e30,
     // výkon díry, se kterým počítají cíle stadií
@@ -935,13 +935,13 @@
     // kolečka cen staveb: ×první cena, +zdražení za kus
     zone: [0.5, 0.7, 0.9, 1.1, 1.35, 1.7, 2.2],
     // hranice dosahu sond od domova (souřadnice galaxie) podle stadia
-    need: [4, 0.46],
-    // doba nabití hvězdy (s při síle 1) = 4·(hvězdy/10⁴ + 1)^0,46
+    need: [4, 0.38],
+    // doba nabití hvězdy (s při síle 1) = 4·(hvězdy/10⁴ + 1)^0,38
     charge: 0.95,
     // svazek hvězdu jen nabije; osídlí ji zažehnutí (puštění) nebo samovolné šíření
-    waveR: [0.1, 0.012],
+    waveR: [0.115, 0.012],
     // dosah impulsu osídlené hvězdy (podíl poloměru galaxie) + za úroveň dosahu
-    imp: 0.15,
+    imp: 0.2,
     impUp: 0.06,
     impMax: 0.45,
     // impuls sousedům, s délkou vlny C sílí
@@ -949,16 +949,16 @@
     waveS: 2,
     waveP: 1.3,
     // nejdelší vlna; zárodky = 2 s výroby · C^1,3
-    rec: 0.012,
-    // rekordní vlna: výkon +1,2 % za každou soustavu rekordu
-    ripe: 0.04,
-    ripeMax: 0.5,
-    // kolonie z vlny C začíná zralejší o 4 % za soustavu
-    probe: [0.5, 0.4],
+    rec: 0.02,
+    // rekordní vlna: výkon +2 % za každou soustavu rekordu
+    ripe: 0.05,
+    ripeMax: 0.7,
+    // kolonie z vlny C začíná zralejší o 5 % za soustavu
+    probe: [0.3, 0.3],
     // sondy: ×šance na šíření a ×rychlost za úroveň
-    beacon: 0.3,
+    beacon: 0.15,
     // síla svazku jednoho majáku (ruční svazek = 1)
-    mature: 720,
+    mature: 1440,
     // s, než nová kolonie postaví roj a svítí naplno (zachycení roste z 10 % na 100 %)
     boost: 2,
     // zachycení ×N za výzkumy Roje u každé hvězdy a Roje v halu
@@ -975,7 +975,7 @@
     B4({ id: "loom", tier: 1, kind: "mult", cur: "sails", c0: 60, g: 1.35, req: (s2) => colCount(s2) >= 6 && n(s2, "interf") >= 1 }),
     B4({ id: "reach", tier: 1, kind: "up", cur: "sails", c0: 90, g: 2.7, max: 6, maxAt: (s2) => 1 + s2.stage, req: (s2) => colCount(s2) >= 10 && n(s2, "power") >= 1 }),
     B4({ id: "spread", tier: 1, kind: "up", cur: "sails", c0: 140, g: 2.5, max: 6, maxAt: (s2) => 1 + s2.stage, req: (s2) => colCount(s2) >= 15 && n(s2, "loom") >= 1 }),
-    B4({ id: "swarm3", tier: 1, kind: "mult", cur: "sails", c0: 220, g: 1.35, maxAt: (s2) => 4 + 4 * s2.stage, req: (s2) => colCount(s2) >= 21 && n(s2, "reach") >= 1 }),
+    B4({ id: "swarm3", tier: 1, kind: "mult", cur: "sails", c0: 220, g: 1.42, maxAt: (s2) => 4 + 4 * s2.stage, req: (s2) => colCount(s2) >= 21 && n(s2, "reach") >= 1 }),
     // 2. úroveň – automatika: sondy se šíří samy, majáky samy míří svazkem
     B4({ id: "probe", tier: 2, kind: "up", cur: "sails", c0: 3e3, g: 3.2, max: 5, maxAt: (s2) => s2.stage - 1, req: R("probes") }),
     B4({ id: "beacon", tier: 2, kind: "auto", cur: "sails", c0: 5e3, g: 2, req: R("beacons") }),
@@ -6635,14 +6635,14 @@
         s2.res.data += dataRate(s2) * t;
         s2.hole.J += t;
         this.jetF = 1;
-        ftxt(CX3, CY3 - RD - 40, `V\xFDtrysk! Energie a data za ${duration(t)}, v\xFDkon \xD7${fixed(jetK(s2), 2)}`, "#cfe0ff");
+        ftxt(CX3, CY3 - RD - 62, `V\xFDtrysk! Energie a data za ${duration(t)}, v\xFDkon \xD7${fixed(jetK(s2), 2)}`, "#cfe0ff");
         sparks(CX3, CY3 - 60, 60, "#cfe0ff", 420);
         sparks(CX3, CY3 + 60, 60, "#cfe0ff", 420);
       } else {
         const m = t * passive(s2);
         gain(s2, "mass", m);
         this.boom = 1;
-        ftxt(CX3, CY3 - RD - 40, `V\xEDtr z disku: +${mass(m)}`, "#ffe2b0");
+        ftxt(CX3, CY3 - RD - 62, `V\xEDtr z disku: +${mass(m)}`, "#ffe2b0");
         sparks(CX3, CY3, 70, "#ffd9a8", 460);
       }
       s2.hole.booms = (s2.hole.booms || 0) + 1;
@@ -7134,7 +7134,7 @@
     },
     /** Zažehne vlnu osídlení. Fronta se přehrává po 0,1 s, ať je vlna vidět. */
     ignite(s2, n2, hand) {
-      this.waves.push({ q: [{ n: n2, t: 0 }], got: /* @__PURE__ */ new Set([n2.i]), c: 0, list: [], hand, lim: hand ? T4.waveMax : 6, dec: hand ? 1 : 0.6, x: 0, y: 0 });
+      this.waves.push({ q: [{ n: n2, t: 0 }], got: /* @__PURE__ */ new Set([n2.i]), c: 0, list: [], hand, lim: hand ? T4.waveMax : 4, dec: hand ? 1 : 0.6, x: 0, y: 0 });
     },
     stepWaves(s2, dt) {
       const N = galaxyNodes(), R3 = this.waveR(s2);
@@ -7210,7 +7210,7 @@
       }
       this.stepWaves(s2, dt);
       const pr = lv4(s2, "probe"), spreadR = RG * (0.1 + 0.03 * pr);
-      const chance = (0.01 + 0.01 * lv4(s2, "spread")) * (1 + T4.probe[0] * pr) * spreadMult(s2);
+      const chance = (6e-3 + 6e-3 * lv4(s2, "spread")) * (1 + T4.probe[0] * pr) * spreadMult(s2);
       if (this.threads.length < 60) {
         for (const n2 of N) {
           if (!isOn(s2, n2.i) || rnd() > chance * dt * 10) continue;
@@ -7262,7 +7262,7 @@
         b.ang = b.base + Math.sin(b.t * 0.35) * 1.1;
         this.beam(s2, b.n, b.ang, this.reachPx(s2) * 0.85, T4.beacon * (1 + 0.2 * lv4(s2, "power")) * Math.sqrt(kb), dt, "auto");
         b.ig = (b.ig || 0) + dt * Math.sqrt(kb);
-        if (b.ig > 8) {
+        if (b.ig > 14) {
           const p = gsp(b.n), L = this.reachPx(s2) * 0.85, n2 = this.charged(s2, p[0] + Math.cos(b.ang) * L * 0.6, p[1] + Math.sin(b.ang) * L * 0.6, L * 0.6);
           if (n2) {
             b.ig = 0;
@@ -9296,9 +9296,6 @@
       c.fillStyle = "#03040a";
       c.fillRect(-3e3, -3e3, 8e3, 8e3);
       c.save();
-      c.beginPath();
-      c.rect(0, 0, W8, H8);
-      c.clip();
       for (const g of G) if (isOn2(s2, g.i)) {
         const r = d.r[g.i], qq = g.q && awake(s2, g.i), fl = netF && netF.mem.includes(g.i) ? netF.t : 0, gr = c.createRadialGradient(g.x, g.y, 0, g.x, g.y, r);
         gr.addColorStop(0, qq ? "rgba(255,200,130,.26)" : `rgba(150,190,255,${0.18 + fl * 0.3})`);
@@ -9309,13 +9306,7 @@
         c.arc(g.x, g.y, r, 0, 7);
         c.fill();
       }
-      for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-        const k = j * GW + i;
-        if (RT8.cl[k]) continue;
-        const x = i * RES8, y = j * RES8, dd = E.dens(x, y), edge2 = i > 0 && RT8.cl[k - 1] || i < GW - 1 && RT8.cl[k + 1] || j > 0 && RT8.cl[k - GW] || j < GH - 1 && RT8.cl[k + GW];
-        c.fillStyle = `rgba(${40 + 40 * dd},${22 + 12 * dd},${36 + 6 * dd},${(0.74 + 0.2 * dd) * (edge2 ? 0.55 : 1)})`;
-        c.fillRect(x, y, RES8 + 0.6, RES8 + 0.6);
-      }
+      drawFog(c, s2, e);
       for (const q of E.clouds) {
         const p = pierced(s2, q), gr = c.createRadialGradient(q.x, q.y, q.r * 0.2, q.x, q.y, q.r);
         gr.addColorStop(0, `rgba(150,60,60,${p ? 0.08 : 0.34})`);
@@ -9417,7 +9408,7 @@
       this.strips(c, s2, px);
       if (epT > 0) {
         c.fillStyle = `rgba(220,232,255,${Math.min(0.75, Math.max(0, epT - 1.4) * 0.8)})`;
-        c.fillRect(0, 0, W8, H8);
+        c.fillRect(-3e3, -3e3, 8e3, 8e3);
         c.globalAlpha = Math.min(1, epT);
         c.textAlign = "center";
         c.font = `600 ${34 * px}px ${SANS}`;
@@ -9555,6 +9546,55 @@
       }
     }
   };
+  var FM = 18;
+  var FK = 0.5;
+  var fogS = null;
+  var fogB = null;
+  var fogE = -1;
+  function drawFog(c, s2, e) {
+    const w = GW + 2 * FM, h2 = GH + 2 * FM, d = dawn(s2), G = gals(s2), E = EP[e];
+    if (!fogS || !fogB || fogE !== e) {
+      fogS = fogS || document.createElement("canvas");
+      fogB = fogB || document.createElement("canvas");
+      fogE = e;
+      fogS.width = w;
+      fogS.height = Math.ceil(h2);
+      fogB.width = Math.ceil(w * RES8 * FK);
+      fogB.height = Math.ceil(fogS.height * RES8 * FK);
+      const g = fogS.getContext("2d"), im = g.createImageData(w, fogS.height);
+      for (let j = 0; j < fogS.height; j++) for (let i = 0; i < w; i++) {
+        const x = (i - FM) * RES8, y = (j - FM) * RES8, dd = E.dens(Math.max(0, Math.min(W8, x)), Math.max(0, Math.min(H8, y))), k = (j * w + i) * 4;
+        const ox = Math.max(0, -x, x - W8) / (FM * RES8), oy = Math.max(0, -y, y - H8) / (FM * RES8), fade = Math.max(0, 1 - Math.hypot(ox, oy) * 1.08);
+        im.data[k] = 40 + 46 * dd;
+        im.data[k + 1] = 22 + 12 * dd;
+        im.data[k + 2] = 38 + 8 * dd;
+        im.data[k + 3] = 255 * (0.74 + 0.2 * dd) * fade * fade * (3 - 2 * fade);
+      }
+      g.putImageData(im, 0, 0);
+    }
+    const b = fogB.getContext("2d");
+    b.setTransform(1, 0, 0, 1, 0, 0);
+    b.globalCompositeOperation = "source-over";
+    b.clearRect(0, 0, fogB.width, fogB.height);
+    b.imageSmoothingEnabled = true;
+    b.imageSmoothingQuality = "high";
+    b.drawImage(fogS, 0, 0, fogB.width, fogB.height);
+    b.setTransform(FK, 0, 0, FK, FM * RES8 * FK, FM * RES8 * FK);
+    b.globalCompositeOperation = "destination-out";
+    const hole = (x, y, r) => {
+      const g = b.createRadialGradient(x, y, r * 0.72, x, y, r * 1.06);
+      g.addColorStop(0, "rgba(0,0,0,1)");
+      g.addColorStop(0.75, "rgba(0,0,0,.6)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      b.fillStyle = g;
+      b.beginPath();
+      b.arc(x, y, r * 1.06, 0, 7);
+      b.fill();
+    };
+    for (const g of G) if (isOn2(s2, g.i)) hole(g.x, g.y, d.r[g.i]);
+    for (const j of RT8.jets) hole(j.x, j.y, j.r);
+    c.drawImage(fogB, -FM * RES8, -FM * RES8, fogB.width / FK, fogB.height / FK);
+  }
 
   // src/mech/ch9.ts
   var X9 = () => tx(9);
@@ -11710,7 +11750,7 @@
     }
     if (s.ch === 7) {
       const j = litWalls(s), all = LIVE.length;
-      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, j / all * 100)}%"></b></div><small>Zm\u011B\u0159en\xE9 galaxie ${num(galCount(s))} \xB7 pr\xE1zdnoty ${mappedVoids(s)} z ${VOIDS.length} \xB7 objevy ${rareFound(s)} z 8 \xB7 spojnice ${s.foam.l}</small></div>`;
+      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, j / all * 100)}%"></b></div><small>Zm\u011B\u0159en\xE9 galaxie ${num(galCount(s))} \xB7 pr\xE1zdnoty ${mappedVoids(s)} z ${VOIDS.length} \xB7 objevy ${rareFound(s)} z 8 \xB7 spojnice ${s.foam.l.length}</small></div>`;
     }
     if (s.ch === 5) {
       const j = tapped(s), all = SATS.length;

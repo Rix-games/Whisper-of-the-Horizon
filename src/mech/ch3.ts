@@ -118,8 +118,8 @@ export const diera: Mech & any = {
   /** Vypustí teplo disku: vítr = hmota hned, výtrysk = energie, data a trvale vyšší výkon. */
   vent(s: State, jet: boolean, auto = false) {
     const t = ventT(s); if (t < T3.minT) { if (!auto) ftxt(CX, CY - RD - 40, "Disk je ještě chladný", "#9aa6bd"); return; }
-    if (jet) { s.res.energy += power(s) * t; s.res.data += dataRate(s) * t; s.hole.J += t; this.jetF = 1; ftxt(CX, CY - RD - 40, `Výtrysk! Energie a data za ${duration(t)}, výkon ×${fixed(jetK(s), 2)}`, "#cfe0ff"); sparks(CX, CY - 60, 60, "#cfe0ff", 420); sparks(CX, CY + 60, 60, "#cfe0ff", 420); }
-    else { const m = t * passive(s); gain(s, "mass", m); this.boom = 1; ftxt(CX, CY - RD - 40, `Vítr z disku: +${mass(m)}`, "#ffe2b0"); sparks(CX, CY, 70, "#ffd9a8", 460); }
+    if (jet) { s.res.energy += power(s) * t; s.res.data += dataRate(s) * t; s.hole.J += t; this.jetF = 1; ftxt(CX, CY - RD - 62, `Výtrysk! Energie a data za ${duration(t)}, výkon ×${fixed(jetK(s), 2)}`, "#cfe0ff"); sparks(CX, CY - 60, 60, "#cfe0ff", 420); sparks(CX, CY + 60, 60, "#cfe0ff", 420); }
+    else { const m = t * passive(s); gain(s, "mass", m); this.boom = 1; ftxt(CX, CY - RD - 62, `Vítr z disku: +${mass(m)}`, "#ffe2b0"); sparks(CX, CY, 70, "#ffd9a8", 460); }
     s.hole.booms = (s.hole.booms || 0) + 1; s.hole.heat = 0; s.hole.k = 0;
     if (!auto) this.handT = s.t;
   },

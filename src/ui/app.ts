@@ -328,7 +328,7 @@ function indicator() {
   }
   if (s.ch === 7) {
     const j = litWalls(s), all = LIVE7.length;
-    return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, (j / all) * 100)}%"></b></div><small>Změřené galaxie ${num(galCount(s))} · prázdnoty ${mappedVoids(s)} z ${VOIDS7.length} · objevy ${rareFound(s)} z 8 · spojnice ${s.foam.l}</small></div>`;
+    return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, (j / all) * 100)}%"></b></div><small>Změřené galaxie ${num(galCount(s))} · prázdnoty ${mappedVoids(s)} z ${VOIDS7.length} · objevy ${rareFound(s)} z 8 · spojnice ${s.foam.l.length}</small></div>`;
   }
   if (s.ch === 5) {
     const j = tapped(s), all = SATS.length;

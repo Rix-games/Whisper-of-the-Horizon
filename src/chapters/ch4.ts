@@ -11,7 +11,7 @@ export const L_SUN = 3.828e26;
 
 /** Ladicí konstanty Kap. 4. */
 export const T4 = {
-  goals: [3.5e31, 4.5e32, 6e33, 6e34, 7e35, 5.2e36],   // Typ III ≈ 5·10³⁶ W (Mléčná dráha); 6 stadií
+  goals: [4e31, 1.6e33, 1.6e34, 2.2e35, 2e36, 9e36],   // Typ III ≈ 5·10³⁶ W (Mléčná dráha); 6 stadií
   base0: 2.6e31,              // výkon díry, se kterým počítají cíle stadií
   cap0: 0.002, capStep: 1.08, capMax: 0.16,    // podíl světla hvězd zachycený roji kolonií
   sail0: 0.6, sailPerStar: 0.02, loom: 1.12,     // plachty/s = (0,6 + 0,02·Σ√(hvězdy/1000))·…
@@ -20,16 +20,16 @@ export const T4 = {
   startSails: 25,
   price: { k: 1, g: 0 },      // kolečka cen staveb: ×první cena, +zdražení za kus
   zone: [0.5, 0.7, 0.9, 1.1, 1.35, 1.7, 2.2], // hranice dosahu sond od domova (souřadnice galaxie) podle stadia
-  need: [4, 0.46],            // doba nabití hvězdy (s při síle 1) = 4·(hvězdy/10⁴ + 1)^0,46
+  need: [4, 0.38],            // doba nabití hvězdy (s při síle 1) = 4·(hvězdy/10⁴ + 1)^0,38
   charge: 0.95,               // svazek hvězdu jen nabije; osídlí ji zažehnutí (puštění) nebo samovolné šíření
-  waveR: [0.10, 0.012],       // dosah impulsu osídlené hvězdy (podíl poloměru galaxie) + za úroveň dosahu
-  imp: 0.15, impUp: 0.06, impMax: 0.45, // impuls sousedům, s délkou vlny C sílí
+  waveR: [0.115, 0.012],       // dosah impulsu osídlené hvězdy (podíl poloměru galaxie) + za úroveň dosahu
+  imp: 0.2, impUp: 0.06, impMax: 0.45, // impuls sousedům, s délkou vlny C sílí
   waveMax: 40, waveS: 2, waveP: 1.3,    // nejdelší vlna; zárodky = 2 s výroby · C^1,3
-  rec: 0.012,                 // rekordní vlna: výkon +1,2 % za každou soustavu rekordu
-  ripe: 0.04, ripeMax: 0.5,   // kolonie z vlny C začíná zralejší o 4 % za soustavu
-  probe: [0.5, 0.4],          // sondy: ×šance na šíření a ×rychlost za úroveň
-  beacon: 0.3,                // síla svazku jednoho majáku (ruční svazek = 1)
-  mature: 720,                // s, než nová kolonie postaví roj a svítí naplno (zachycení roste z 10 % na 100 %)
+  rec: 0.02,                 // rekordní vlna: výkon +2 % za každou soustavu rekordu
+  ripe: 0.05, ripeMax: 0.7,   // kolonie z vlny C začíná zralejší o 5 % za soustavu
+  probe: [0.3, 0.3],          // sondy: ×šance na šíření a ×rychlost za úroveň
+  beacon: 0.15,                // síla svazku jednoho majáku (ruční svazek = 1)
+  mature: 1440,                // s, než nová kolonie postaví roj a svítí naplno (zachycení roste z 10 % na 100 %)
   boost: 2,                   // zachycení ×N za výzkumy Roje u každé hvězdy a Roje v halu
   reach: [0.12, 0.035],       // dosah svazku (podíl poloměru galaxie): základ + za úroveň
   ly: 50000,                  // poloměr disku galaxie ve světelných letech (pro texty)
@@ -43,7 +43,7 @@ export const BUILD4: BDef[] = [
   B({ id: "loom", tier: 1, kind: "mult", cur: "sails", c0: 60, g: 1.35, req: (s) => colCount(s) >= 6 && n(s, "interf") >= 1 }),
   B({ id: "reach", tier: 1, kind: "up", cur: "sails", c0: 90, g: 2.7, max: 6, maxAt: (s) => 1 + s.stage, req: (s) => colCount(s) >= 10 && n(s, "power") >= 1 }),
   B({ id: "spread", tier: 1, kind: "up", cur: "sails", c0: 140, g: 2.5, max: 6, maxAt: (s) => 1 + s.stage, req: (s) => colCount(s) >= 15 && n(s, "loom") >= 1 }),
-  B({ id: "swarm3", tier: 1, kind: "mult", cur: "sails", c0: 220, g: 1.35, maxAt: (s) => 4 + 4 * s.stage, req: (s) => colCount(s) >= 21 && n(s, "reach") >= 1 }),
+  B({ id: "swarm3", tier: 1, kind: "mult", cur: "sails", c0: 220, g: 1.42, maxAt: (s) => 4 + 4 * s.stage, req: (s) => colCount(s) >= 21 && n(s, "reach") >= 1 }),
   // 2. úroveň – automatika: sondy se šíří samy, majáky samy míří svazkem
   B({ id: "probe", tier: 2, kind: "up", cur: "sails", c0: 3e3, g: 3.2, max: 5, maxAt: (s) => s.stage - 1, req: R("probes") }),
   B({ id: "beacon", tier: 2, kind: "auto", cur: "sails", c0: 5e3, g: 2, req: R("beacons") }),

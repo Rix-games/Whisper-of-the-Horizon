@@ -51,7 +51,7 @@ export const galaxie: Mech & any = {
     return { c: got.size, links };
   },
   /** Zažehne vlnu osídlení. Fronta se přehrává po 0,1 s, ať je vlna vidět. */
-  ignite(s: State, n: GNode, hand: boolean) { this.waves.push({ q: [{ n, t: 0 }], got: new Set([n.i]), c: 0, list: [] as number[], hand, lim: hand ? T4.waveMax : 6, dec: hand ? 1 : 0.6, x: 0, y: 0 }); },
+  ignite(s: State, n: GNode, hand: boolean) { this.waves.push({ q: [{ n, t: 0 }], got: new Set([n.i]), c: 0, list: [] as number[], hand, lim: hand ? T4.waveMax : 4, dec: hand ? 1 : 0.6, x: 0, y: 0 }); },
   stepWaves(s: State, dt: number) {
     const N = galaxyNodes(), R = this.waveR(s);
     for (const w of this.waves) {
@@ -99,7 +99,7 @@ export const galaxie: Mech & any = {
     this.stepWaves(s, dt);
     // přirozené šíření a sondy
     const pr = lv(s, "probe"), spreadR = RG * (0.1 + 0.03 * pr);
-    const chance = (0.01 + 0.01 * lv(s, "spread")) * (1 + T4.probe[0] * pr) * spreadMult(s);
+    const chance = (0.006 + 0.006 * lv(s, "spread")) * (1 + T4.probe[0] * pr) * spreadMult(s);
     if (this.threads.length < 60) {
       for (const n of N) {
         if (!isOn(s, n.i) || rnd() > chance * dt * 10) continue;
@@ -129,9 +129,9 @@ export const galaxie: Mech & any = {
       if (!b.n || !isOn(s, b.n.i)) { const on = N.filter((n) => isOn(s, n.i)); b.n = on[(rnd() * on.length) | 0]; b.base = rnd() * 6.28; b.t = 0; }
       b.t += dt; b.ang = b.base + Math.sin(b.t * 0.35) * 1.1;
       this.beam(s, b.n, b.ang, this.reachPx(s) * 0.85, T4.beacon * (1 + 0.2 * lv(s, "power")) * Math.sqrt(kb), dt, "auto");
-      // jednou za 8 s maják zažehne nabitou hvězdu ve svém dosahu (krátká vlna)
+      // jednou za 14 s maják zažehne nabitou hvězdu ve svém dosahu (krátká vlna)
       b.ig = (b.ig || 0) + dt * Math.sqrt(kb);
-      if (b.ig > 8) { const p = gsp(b.n), L = this.reachPx(s) * 0.85, n = this.charged(s, p[0] + Math.cos(b.ang) * L * 0.6, p[1] + Math.sin(b.ang) * L * 0.6, L * 0.6); if (n) { b.ig = 0; this.ignite(s, n, false); } }
+      if (b.ig > 14) { const p = gsp(b.n), L = this.reachPx(s) * 0.85, n = this.charged(s, p[0] + Math.cos(b.ang) * L * 0.6, p[1] + Math.sin(b.ang) * L * 0.6, L * 0.6); if (n) { b.ig = 0; this.ignite(s, n, false); } }
       if (b.t > 14) b.n = null;
     }
     for (const t of this.trails) t.t += dt;
