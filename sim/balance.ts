@@ -1,6 +1,7 @@
 // Simulace tempa: bot hraje mechaniku kapitoly a nakupuje jako rozumný hráč.
 //   npm run sim                 celá hra (Kap. 1–3)
 //   CH=2 npm run sim            jen Kap. 2 z typického startovního stavu (chapters/ch2.ts → simStart)
+// STOPCH=n, STOPST=m – zastavit na začátku stadia m kapitoly n (uloženou hru zapíše DUMP)
 // Proměnné: SEED, LIMIT (s), TL (výpis po N s), EV=1 (všechny události), SKILL (0..1, podíl času s rukou na mechanice), PAS=n (od stadia n už nehraje)
 // Výstup je krátký: časy stadií, K, příjem a mezery bez novinky > 8 min.
 import { newState } from "../src/core/state";
@@ -77,9 +78,9 @@ function shop() {
   return false;
 }
 
-const STOPCH = env("STOPCH", 0);
+const STOPCH = env("STOPCH", 0), STOPST = env("STOPST", 0);
 while (s.t < LIMIT) {
-  if (STOPCH && s.ch >= STOPCH) break;
+  if (STOPCH && s.ch >= STOPCH && s.stage >= STOPST) break;
   idle = s.t % 20 < 20 * SKILL ? 0 : 1;   // SKILL = podíl času, kdy hráč hraje (z každých 20 s); nakupuje pořád
   if (s.stage >= PAS) idle = 1;
   if (idle > 0) { if (M.down) { M.down = false; mech.up?.(s, M); } } else mech.bot(s, dt, M);
