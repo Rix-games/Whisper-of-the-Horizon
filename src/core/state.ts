@@ -38,8 +38,8 @@ export interface State {
   prog: Record<string, number>;
   // Kap. 6: síť Laniakey – připojené uzly a vlákna ("0/1"), smyčky, zachycené ustupující kupy, letící výpravy, okno předělu
   web: { n: string; e: string; loops: number; win: number; ex: { p: number[]; t: number; d: number; a?: number }[]; wo: { i: number; t: number } | null; wt: number; wv: number };
-  // Kap. 7: kosmická pavučina – odkryté galaxie a rozsvícené stěny ("0/1"), zmapované prázdnoty, úhel výseče
-  foam: { fv: number; g: string; w: string; v: string; a: number };
+  // Kap. 7: kosmická pavučina – odkryté galaxie a rozsvícené stěny ("0/1"), zmapované prázdnoty, úhel výseče, hloubka stěn a rozpracované prohloubení, spojnice pravítka
+  foam: { fv: number; g: string; w: string; v: string; a: number; d: number[]; p: number[]; l: string[] };
   // Kap. 8: reionizace – poloměry bublin, zažehnuté galaxie, probuzené kvasary, výtrysky [úhel, délka], zásobník záření, rozehraná epocha, průhlednost epoch
   dawn: { r: number[]; on: string; q: string; j: Record<string, [number, number]>; pump: number; e: number; fr: number[] };
   // Kap. 9: odpověď do sítě – odpovězená světla, ozvaná souhvězdí
@@ -62,7 +62,7 @@ export function newState(): State {
     base: 0, auto: {}, bank: {}, n: 0, col: "", gv: GV, sat: {}, prog: {}, web: { n: "", e: "", loops: 0, win: 0, ex: [], wo: null, wt: 90, wv: 1 },
     best: { chainHand: 0, reson: 0 },
     stats: { cuts: 0, full: 0, flares: 0, perfect: 0, cme: 0, sweeps: 0 },
-    foam: { fv: 0, g: "", w: "", v: "", a: -Math.PI / 2 },
+    foam: { fv: 0, g: "", w: "", v: "", a: -Math.PI / 2, d: [], p: [], l: [] },
     dawn: { r: [], on: "", q: "", j: {}, pump: 60, e: -1, fr: [] },
     ans: { n: "", g: "", hz: 0 },
     done: 0, last: Date.now(),

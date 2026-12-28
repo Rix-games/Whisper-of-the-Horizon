@@ -59,6 +59,11 @@ for (const w of LIVE) w.r = w.g.reduce((a, gi) => a + GALS[gi].r, 0) / w.g.lengt
 export const SHAP = wallKey.get("shap")!, SLOAN = wallKey.get("sloan")!;
 WALLS[SHAP].name = "shap"; WALLS[SLOAN].name = "sloan";
 
+/** Těžiště stěn a dvojice vzdálené o standardní délku baryonových oscilací (~490 mil. ly = 144 px, ±12 %). */
+export const WC7: [number, number][] = WALLS.map((w) => (w.g.length ? [w.g.reduce((a, i) => a + GALS[i].x, 0) / w.g.length, w.g.reduce((a, i) => a + GALS[i].y, 0) / w.g.length] : [0, 0]));
+export const BAO = 144, BAO_W = 17;
+export const BAO_ADJ: number[][] = WALLS.map((w) => (w.g.length < 7 ? [] : LIVE.filter((v) => v.i !== w.i && Math.abs(Math.hypot(WC7[v.i][0] - WC7[w.i][0], WC7[v.i][1] - WC7[w.i][1]) - BAO) < BAO_W).map((v) => v.i)));
+
 // prázdnoty uvnitř vějíře: středy, jejichž všechny stěny (s galaxiemi) leží ve vějíři
 export const VOIDS: Void[] = [];
 seeds.forEach(([x, y], k) => {

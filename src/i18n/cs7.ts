@@ -16,7 +16,7 @@ export const CS7 = {
     p: [
       S1.p,
       "Přehlídka rudého posuvu zjistí u každé galaxie, jak rychle se vzdaluje, a z toho určí její vzdálenost. Za každou změřenou galaxii dostaneš surovinu Spektra.",
-      "Kurzor je clona spektrografu a měří galaxie, přes které ji vedeš. Drž se jedné stěny a měření bude zrychlovat. Držením tlačítka myši se clona zúží a měří 4× rychleji. Když je stěna skoro celá odkrytá, rozsvítí se a zvedne výkon.",
+      "Podrž tlačítko myši a veď clonu po slabých čárkách, to jsou galaxie se vzdáleností odhadnutou jen z barvy. Pusť a deska se vyčte. Čím víc galaxií na ní patří jedné stěně, tím víc Spekter dostaneš, až trojnásobek. Skoro celá změřená stěna se rozsvítí a zvedne výkon.",
     ],
   },
   stages: ["Okraj Laniakey", "Shapleyho nadkupa", "Prázdnota v Pastýři", "Stěny a vlákna", "Sloanova Velká zeď", "Hlubina", "Hranice přehlídky"],
@@ -33,8 +33,8 @@ export const CS7 = {
     { n: "Hranice přehlídky", where: "~3 miliardy ly", real: "3 miliardy let", t: "Dál už přehlídky zachytí jen ty nejjasnější galaxie." },
   ],
   hint: [
-    "Veď clonu spektrografu po jedné stěně, držením tlačítka měří rychleji. Každých 7,3 s projde oblohou puls a pomůže s měřením. Ve stěnách se skrývají vzácné objekty, každý zvedne výkon o 6 %.",
-    "Automatické dalekohledy přehlížejí oblohu samy. Ty miř na stěny, které ještě zbývají. Čím jsou dál, tím víc výkonu dají.",
+    "Drž tlačítko, veď clonu po jedné stěně a pusť. Čistý tah dá až 3× víc Spekter. Když clonu podržíš na rozsvícené stěně, prohloubíš ji a bude svítit 1,35× víc. Každý vzácný objekt zvedne výkon o 6 %.",
+    "Dalekohledy měří a zběžně prohlubují samy. Hlubší stěny a spojnice pravítka zůstávají na tobě: po dokončené stěně se ukáže kruh, a když na něm stihneš další stěnu, výkon stoupne o 3 %.",
   ],
   tip: {
     wall: "Stěna pěny",
@@ -48,7 +48,10 @@ export const CS7 = {
     dist: (d: string) => `${d} od nás`,
   },
   chain: (k: number) => `Řetěz ×${k}`,
-  streak: "Sledování stěny",
+  pure: "čistá stěna",
+  deepened: (k: number) => `Hloubka stěny ${k} z 5`,
+  deepening: (k: number) => `Prohlubuješ na ${k} z 5`,
+  link: (k: number) => (k > 1 ? `Spojnice ×${k}, výkon +3 %` : "Spojnice, výkon +3 %"),
   rareFound: "Objev",
   rare: [
     { n: "Kvasar", d: "jádro galaxie, které přezáří stovky celých galaxií" },
@@ -63,10 +66,10 @@ export const CS7 = {
   wallLit: "Stěna se rozsvítila",
   voidMapped: "Prázdnota zmapována",
   b: {
-    fiber7: { n: "Spektrograf", d: "Optická vlákna navíc. Spektrograf změří víc galaxií naráz a odkrývá rychleji." },
+    fiber7: { n: "Spektrograf", d: "Optická vlákna navíc. Měří rychleji a na desku se vejde víc galaxií." },
     deep7: { n: "Hloubka přehlídky", d: "Delší expozice zachytí slabší a vzdálenější galaxie. Výseč dosáhne dál." },
     arch7: { n: "Archiv spekter", d: "Ukládá a zpracovává změřená spektra. Dává data." },
-    wide7: { n: "Širší výseč", d: "Větší zorné pole. Clona pokryje víc oblohy najednou." },
+    wide7: { n: "Širší clona", d: "Větší zorné pole. Clona pokryje víc oblohy najednou." },
     stack7: { n: "Mapy hustoty", d: "Z odkrytých galaxií se skládají mapy hustoty. Rozsvícené stěny dávají víc světla." },
     tele7: { n: "Automatický dalekohled", d: "Robotický dalekohled sám přehlíží oblohu svou výsečí tam a zpět." },
     plate7: { n: "Děrované desky", d: "Kovové desky s otvory vyvrtanými podle poloh galaxií. Automatické dalekohledy měří rychleji." },
@@ -77,7 +80,7 @@ export const CS7 = {
     photz7: { n: "Fotometrické rudé posuvy", d: "Vzdálenost odhadnutá z barev galaxie, bez plného spektra. Odkrývání je 1,5× rychlejší a Spekter přibývá 2× víc." },
     void7r: { n: "Katalog prázdnot", d: "Prázdnota je zmapovaná, když svítí všechny stěny kolem ní. Místo 4 % výkonu teď každá přidá 8 %." },
     tele7r: { n: "Robotické dalekohledy", d: "Dalekohledy, které samy volí, kam se dívat. Odemkne automatické dalekohledy." },
-    bao7: { n: "Baryonové oscilace", d: "Zvukové vlny raného vesmíru se otiskly do rozložení galaxií. Vzdálenosti budou přesnější a výkon stoupne 1,25×." },
+    bao7: { n: "Baryonové oscilace", d: "Zvukové vlny raného vesmíru se otiskly do rozložení galaxií. Stěny bývají 490 milionů světelných let od sebe. Hotová stěna ukáže kruh v téhle vzdálenosti. Stihneš na něm další? Spojnice zvedne výkon o 3 %, nejvýš jich je dvacet." },
     edge7: { n: "Hranice přehlídky", d: "Dotáhne přehlídku tak daleko, jak jen dohlédne. Dokončí kapitolu." },
   },
   m: {
