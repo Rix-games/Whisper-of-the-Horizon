@@ -249,3 +249,8 @@ body.wide #hint { display:none; }
 @keyframes cinePulse { 0% { transform:scale(.2); opacity:0; } 8% { opacity:1; } 100% { transform:scale(9); opacity:0; } }
 @keyframes cineIn { from { opacity:0; } to { opacity:1; } }
 #decBtn { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); z-index:5; padding:9px 22px; font-family:"Chakra Petch",sans-serif; letter-spacing:.12em; background:rgba(20,16,10,.9); box-shadow:0 0 24px rgba(242,166,90,.25); }
+
+/* horní lišta v užším okně: hodnoty se nelámou, ustoupí název a ukazatel cesty */
+#kblock, #kval, #kpow, #res { white-space:nowrap; }
+@media (max-width:1180px) { .brand { display:none; } }
+@media (max-width:980px) { #kprogw { display:none; } }

@@ -253,7 +253,7 @@ export const galaxie: Mech & any = {
     // předpověď: kudy by vlna běžela, kdyby hráč teď pustil
     if (!v.passive && M.inside) {
       const n = this.charged(s, M.x, M.y), pr = this.pre; if (n && (pr.i !== n.i || T - pr.t > 0.2)) this.pre = { t: T, i: n.i, ...this.predict(s, n.i) };
-      if (n) { const p = gsp(n), R = this.waveR(s), fs = 14 / Math.max(v.sx, 0.5), t = (tx(4) as any).waveIf(this.pre.c); c.strokeStyle = "rgba(255,210,122,.55)"; c.lineWidth = 1.4; c.setLineDash([5, 5]); c.beginPath(); c.ellipse(p[0], p[1], R, R * TILT, 0, 0, 7); c.stroke(); c.setLineDash([]); c.beginPath(); for (const [a, b] of this.pre.links) { const x = gsp(N[a]), y = gsp(N[b]); c.moveTo(x[0], x[1]); c.lineTo(y[0], y[1]); } c.stroke(); c.font = `600 ${fs}px ${MONO}`; c.textAlign = "center"; c.lineWidth = fs * 0.3; c.strokeStyle = "rgba(4,6,14,.9)"; c.strokeText(t, p[0], p[1] + R * TILT + fs * 1.4); c.fillStyle = "#ffd27a"; c.fillText(t, p[0], p[1] + R * TILT + fs * 1.4); }
+      if (n) { const p = gsp(n), R = this.waveR(s), fs = 14 / Math.max(v.sx, 0.5), t = (tx(4) as any).waveIf(this.pre.c); c.strokeStyle = "rgba(255,236,190,.9)"; c.lineWidth = 2; c.setLineDash([5, 5]); c.beginPath(); c.ellipse(p[0], p[1], R, R * TILT, 0, 0, 7); c.stroke(); c.setLineDash([]); c.beginPath(); for (const [a, b] of this.pre.links) { const x = gsp(N[a]), y = gsp(N[b]); c.moveTo(x[0], x[1]); c.lineTo(y[0], y[1]); } c.stroke(); c.font = `600 ${fs}px ${MONO}`; c.textAlign = "center"; c.lineWidth = fs * 0.3; c.strokeStyle = "rgba(4,6,14,.9)"; c.strokeText(t, p[0], p[1] + R * TILT + fs * 1.4); c.fillStyle = "#ffd27a"; c.fillText(t, p[0], p[1] + R * TILT + fs * 1.4); }
     }
     // hranice dosahu sond (roste se stadiem)
     if (zoneR(s) < 2) {

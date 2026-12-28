@@ -11,6 +11,17 @@
 - Mise, výzkum a deník Kapitoly 6, Detail s tokem galaxií
 - Přechod z Mlékomedy do Laniakey, dohrané hry z Kapitoly 5 pokračují
 
+### Vylepšené mechaniky
+
+- Kapitola 1: vylepšení ručního řezu posilují i drony, dlouhý řetěz žil chladí laser
+- Kapitola 2: silnější magnetické kotvy, dřívější urychlovače, kratší čekání
+- Kapitola 3: souzvuky rozpalují disk, teplo vypustíš jako vítr nebo jako výtrysk
+- Kapitola 4: svazek hvězdy nabíjí, puštění spustí vlnu osídlení, rekordní vlna zvedá výkon
+- Kapitola 5: slapové vlny z průletů pericentrem zesilují proudy
+- Kapitola 6: dlouhé trasy na chvíli zesílí celou síť
+- Kratší čekání na konci kapitol, automatika nenahrazuje ruku
+- Korektura všech textů
+
 ## 1.0.0-alfa.3 – Kapitola 5 Místní skupina
 
 - Nová Kapitola 5 Místní skupina: slapová sklizeň v pericentru, gravitační prak, splynutí

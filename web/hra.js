@@ -7547,8 +7547,8 @@
         if (n2 && (pr.i !== n2.i || T10 - pr.t > 0.2)) this.pre = { t: T10, i: n2.i, ...this.predict(s2, n2.i) };
         if (n2) {
           const p = gsp(n2), R3 = this.waveR(s2), fs = 14 / Math.max(v.sx, 0.5), t = tx(4).waveIf(this.pre.c);
-          c.strokeStyle = "rgba(255,210,122,.55)";
-          c.lineWidth = 1.4;
+          c.strokeStyle = "rgba(255,236,190,.9)";
+          c.lineWidth = 2;
           c.setLineDash([5, 5]);
           c.beginPath();
           c.ellipse(p[0], p[1], R3, R3 * TILT, 0, 0, 7);
@@ -9551,12 +9551,14 @@
   var fogS = null;
   var fogB = null;
   var fogE = -1;
+  var fogKey = "";
   function drawFog(c, s2, e) {
     const w = GW + 2 * FM, h2 = GH + 2 * FM, d = dawn(s2), G = gals(s2), E = EP[e];
     if (!fogS || !fogB || fogE !== e) {
       fogS = fogS || document.createElement("canvas");
       fogB = fogB || document.createElement("canvas");
       fogE = e;
+      fogKey = "";
       fogS.width = w;
       fogS.height = Math.ceil(h2);
       fogB.width = Math.ceil(w * RES8 * FK);
@@ -9572,6 +9574,14 @@
       }
       g.putImageData(im, 0, 0);
     }
+    const place = () => c.drawImage(fogB, -FM * RES8, -FM * RES8, fogB.width / FK, fogB.height / FK);
+    let key = RT8.jetKey + "|" + RT8.jets.length;
+    for (const g of G) if (isOn2(s2, g.i)) key += "," + Math.round(d.r[g.i]);
+    if (key === fogKey) {
+      place();
+      return;
+    }
+    fogKey = key;
     const b = fogB.getContext("2d");
     b.setTransform(1, 0, 0, 1, 0, 0);
     b.globalCompositeOperation = "source-over";
@@ -9593,7 +9603,7 @@
     };
     for (const g of G) if (isOn2(s2, g.i)) hole(g.x, g.y, d.r[g.i]);
     for (const j of RT8.jets) hole(j.x, j.y, j.r);
-    c.drawImage(fogB, -FM * RES8, -FM * RES8, fogB.width / FK, fogB.height / FK);
+    place();
   }
 
   // src/mech/ch9.ts
@@ -11750,7 +11760,7 @@
     }
     if (s.ch === 7) {
       const j = litWalls(s), all = LIVE.length;
-      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, j / all * 100)}%"></b></div><small>Zm\u011B\u0159en\xE9 galaxie ${num(galCount(s))} \xB7 pr\xE1zdnoty ${mappedVoids(s)} z ${VOIDS.length} \xB7 objevy ${rareFound(s)} z 8 \xB7 spojnice ${s.foam.l.length}</small></div>`;
+      return `<div class="ind"><span>${X.indicator}</span><b class="mono">${j} z ${all}</b><div class="bar"><b style="width:${Math.max(0.5, j / all * 100)}%"></b></div><small>Zm\u011B\u0159en\xE9 galaxie ${num(galCount(s))} \xB7 pr\xE1zdnoty ${mappedVoids(s)} z ${VOIDS.length} \xB7 objevy ${rareFound(s)} z 8 \xB7 spojnice ${Math.min(20, s.foam.l.length)} z 20</small></div>`;
     }
     if (s.ch === 5) {
       const j = tapped(s), all = SATS.length;

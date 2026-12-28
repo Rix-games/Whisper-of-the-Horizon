@@ -71,6 +71,7 @@ function shop() {
     E.doResearch(s, fin.id);
     out.push(`Kap. ${s.ch} hotová v ${fmt(s.t)} (kapitola ${fmt(s.t - chStart)})`);
     if (ONLY || s.ch >= CHAPTERS.length) return true;
+    if (s.ch === 7) s.prog.endA = 1; if (s.ch === 8) s.prog.endB = 1;   // jako ve hře: do Kap. 9 se jde s pamětí obou konců
     E.archiveData(s); E.nextChapter(s); chStart = s.t;
   }
   return false;

@@ -142,11 +142,11 @@ export const usvit: Mech & { tip(c: CanvasRenderingContext2D, s: State, v: View)
 
 // ---------- mlha: hladká textura podle hustoty, bubliny a výtrysky se z ní vykrajují s měkkým okrajem ----------
 const FM = 18, FK = 0.5;   // přesah za okraj scény (buňky), rozlišení plátna
-let fogS: HTMLCanvasElement | null = null, fogB: HTMLCanvasElement | null = null, fogE = -1;
+let fogS: HTMLCanvasElement | null = null, fogB: HTMLCanvasElement | null = null, fogE = -1, fogKey = "";   // plátno se překreslí, jen když se změní bubliny nebo výtrysky
 function drawFog(c: CanvasRenderingContext2D, s: State, e: number) {
   const w = GW + 2 * FM, h = GH + 2 * FM, d = dawn(s), G = gals(s), E = EP[e];
   if (!fogS || !fogB || fogE !== e) {
-    fogS = fogS || document.createElement("canvas"); fogB = fogB || document.createElement("canvas"); fogE = e;
+    fogS = fogS || document.createElement("canvas"); fogB = fogB || document.createElement("canvas"); fogE = e; fogKey = "";
     fogS.width = w; fogS.height = Math.ceil(h); fogB.width = Math.ceil(w * RES8 * FK); fogB.height = Math.ceil(fogS.height * RES8 * FK);
     const g = fogS.getContext("2d")!, im = g.createImageData(w, fogS.height);
     for (let j = 0; j < fogS.height; j++) for (let i = 0; i < w; i++) {
@@ -156,11 +156,15 @@ function drawFog(c: CanvasRenderingContext2D, s: State, e: number) {
     }
     g.putImageData(im, 0, 0);
   }
+  const place = () => c.drawImage(fogB!, -FM * RES8, -FM * RES8, fogB!.width / FK, fogB!.height / FK);
+  let key = RT8.jetKey + "|" + RT8.jets.length; for (const g of G) if (isOn(s, g.i)) key += "," + Math.round(d.r[g.i]);
+  if (key === fogKey) { place(); return; }
+  fogKey = key;
   const b = fogB.getContext("2d")!; b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = "source-over"; b.clearRect(0, 0, fogB.width, fogB.height);
   b.imageSmoothingEnabled = true; b.imageSmoothingQuality = "high"; b.drawImage(fogS, 0, 0, fogB.width, fogB.height);
   b.setTransform(FK, 0, 0, FK, FM * RES8 * FK, FM * RES8 * FK); b.globalCompositeOperation = "destination-out";
   const hole = (x: number, y: number, r: number) => { const g = b.createRadialGradient(x, y, r * 0.72, x, y, r * 1.06); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.75, "rgba(0,0,0,.6)"); g.addColorStop(1, "rgba(0,0,0,0)"); b.fillStyle = g; b.beginPath(); b.arc(x, y, r * 1.06, 0, 7); b.fill(); };
   for (const g of G) if (isOn(s, g.i)) hole(g.x, g.y, d.r[g.i]);
   for (const j of RT8.jets) hole(j.x, j.y, j.r);
-  c.drawImage(fogB, -FM * RES8, -FM * RES8, fogB.width / FK, fogB.height / FK);
+  place();
 }
