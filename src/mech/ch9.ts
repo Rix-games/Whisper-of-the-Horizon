@@ -1,4 +1,5 @@
 // Kapitola 9 – Odpověď do sítě: vlny z Vesperu, světla se rozsvěcují a předávají vlnu, souhvězdí hlasů, horizont.
+import { rnd } from "../core/rng";
 import { Mech, Input, View, ftxt, sparks, SANS } from "./fx";
 import { on } from "../core/bus";
 import { NODES9, GROUPS9, HZ9, RT9, CX9, CY9, HR9, send, step9, active, isAns, beatOf, cdMax, onBeat, reach9, bit, need } from "../chapters/ch9";
@@ -58,7 +59,7 @@ export const odpoved: Mech & { tip(c: CanvasRenderingContext2D, s: State, v: Vie
   bot(s: State, dt: number, inp: Input) {
     inp.inside = true; inp.down = false;
     if (RT9.cd > 0) return;
-    const b = beatOf(s); if (!(b > 0.95 || b < 0.03) && Math.random() > 0.02) return;
+    const b = beatOf(s); if (!(b > 0.95 || b < 0.03) && rnd() > 0.02) return;
     // míř tam, kde je nejvíc neodpovězených světel
     let best: number | null = null, bv = 0;
     for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; let vv = 0; for (const nd of NODES9) { if (!active(s, nd) || isAns(s, nd.i)) continue; let da = Math.atan2(nd.y - CY9, nd.x - CX9) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) < 0.42) vv++; } if (vv > bv) { bv = vv; best = a; } }

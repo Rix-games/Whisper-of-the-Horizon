@@ -18,7 +18,7 @@ import { stagesOf } from "../core/defs";
 import { joined, tapped, cap5, SATS, live } from "../chapters/ch5";
 import { linked, MAIN, cap6, web, gasRate } from "../chapters/ch6";
 import { litWalls, mappedVoids, galCount, specRate, RT7, wallOn } from "../chapters/ch7";
-import { RT8, GW as GW8, GH as GH8, photRate } from "../chapters/ch8";
+import { RT8, zOf, GW as GW8, GH as GH8, photRate } from "../chapters/ch8";
 import { NODES9, CX9, CY9, HR9, isAns, answered, chordsDone, echoRate } from "../chapters/ch9";
 import { GALS as G7, LIVE as L7, VOIDS as V7, OX as OX7, OY as OY7, FR as FR7 } from "../core/foam7";
 
@@ -142,7 +142,7 @@ function dawnCut(c: CanvasRenderingContext2D, s: State, T: number, w: number, hh
   c.textAlign = "left"; c.font = `600 11px ${SANS}`; c.fillStyle = "rgba(176,181,212,.9)"; c.fillText(S.cut.toUpperCase(), 20, 24);
   const ix = x0 + cw + 30, cww = Math.min(380, w - ix - 20); if (cww < 200) return;
   const f = Math.round((s.prog.fr8 || 0) / 10);
-  stageCard(c, s, X, st, P.n, [[S.where, P.where], [S.frac, `${f} %`], [S.z, `≈ ${(20 - 14 * f / 100).toFixed(1).replace(".", ",")}`], [S.ign, String(s.prog.ig8 || 0)], [S.phot, `${num(photRate(s))}/s`], [S.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cww, S.stage);
+  stageCard(c, s, X, st, P.n, [[S.where, P.where], [S.frac, `${f} %`], [S.z, `≈ ${zOf(s).toFixed(1).replace(".", ",")}`], [S.ign, String(s.prog.ig8 || 0)], [S.phot, `${num(photRate(s))}/s`], [S.real, P.real]], P.t, ix, Math.max(40, hh / 2 - 170), cww, S.stage);
   c.textBaseline = "alphabetic";
 }
 // ---------- Kap. 9: síť odpovědí (zmenšená) ----------

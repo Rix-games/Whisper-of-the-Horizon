@@ -3,6 +3,7 @@
 // Z Vesperu uprostřed vysíláš vlny odpovědi (klik = kruhová, tah = směrová). Zasažená světla se rozsvítí a vyšlou
 // vlastní vlnu. Každé světlo, které aspoň jednou odpovědělo, zůstává v síti (výkon). Hlasy tvoří 5 souhvězdí –
 // rozsvícená naráz = souzvuk. Na konci celý horizont naráz. Konec = výzkum Odpověď → teplý konec.
+import { rnd } from "../core/rng";
 import type { State } from "../core/state";
 import type { ChapterDef, BDef, RDef, MDef, JDef } from "../core/types";
 import { R, ST } from "../core/types";
@@ -95,7 +96,7 @@ export function step9(s: State, dt: number) {
       RT9.lit[i] = nd.type === "voice" ? glow * 3 : glow; RT9.casc++; RT9.best = Math.max(RT9.best, RT9.casc);
       if (!isAns(s, i)) { RT9.ch[i] += (w.big ? T9.hit : T9.relayHit) * (w.beat ? 2 : 1) * Math.pow(1.25, n(s, "amp9")); if (RT9.ch[i] >= need(nd)) { s.ans.n = setBit(s.ans.n, i, NODES9.length); gain(s, "echo", T9.burst * (s.stage + 1) * T9.w[nd.type]); emit("ans9", String(i)); } }
       relay(s, nd);
-      if (n(s, "relay9") && Math.random() < 0.2 * n(s, "relay9")) RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: -T9.speed * 0.7, max: relayR(s) * 0.7, big: false, dir: null });   // druhá, opožděná vlna
+      if (n(s, "relay9") && rnd() < 0.2 * n(s, "relay9")) RT9.waves.push({ id: ++RT9.wid, x: nd.x, y: nd.y, r: -T9.speed * 0.7, max: relayR(s) * 0.7, big: false, dir: null });   // druhá, opožděná vlna
     }
   }
   RT9.waves = RT9.waves.filter((w) => w.r < w.max);

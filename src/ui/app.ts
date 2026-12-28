@@ -14,7 +14,7 @@ import { sit } from "../mech/ch6";
 import { pena } from "../mech/ch7";
 import { usvit } from "../mech/ch8";
 import { odpoved } from "../mech/ch9";
-import { RT8 } from "../chapters/ch8";
+import { RT8, zOf } from "../chapters/ch8";
 import { answered, NODES9, chordsDone } from "../chapters/ch9";
 import { litWalls, mappedVoids, galCount, rareFound } from "../chapters/ch7";
 import { LIVE as LIVE7, VOIDS as VOIDS7 } from "../core/foam7";
@@ -320,7 +320,7 @@ function indicator() {
   }
   if (s.ch === 8) {
     const f = Math.round((s.prog.fr8 || 0) / 10);
-    return `<div class="ind"><span>${X.indicator}</span><b class="mono">${f} %</b><div class="bar"><b style="width:${Math.max(0.5, f)}%"></b></div><small>Rudý posuv z ≈ ${(20 - 14 * f / 100).toFixed(1).replace(".", ",")} · zažehnuté galaxie ${s.prog.ig8 || 0} · ${s.prog.perc8 ? "perkolace ✓" : "nejdelší kaskáda " + RT8.best}</small></div>`;
+    return `<div class="ind"><span>${X.indicator}</span><b class="mono">${f} %</b><div class="bar"><b style="width:${Math.max(0.5, f)}%"></b></div><small>Rudý posuv z ≈ ${zOf(s).toFixed(1).replace(".", ",")} · zažehnuté galaxie ${s.prog.ig8 || 0} · ${s.prog.perc8 ? "perkolace ✓" : "největší spojená síť " + (RT8.size.length ? Math.max(1, ...RT8.size) : 0)}</small></div>`;
   }
   if (s.ch === 9) {
     const a = answered(s), all = NODES9.length;

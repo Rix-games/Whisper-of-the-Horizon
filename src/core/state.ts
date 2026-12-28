@@ -40,8 +40,8 @@ export interface State {
   web: { n: string; e: string; loops: number; win: number; ex: { p: number[]; t: number; d: number; a?: number }[]; wo: { i: number; t: number } | null; wt: number; wv: number };
   // Kap. 7: kosmická pavučina – odkryté galaxie a rozsvícené stěny ("0/1"), zmapované prázdnoty, úhel výseče
   foam: { fv: number; g: string; w: string; v: string; a: number };
-  // Kap. 8: reionizace – poloměry bublin, zažehnuté galaxie, probuzené kvasary, výtrysky [úhel, délka], zásobník záření
-  dawn: { r: number[]; on: string; q: string; j: Record<string, [number, number]>; pump: number };
+  // Kap. 8: reionizace – poloměry bublin, zažehnuté galaxie, probuzené kvasary, výtrysky [úhel, délka], zásobník záření, rozehraná epocha, průhlednost epoch
+  dawn: { r: number[]; on: string; q: string; j: Record<string, [number, number]>; pump: number; e: number; fr: number[] };
   // Kap. 9: odpověď do sítě – odpovězená světla, ozvaná souhvězdí
   ans: { n: string; g: string; hz: number };
   best: { chainHand: number; reson: number };
@@ -63,7 +63,7 @@ export function newState(): State {
     best: { chainHand: 0, reson: 0 },
     stats: { cuts: 0, full: 0, flares: 0, perfect: 0, cme: 0, sweeps: 0 },
     foam: { fv: 0, g: "", w: "", v: "", a: -Math.PI / 2 },
-    dawn: { r: [], on: "", q: "", j: {}, pump: 60 },
+    dawn: { r: [], on: "", q: "", j: {}, pump: 60, e: -1, fr: [] },
     ans: { n: "", g: "", hz: 0 },
     done: 0, last: Date.now(),
     opt: { sound: false, vol: 0.8, noise: 0.7, fx: 1 },

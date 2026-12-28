@@ -1,86 +1,146 @@
-// Kapitola 8 – Rozsvícení vesmíru: mlha neutrálního vodíku, bubliny ionizovaného plynu, kaskády, výtrysky kvasarů.
-import { Mech, Input, View, ftxt, sparks, MONO, SANS } from "./fx";
+// Kapitola 8 – Rozsvícení vesmíru: šest epoch mlhy, tlak a komíny, kaskády, slučování sítí bublin, výtrysky kvasarů.
+import { Mech, Input, View, ftxt, sparks, SANS } from "./fx";
 import { on } from "../core/bus";
-import { GAL8, QUAS, RT8, W8, H8, RES8, GW, GH, dens, dawn, isOn, awake, visible, ignite, fireJet, step8, pumpMax, BAND, T8 } from "../chapters/ch8";
+import { rnd } from "../core/rng";
+import { EP, RT8, W8, H8, RES8, GW, GH, dawn, isOn, awake, gals, epOf, igniteHand, fireJet, step8, pumpMax, press, release, jumpOf, quality, pierced, resetRun, T8 } from "../chapters/ch8";
 import { tx } from "../i18n";
 import type { State } from "../core/state";
 
 const X8 = () => tx(8) as any;
-let lastS: State | null = null, hold = -1;
+type Fl = { x: number; y: number; r: number; t: number; col: string };
+let lastS: State | null = null, flashes: Fl[] = [], netF: { mem: number[]; t: number; big: boolean } | null = null, epT = 0, cones: { x: number; y: number; r: number; a: number; t: number; good: boolean }[] = [], dryT = 0;
 on((e) => {
-  if (!lastS) return;
-  if (e.type === "ign8") { const g = GAL8[+e.id!], k = e.v || 0; sparks(g.x, g.y, g.q ? 30 : 10, g.q ? "#ffd27a" : "#aac8ff", g.q ? 200 : 110); if (k >= 3) ftxt(g.x, g.y - 12, X8().casc(k), "#ffd27a"); }
-  if (e.type === "jet8") { const g = GAL8[+e.id!]; ftxt(g.x, g.y - 16, X8().jet, "#ffd27a"); sparks(g.x, g.y, 50, "#ffd27a", 260); }
-  if (e.type === "wake8") { const g = GAL8[+e.id!]; ftxt(g.x, g.y - 14, X8().wake, "#ffd27a"); sparks(g.x, g.y, 24, "#ffd27a", 120); }
-  if (e.type === "perc8") ftxt(W8 / 2, H8 / 2, X8().perc, "#ffd27a");
+  if (!lastS || lastS.ch !== 8) return;
+  if (e.type === "epoch8") { epT = 2.4; flashes = []; cones = []; netF = null; return; }
+  if (e.type === "perc8") { ftxt(W8 / 2, H8 / 2, X8().perc, "#ffd27a"); return; }
+  const g = gals(lastS)[+e.id!]; if (!g) return;
+  if (e.type === "ign8") { const k = e.v || 0; sparks(g.x, g.y, g.q ? 30 : 10, g.q ? "#ffd27a" : "#aac8ff", g.q ? 200 : 110); if (k >= 3) ftxt(g.x, g.y - 12, X8().casc(k), "#ffd27a"); }
+  if (e.type === "jet8") { ftxt(g.x, g.y - 16, X8().jet, "#ffd27a"); sparks(g.x, g.y, 50, "#ffd27a", 260); }
+  if (e.type === "wake8") { ftxt(g.x, g.y - 14, X8().wake, "#ffd27a"); sparks(g.x, g.y, 24, "#ffd27a", 120); }
+  if (e.type === "dry8" && dryT <= 0) { dryT = 1.2; ftxt(g.x, g.y - 18, X8().dry, "#9aa6bd"); }
+  if (e.type === "chim8") {
+    const good = e.v > 0; cones.push({ x: g.x, y: g.y, r: dawn(lastS).r[g.i], a: (g.i * 2.4) % 6.283, t: 0, good });
+    sparks(g.x, g.y, good ? 34 : 12, good ? "#ffe6a8" : "#aac8ff", good ? 240 : 130);
+    if (good) ftxt(g.x, g.y - 20, X8().chim(e.v), "#8ef0c8");
+  }
+  if (e.type === "achim8") cones.push({ x: g.x, y: g.y, r: dawn(lastS).r[g.i], a: (g.i * 2.4) % 6.283, t: 0.2, good: false });
+  if (e.type === "merge8") {
+    const { small, big, mem } = e.v; netF = { mem, t: 1, big: small >= 4 };
+    if (small >= 2) { const m = mem.map((k: number) => gals(lastS!)[k]); ftxt(m.reduce((a: number, h: any) => a + h.x, 0) / m.length, m.reduce((a: number, h: any) => a + h.y, 0) / m.length, X8().merge(big, small), small >= 4 ? "#ffd27a" : "#cfe0ff"); }
+    if (small >= 4) for (const k of mem) { const h = gals(lastS)[k]; sparks(h.x, h.y, 6, "#cfe0ff", 160); }
+  }
 });
-const pickGal = (s: State, x: number, y: number, r = 16) => GAL8.find((g) => visible(s, g) && Math.hypot(g.x - x, g.y - y) < r);
+const pickGal = (s: State, x: number, y: number, r: number, f: (i: number) => boolean) => { let b = null as any, bd = r; for (const g of gals(s)) if (f(g.i)) { const d = Math.hypot(g.x - x, g.y - y); if (d < bd) { bd = d; b = g; } } return b; };
+/** Co je pod kurzorem: nejdřív galaxie samotná, pak bublina, ve které kurzor leží (nejbližší střed). */
+function under(s: State, x: number, y: number) {
+  const g = pickGal(s, x, y, 30, () => true); if (g) return g;
+  const d = dawn(s); let b = null as any, bd = 1e9;
+  for (const h of gals(s)) if (isOn(s, h.i)) { const dd = Math.hypot(h.x - x, h.y - y); if (dd < d.r[h.i] && dd < bd) { bd = dd; b = h; } }
+  return b;
+}
+const jetReady = (s: State, g: any) => g.q && awake(s, g.i) && isOn(s, g.i) && dawn(s).j[g.i] === undefined;
+/** Kolik cizích bublin a galaxií v mlze by skok zasáhl. */
+function touches(s: State, i: number, r: number) {
+  const d = dawn(s), g = gals(s)[i]; const nets = new Set<number>(); let dark = 0;
+  for (const h of gals(s)) { if (h.i === i) continue; const D = Math.hypot(h.x - g.x, h.y - g.y); if (isOn(s, h.i)) { if (D < r + d.r[h.i] && RT8.net[h.i] !== RT8.net[i]) nets.add(RT8.net[h.i]); } else if (D < r) dark++; }
+  return { nets: nets.size, dark };
+}
 
 export const usvit: Mech & { tip(c: CanvasRenderingContext2D, s: State, v: View): void } = {
-  reset() { RT8.gt = 0; hold = -1; RT8.aim = -1; },
+  reset() { resetRun(); flashes = []; cones = []; netF = null; epT = 0; },
   update(s: State, dt: number, inp: Input) {
     lastS = s;
-    let pump = -1;
-    if (inp.down && inp.inside && RT8.aim < 0) { const d = dawn(s); let best = 1e9; for (const g of GAL8) if (isOn(s, g.i)) { const dd = Math.hypot(g.x - inp.x, g.y - inp.y); if (dd < Math.max(18, d.r[g.i]) && dd < best) { best = dd; pump = g.i; } } }
-    step8(s, dt, pump);
+    if (RT8.hold >= 0 && !inp.down) release(s);
+    step8(s, dt);
+    epT = Math.max(0, epT - dt); dryT -= dt;
+    if (netF && (netF.t -= dt * 1.1) <= 0) netF = null;
+    for (let i = cones.length - 1; i >= 0; i--) if ((cones[i].t += dt * 1.6) > 1) cones.splice(i, 1);
   },
   down(s: State, inp: Input) {
-    const g = pickGal(s, inp.x, inp.y, 22);
-    if (g && g.q && awake(s, g.i) && isOn(s, g.i) && dawn(s).j[g.i] === undefined) { RT8.aim = g.i; return; }
-    if (g && !isOn(s, g.i)) ignite(s, g.i, false);
+    const g = under(s, inp.x, inp.y); if (!g) return;
+    if (jetReady(s, g) && Math.hypot(g.x - inp.x, g.y - inp.y) < 30) { RT8.aim = g.i; return; }
+    if (!isOn(s, g.i)) igniteHand(s, g.i); else press(s, g.i);
   },
   up(s: State, inp: Input) {
-    if (RT8.aim >= 0) { const g = GAL8[RT8.aim]; if (Math.hypot(inp.x - g.x, inp.y - g.y) > 24) fireJet(s, g.i, Math.atan2(inp.y - g.y, inp.x - g.x)); RT8.aim = -1; }
+    if (RT8.aim >= 0) { const g = gals(s)[RT8.aim]; if (Math.hypot(inp.x - g.x, inp.y - g.y) > 24) fireJet(s, g.i, Math.atan2(inp.y - g.y, inp.x - g.x)); RT8.aim = -1; }
+    else release(s);
   },
-  cursor() { return "crosshair"; },
+  cursor(s: State, inp: Input) { return under(s, inp.x, inp.y) ? "pointer" : "crosshair"; },
   draw(c: CanvasRenderingContext2D, s: State, v: View, inp: Input) {
-    const d = dawn(s), T = v.T, px = 1 / Math.max(v.sx, 0.5);
+    const d = dawn(s), T = v.T, px = 1 / Math.max(v.sx, 0.5), G = gals(s), e = epOf(s), E = EP[e];
     c.fillStyle = "#03040a"; c.fillRect(-3000, -3000, 8000, 8000);
-    // průhledná místa: hvězdy a záře bublin
     c.save(); c.beginPath(); c.rect(0, 0, W8, H8); c.clip();
-    for (const g of GAL8) if (isOn(s, g.i)) { const r = d.r[g.i], qq = g.q && awake(s, g.i), gr = c.createRadialGradient(g.x, g.y, 0, g.x, g.y, r); gr.addColorStop(0, qq ? "rgba(255,200,130,.22)" : "rgba(140,180,255,.16)"); gr.addColorStop(0.85, qq ? "rgba(255,200,130,.06)" : "rgba(140,180,255,.05)"); gr.addColorStop(1, "rgba(140,180,255,0)"); c.fillStyle = gr; c.beginPath(); c.arc(g.x, g.y, r, 0, 7); c.fill(); }
-    // mlha: neprůhledné buňky, hustší = rudší a tmavší; pásy za dosahem ještě tmavší
-    const vis = Math.min(6, s.stage + 2) * (W8 / 6);
+    // průhledná místa: záře bublin (síť, která se právě sloučila, zableskne)
+    for (const g of G) if (isOn(s, g.i)) {
+      const r = d.r[g.i], qq = g.q && awake(s, g.i), fl = netF && netF.mem.includes(g.i) ? netF.t : 0, gr = c.createRadialGradient(g.x, g.y, 0, g.x, g.y, r);
+      gr.addColorStop(0, qq ? "rgba(255,200,130,.26)" : `rgba(150,190,255,${0.18 + fl * 0.3})`); gr.addColorStop(0.85, qq ? "rgba(255,180,110,.10)" : `rgba(110,150,240,${0.09 + fl * 0.3})`); gr.addColorStop(1, "rgba(110,150,240,0)");
+      c.fillStyle = gr; c.beginPath(); c.arc(g.x, g.y, r, 0, 7); c.fill();
+    }
+    // mlha: hustší = rudší; buňky u kraje bublin měkčí
     for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-      if (RT8.cl[j * GW + i]) continue;
-      const x = i * RES8, y = j * RES8, dd = dens(x, y), far = x >= vis;
-      c.fillStyle = far ? `rgba(14,10,16,${0.92})` : `rgba(${44 + 34 * dd},${24 + 10 * dd},34,${0.74 + 0.2 * dd})`; c.fillRect(x, y, RES8 + 0.6, RES8 + 0.6);
+      const k = j * GW + i; if (RT8.cl[k]) continue;
+      const x = i * RES8, y = j * RES8, dd = E.dens(x, y), edge = (i > 0 && RT8.cl[k - 1]) || (i < GW - 1 && RT8.cl[k + 1]) || (j > 0 && RT8.cl[k - GW]) || (j < GH - 1 && RT8.cl[k + GW]);
+      c.fillStyle = `rgba(${40 + 40 * dd},${22 + 12 * dd},${36 + 6 * dd},${(0.74 + 0.2 * dd) * (edge ? 0.55 : 1)})`; c.fillRect(x, y, RES8 + 0.6, RES8 + 0.6);
     }
-    // výtrysky
+    for (const q of E.clouds) { const p = pierced(s, q), gr = c.createRadialGradient(q.x, q.y, q.r * 0.2, q.x, q.y, q.r); gr.addColorStop(0, `rgba(150,60,60,${p ? 0.08 : 0.34})`); gr.addColorStop(1, "rgba(150,60,60,0)"); c.fillStyle = gr; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill(); }
     c.globalCompositeOperation = "lighter";
-    for (const key in d.j) { const [a, l] = d.j[key], g = GAL8[+key]; c.strokeStyle = "rgba(255,215,150,.55)"; c.lineWidth = 3 * px; c.beginPath(); c.moveTo(g.x - Math.cos(a) * l, g.y - Math.sin(a) * l); c.lineTo(g.x + Math.cos(a) * l, g.y + Math.sin(a) * l); c.stroke(); }
+    for (const key in d.j) { const [a, l] = d.j[key], g = G[+key], x0 = g.x - Math.cos(a) * l, y0 = g.y - Math.sin(a) * l, x1 = g.x + Math.cos(a) * l, y1 = g.y + Math.sin(a) * l, gr = c.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, "rgba(255,215,150,0)"); gr.addColorStop(0.5, "rgba(255,225,170,.75)"); gr.addColorStop(1, "rgba(255,215,150,0)"); c.strokeStyle = gr; for (const w of [12, 3]) { c.globalAlpha = w > 5 ? 0.3 : 1; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); } c.globalAlpha = 1; }
+    // komíny: dva protilehlé kužely
+    for (const k of cones) { const L = k.r * (0.6 + 0.8 * Math.sqrt(k.t)) + 30, w = 0.24; c.fillStyle = k.good ? `rgba(255,228,160,${0.5 * (1 - k.t)})` : `rgba(160,195,255,${0.28 * (1 - k.t)})`; for (const o of [0, Math.PI]) { c.beginPath(); c.moveTo(k.x, k.y); c.arc(k.x, k.y, L, k.a + o - w, k.a + o + w); c.closePath(); c.fill(); } }
     c.globalCompositeOperation = "source-over";
-    for (const g of GAL8) if (isOn(s, g.i)) { c.strokeStyle = g.q && awake(s, g.i) ? "rgba(255,210,140,.35)" : "rgba(160,195,255,.22)"; c.lineWidth = px; c.beginPath(); c.arc(g.x, g.y, d.r[g.i], 0, 7); c.stroke(); }
+    for (const g of G) if (isOn(s, g.i)) { const S = RT8.size[g.i] || 1, fl = netF && netF.mem.includes(g.i) ? netF.t : 0; c.strokeStyle = g.q && awake(s, g.i) ? "rgba(255,210,140,.4)" : `rgba(160,195,255,${Math.min(0.5, 0.16 + 0.05 * Math.log2(S)) + fl * 0.5})`; c.lineWidth = (1 + fl * 2) * px; c.beginPath(); c.arc(g.x, g.y, d.r[g.i], 0, 7); c.stroke(); }
     // galaxie
-    for (const g of GAL8) {
-      if (!visible(s, g)) continue;
-      const lit = isOn(s, g.i), qq = g.q && awake(s, g.i);
-      c.fillStyle = qq ? "#ffd27a" : lit ? "#e6eeff" : "rgba(130,170,255,.85)";
-      c.beginPath(); c.arc(g.x, g.y, (qq ? 6 : lit ? 3 : 4) * px * 1.4, 0, 7); c.fill();
-      if (qq && d.j[g.i] === undefined) { c.strokeStyle = `rgba(255,210,122,${0.5 + 0.5 * Math.sin(T * 4)})`; c.lineWidth = 1.5 * px; c.beginPath(); c.arc(g.x, g.y, 13 * px * 1.3, 0, 7); c.stroke(); }
+    for (const g of G) {
+      const lit = isOn(s, g.i), qq = g.q && awake(s, g.i), hot = RT8.hot[g.i] || 0;
+      c.fillStyle = qq ? "#ffd27a" : lit ? "#eef3ff" : "rgba(130,170,255,.8)";
+      c.beginPath(); c.arc(g.x, g.y, (qq ? 6 : lit ? 4 : 3.4 + 0.6 * Math.sin(T * 1.5 + g.i)) * px * 1.3, 0, 7); c.fill();
+      if (!lit) { c.strokeStyle = "rgba(130,170,255,.28)"; c.lineWidth = px; c.beginPath(); c.arc(g.x, g.y, 10 * px, 0, 7); c.stroke(); }
+      if (hot > 0) { c.strokeStyle = `rgba(142,240,200,${hot / T8.hot})`; c.lineWidth = 2 * px; c.beginPath(); c.arc(g.x, g.y, (12 + 14 * (1 - hot / T8.hot)) * px, 0, 7); c.stroke(); }
+      if (jetReady(s, g)) { c.strokeStyle = `rgba(255,210,122,${0.5 + 0.5 * Math.sin(T * 4)})`; c.lineWidth = 1.5 * px; c.beginPath(); c.arc(g.x, g.y, 17 * px, 0, 7); c.stroke(); }
     }
-    // hranice dosahu (hlouběji do minulosti)
-    if (vis < W8) { c.strokeStyle = "rgba(242,166,90,.35)"; c.setLineDash([6, 8]); c.lineWidth = px; c.beginPath(); c.moveTo(vis, 0); c.lineTo(vis, H8); c.stroke(); c.setLineDash([]); c.font = `${12 * px}px ${SANS}`; c.fillStyle = "rgba(242,166,90,.6)"; c.textAlign = "left"; c.fillText("???", vis + 10, 24); }
-    // míření výtrysku
-    if (RT8.aim >= 0 && !v.passive) { const g = GAL8[RT8.aim]; c.setLineDash([6, 6]); c.strokeStyle = "rgba(255,210,122,.85)"; c.lineWidth = 1.5 * px; c.beginPath(); c.moveTo(g.x - (inp.x - g.x), g.y - (inp.y - g.y)); c.lineTo(inp.x, inp.y); c.stroke(); c.setLineDash([]); }
+    if (!v.passive) {
+      if (RT8.aim >= 0) { const g = G[RT8.aim], a = Math.atan2(inp.y - g.y, inp.x - g.x), L = T8.jet; c.setLineDash([6, 6]); c.strokeStyle = "rgba(255,210,122,.85)"; c.lineWidth = 1.5 * px; c.beginPath(); c.moveTo(g.x - Math.cos(a) * L, g.y - Math.sin(a) * L); c.lineTo(g.x + Math.cos(a) * L, g.y + Math.sin(a) * L); c.stroke(); c.setLineDash([]); }
+      if (RT8.hold >= 0) this.gauge(c, s, px);
+      else if (inp.inside) { const g = under(s, inp.x, inp.y); if (g) { c.strokeStyle = "rgba(230,238,255,.6)"; c.lineWidth = px; c.beginPath(); c.arc(g.x, g.y, 24 * px, 0, 7); c.stroke(); } }
+    }
+    this.strips(c, s, px);
+    if (epT > 0) { c.fillStyle = `rgba(220,232,255,${Math.min(0.75, Math.max(0, epT - 1.4) * 0.8)})`; c.fillRect(0, 0, W8, H8); c.globalAlpha = Math.min(1, epT); c.textAlign = "center"; c.font = `600 ${34 * px}px ${SANS}`; c.fillStyle = "#eef3ff"; c.fillText(X8().phase[e].n, W8 / 2, H8 / 2 - 6 * px); c.font = `${16 * px}px ${SANS}`; c.fillStyle = "#cfd9ee"; c.fillText(X8().rule[e], W8 / 2, H8 / 2 + 26 * px); c.globalAlpha = 1; }
     c.restore();
-    // zásobník záření u kurzoru při pumpování
-    if (!v.passive && inp.down && inp.inside && RT8.aim < 0) { const f = d.pump / pumpMax(s); c.strokeStyle = "rgba(143,184,255,.85)"; c.lineWidth = 3 * px; c.beginPath(); c.arc(inp.x, inp.y, 18 * px * 1.3, -Math.PI / 2, -Math.PI / 2 + 6.283 * f); c.stroke(); }
+  },
+  /** Kruh tlaku se zeleným pásmem, budoucí okraj bubliny a co skok zasáhne. */
+  gauge(this: any, c: CanvasRenderingContext2D, s: State, px: number) {
+    const g = gals(s)[RT8.hold], d = dawn(s), a0 = -Math.PI / 2, R = 30 * px, full = Math.PI * 2 / T8.pMax, q = quality(RT8.p), good = q === 1, r1 = d.r[g.i] + jumpOf(s, g.i, q);
+    c.setLineDash([5 * px, 6 * px]); c.strokeStyle = good ? "rgba(142,240,200,.8)" : "rgba(230,238,255,.4)"; c.lineWidth = 1.5 * px; c.beginPath(); c.arc(g.x, g.y, r1, 0, 7); c.stroke(); c.setLineDash([]);
+    c.lineWidth = 6 * px; c.strokeStyle = "rgba(10,14,28,.75)"; c.beginPath(); c.arc(g.x, g.y, R, 0, 7); c.stroke();
+    c.strokeStyle = "rgba(142,240,200,.75)"; c.beginPath(); c.arc(g.x, g.y, R, a0 + T8.z0 * full, a0 + T8.z1 * full); c.stroke();
+    c.lineWidth = 3 * px; c.strokeStyle = good ? "#eafff6" : RT8.p > T8.z1 ? "#f2a65a" : "#cfe0ff"; c.beginPath(); c.arc(g.x, g.y, R, a0, a0 + Math.min(RT8.p, T8.pMax) * full); c.stroke();
+    const t = touches(s, g.i, r1), txt = t.nets ? X8().willMerge(t.nets) : t.dark ? X8().willLight(t.dark) : "";
+    if (txt) { c.font = `600 ${14 * px}px ${SANS}`; c.textAlign = "center"; c.fillStyle = "rgba(0,0,0,.7)"; c.fillText(txt, g.x + px, g.y - R - 11 * px); c.fillStyle = "#ffd27a"; c.fillText(txt, g.x, g.y - R - 12 * px); }
+  },
+  /** Dole: zásobník záření a proužky hotových epoch (dál svítí a vydělávají). */
+  strips(this: any, c: CanvasRenderingContext2D, s: State, px: number) {
+    const d = dawn(s), e = epOf(s), y = H8 - 22 * px, f = d.pump / pumpMax(s), w = 190 * px, x0 = 18 * px;
+    c.fillStyle = "rgba(6,9,20,.72)"; c.fillRect(x0 - 6 * px, y - 20 * px, w + 12 * px, 34 * px);
+    c.font = `${12 * px}px ${SANS}`; c.textAlign = "left"; c.fillStyle = "#b9c6e2"; c.fillText(X8().tip.pump, x0, y - 6 * px);
+    c.fillStyle = "rgba(255,255,255,.14)"; c.fillRect(x0, y, w, 6 * px); c.fillStyle = d.pump < T8.cost ? "#7d89a6" : "#8fb8ff"; c.fillRect(x0, y, w * f, 6 * px);
+    c.fillStyle = "rgba(6,9,20,.9)"; for (let k = T8.cost; k < pumpMax(s); k += T8.cost) c.fillRect(x0 + (w * k) / pumpMax(s), y, px, 6 * px);
+    if (RT8.combo > 0) { c.textAlign = "right"; c.fillStyle = "#8ef0c8"; c.fillText(X8().combo(RT8.combo), x0 + w, y - 6 * px); }
+    for (let k = 0; k < e; k++) { const x = W8 - (18 + (e - k) * 58) * px; c.fillStyle = "rgba(255,255,255,.14)"; c.fillRect(x, y, 50 * px, 6 * px); c.fillStyle = `hsl(${220 - k * 34} 80% 76%)`; c.fillRect(x, y, 50 * px * (d.fr[k] || 0), 6 * px); }
   },
   tip(c: CanvasRenderingContext2D, s: State, v: View) { /* galaxie se čtou samy */ },
-  bot(s: State, dt: number, inp: Input) {
-    RT8.botT -= dt; inp.inside = true;
-    const d = dawn(s);
-    if (RT8.botT <= 0) {
-      RT8.botT = 1.2; inp.down = false;
-      // kvasar s výtryskem: míř vodorovně
-      const q = QUAS.find((i) => awake(s, i) && isOn(s, i) && d.j[i] === undefined);
-      if (q !== undefined) { fireJet(s, q, Math.random() < 0.5 ? 0.05 : -0.05); return; }
-      const c = GAL8.filter((g) => visible(s, g) && !isOn(s, g.i)).sort((a, b) => dens(a.x, a.y) - dens(b.x, b.y) + (a.x - b.x) * 0.0004);
-      if (c.length && Math.random() < 0.5) { ignite(s, c[0].i, false); return; }
-    }
-    // pumpuj do nejmenší rozsvícené bubliny
-    let best = -1, br = 1e9; for (const g of GAL8) if (isOn(s, g.i) && d.r[g.i] < br) { br = d.r[g.i]; best = g.i; }
-    if (best >= 0 && d.pump > T8.pumpCost) { inp.x = GAL8[best].x; inp.y = GAL8[best].y; inp.down = true; } else inp.down = false;
+  bot(this: any, s: State, dt: number, inp: Input) {
+    const d = dawn(s), G = gals(s); inp.inside = true;
+    if (RT8.hold >= 0) { inp.down = true; if (RT8.p >= RT8.botP) { inp.down = false; release(s); RT8.botT = 0.7; } return; }
+    inp.down = false; RT8.botT -= dt; if (RT8.botT > 0) return;
+    RT8.botT = 0.5;
+    const q = G.find((g) => jetReady(s, g));
+    if (q) { let ba = 0, bv = -1; for (let k = 0; k < 12; k++) { const a = (k * Math.PI) / 12; let v = 0; for (const h of G) if (!isOn(s, h.i)) { const dx = h.x - q.x, dy = h.y - q.y; if (Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) < T8.jet && Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) < 46) v++; } for (const cl of EP[epOf(s)].clouds) if (Math.abs(-(cl.x - q.x) * Math.sin(a) + (cl.y - q.y) * Math.cos(a)) < 60) v += 3; if (v > bv) { bv = v; ba = a; } } fireJet(s, q.i, ba); return; }
+    if (!d.on.includes("1")) { igniteHand(s, G[Math.floor(rnd() * G.length)].i); return; }
+    if (d.pump < T8.cost) return;
+    let best = -1, bv = -1;
+    for (const g of G) if (isOn(s, g.i)) { const r = d.r[g.i] + jumpOf(s, g.i, 1), t = touches(s, g.i, r), room = T8.rMax - d.r[g.i]; const v = t.nets * 3 + t.dark * 2 + room / 60 + rnd() * 0.5; if (v > bv) { bv = v; best = g.i; } }
+    const dark = G.filter((g) => !isOn(s, g.i));
+    if (dark.length && (bv < 1.5 || rnd() < 0.12)) { igniteHand(s, dark[Math.floor(rnd() * dark.length)].i); return; }
+    if (best >= 0) { press(s, best); RT8.botP = 0.87 + (rnd() - 0.5) * 0.3; inp.down = true; }
   },
-};
+} as any;

@@ -41,6 +41,13 @@ export const CS8 = {
   jet: "Výtrysk!",
   wake: "Kvasar se probouzí",
   perc: "Perkolace! Světlo prošlo napříč vesmírem, výkon ×1,5",
+  chim: (k: number) => (k > 1 ? `Komín v pásmu ×${k}` : "Komín v pásmu"),
+  merge: (a: number, b: number) => `Sítě se spojily: ${a} + ${b}`,
+  dry: "Zásobník se dobíjí",
+  combo: (k: number) => `skok +${k * 10} %`,
+  willMerge: (k: number) => (k === 1 ? "Spojí další síť" : k < 5 ? `Spojí ${k} další sítě` : `Spojí ${k} dalších sítí`),
+  willLight: (k: number) => (k === 1 ? "Zažehne další galaxii" : `Zažehne ${k} ${k < 5 ? "galaxie" : "galaxií"}`),
+  rule: ["Rozžehni první světla v mlze", "Hvězdy žijí krátce: tlak roste 2× rychleji, skoky jsou menší", "Vlákna mlhy jsou hustší, hledej řidší cesty", "Probouzejí se kvasary: táhni od zlatého kroužku a pusť výtrysk", "Rudé oblaky brzdí bubliny, dokud je neprorazí výtrysk", "Propoj průhledná místa od levého okraje k pravému"],
   b: {
     pop8: { n: "Hvězdy první generace", d: "Obří horké hvězdy z čistého vodíku a helia. Bubliny rostou rychleji." },
     tank8: { n: "Zásobník záření", d: "Zásobník pojme víc záření na pumpování a rychleji se dobíjí." },

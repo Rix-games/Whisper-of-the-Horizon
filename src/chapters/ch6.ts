@@ -3,6 +3,7 @@
 // Hráč vede výpravy po vláknech kosmické sítě od kupy ke kupě. Připojené kupy dávají světlo (výkon),
 // připojená vlákna horký plyn (surovina Vlákna). Smyčky násobí výkon, ustupující kupy za předělem dávají trvalý bonus.
 // Finále (výzkum Reliktní záření): odhalování kruhů v reliktním záření – logika v src/mech/ch6fin.ts.
+import { rnd } from "../core/rng";
 import type { State } from "../core/state";
 import type { ChapterDef, BDef, RDef, MDef, JDef } from "../core/types";
 import { R, ST } from "../core/types";
@@ -304,8 +305,8 @@ function autos(s: State, dt: number) {
     if (w.wo) { w.wo.t -= dt; if (w.wo.t <= 0) { emit("winclose6", String(w.wo.i)); w.wo = null; } }
     else if (w.win < EDGE.length && (w.wt -= dt) <= 0) {
       const free = EDGE.filter((i) => !nodeOn(s, i) && NODES[i].adj.some((ei) => nodeOn(s, other(EDGES[ei], i))));
-      w.wt = T6.winEvery[0] + Math.random() * (T6.winEvery[1] - T6.winEvery[0]);
-      if (free.length) { w.wo = { i: free[Math.floor(Math.random() * free.length)], t: T6.winOpen }; RT6.saveT = 9 / Math.max(1, n(s, "save6")); emit("winopen6", String(w.wo.i)); }
+      w.wt = T6.winEvery[0] + rnd() * (T6.winEvery[1] - T6.winEvery[0]);
+      if (free.length) { w.wo = { i: free[Math.floor(rnd() * free.length)], t: T6.winOpen }; RT6.saveT = 9 / Math.max(1, n(s, "save6")); emit("winopen6", String(w.wo.i)); }
     }
   }
   const on = (id: string) => s.auto[id] !== false;
