@@ -8,19 +8,13 @@
 
 Se Zemí už dlouho není spojení. Platforma má pořád jeden rozkaz, těžit. A někde ve tmě se každých pár sekund ozve puls, který tam nemá co dělat.
 
-- Ovládání je jednoduché, většinou jen klikáš a rozhoduješ, co postavit dál.
-- Na dohrání počítej zhruba se sto hodinami. Příběh se odvíjí v krátkých zápisech z palubního deníku.
+- Ovládání je jednoduché, většinou jen klikáš a rozhoduješ, co postavit.
+- Na dohrání počítej zhruba s deseti hodinami. Příběh se odvíjí v krátkých zápisech z palubního deníku.
 - Hodně jsem si dal záležet na skutečné fyzice. Kde už věda nic neví, pomáhám si teoriemi a teprve potom fantazií.
 
 ## Co tě čeká
 
 Začínáš na jednom asteroidu a postupně se dostaneš až k nadkupě galaxií. Každá kapitola přinese něco nového k hraní a ukáže větší kus vesmíru.
-
-1. **Platforma.** Těžíš rudu, stavíš drony a tavírny, létáš po soustavě a pátráš, odkud se bere ten puls.
-2. **Hvězda.** Kolem hvězdy postavíš Dysonův roj a začneš těžit přímo z ní. Hvězda stárne, mění barvu i velikost a nakonec se zhroutí.
-3. **Horizont.** Z hvězdy zbyla černá díra a i z té se dá brát energie. Akreční disk, rotace díry, dilatace času, Hawkingovo záření.
-4. **Most.** Červí díry podle teorií, které fyzici opravdu vymysleli. Nové soustavy, srážky neutronových hvězd, temná hmota.
-5. **Šepot.** Cesta za hranici galaxie. Tady se konečně dozvíš, co je ten puls zač.
 
 Konců je víc a k dalšímu se dostaneš tím, že budeš hrát dál. Nemusíš začínat znovu. Po dohrání se otevře nekonečný mód, kde můžeš růst i za hranici pozorovatelného vesmíru.
 
@@ -30,9 +24,9 @@ Konců je víc a k dalšímu se dostaneš tím, že budeš hrát dál. Nemusíš
 
 **Skutečná fyzika.** Hvězdy stárnou tak, jak to popisuje astrofyzika. Černé díry dávají tolik energie, kolik by dávaly doopravdy. Červí díry vychází z teorií od Einsteina až po dnešek. Občas k novému objevu přibude krátká zajímavost z vědy.
 
-**Tempo.** Postupuješ po malých krocích k čím dál větším věcem. Pořád je co dělat, ale nečekej ohňostroj odměn každých deset vteřin. Kdo má rád pomalé budování a trochu grindu, bude tu spokojený. Když nehraješ, hra za tebe nic důležitého neudělá. Offline nasbíráš jen malé zásoby, dopředu se posouváš hraním.
+**Tempo.** Postupuješ po malých krocích k čím dál větším věcem. Pořád je co dělat, ale nečekej dopaminovou bombu. Kdo má rád pomalé budování a trochu grindu, bude tu spokojený. Když nehraješ, hra za tebe nic důležitého neudělá. Offline nasbíráš jen malé zásoby, dopředu se posouváš hraním.
 
-**Styl.** Spíš tajemno a úžas než akce. Začínáš u přístrojové desky platformy a s postupem uvidíš svou hvězdu, celou soustavu, galaxii a ještě dál.
+**Styl.**  Začínáš u přístrojové desky platformy a s postupem uvidíš svou hvězdu, celou soustavu, galaxii a ještě dál.
 
 ## Stav vývoje
 
@@ -79,7 +73,7 @@ npm run serve     # spustí hru na http://localhost:3000
 npm run sim       # vyvažovací simulace kapitoly
 ```
 
-Po každém vydání do větve `main` se hra sama zveřejní přes GitHub Pages.
+
 
 ## Autor
 
