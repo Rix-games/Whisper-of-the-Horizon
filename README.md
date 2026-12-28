@@ -55,7 +55,8 @@ Hru vydávám po kapitolách. Od verze 1.0 jde o předělávku celé hry; ulože
 | 1.0.0-alfa | Předělávka: nové mechaniky, obrázky, Kapitoly 1–3 | vydáno |
 | 1.0.0-alfa.2 | Nová Kapitola 3: Díra, Galaxie jako Kapitola 4, korektura textů | vydáno |
 | 1.0.0-alfa.3 | Nová Kapitola 5: Místní skupina, finále Mlékomeda | vydáno |
-| 1.0 | Předělávka: Kapitoly 5–6, konce, anglická verze | ve vývoji |
+| 1.0.0-alfa.4 | Nová Kapitola 6: Laniakea, závěr příběhu, vylepšené mechaniky všech kapitol | vydáno |
+| 1.0 | Předělávka: doladění a anglická verze | ve vývoji |
 | později | nekonečný mód, verze pro mobil | v plánu |
 
 Co je nového v jednotlivých verzích, najdeš v [CHANGELOG.md](CHANGELOG.md).

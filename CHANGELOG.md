@@ -1,6 +1,6 @@
 # Novinky
 
-## Připravuje se – Kapitola 6 Laniakea
+## 1.0.0-alfa.4 – Kapitola 6 Laniakea a závěr příběhu
 
 - Nová Kapitola 6 Laniakea: výpravy po vláknech kosmické sítě od kupy ke kupě
 - Smyčky v síti, proud galaxií k Velkému atraktoru, ustupující kupy za předělem
@@ -10,6 +10,7 @@
 - Finále Reliktní záření: dipól, popředí a kruhy v nejstarším světle vesmíru
 - Mise, výzkum a deník Kapitoly 6, Detail s tokem galaxií
 - Přechod z Mlékomedy do Laniakey, dohrané hry z Kapitoly 5 pokračují
+- Závěr příběhu: rozhodnutí, nové úseky k hraní a více konců
 
 ### Vylepšené mechaniky
 
